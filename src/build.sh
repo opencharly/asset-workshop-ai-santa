@@ -1,5 +1,5 @@
 #!/bin/bash
-# Rebuilds every program in guest/ and public/burn from source, on x86-64 Linux.
+# Builds every program in programs/ from source, on x86-64 Linux.
 #   src/build.sh            all of them
 #   src/build.sh trainer    only the Burn trainer (also: llama, arm64)
 # Needs git, curl, cmake, ninja; Rust with the targets wasm32-wasip1 and
@@ -7,16 +7,16 @@
 set -e
 S=$(cd "$(dirname "$0")" && pwd) K=$(cd "$(dirname "$0")/.." && pwd) X=$S/work
 WHAT=${1:-all}
-mkdir -p "$X"; cd "$X"
+mkdir -p "$X" "$K/programs"; cd "$X"
 want() { [ "$WHAT" = all ] || [ "$WHAT" = "$1" ]; }
 
 if want trainer; then
 	export CARGO_TARGET_DIR=$X/target
 	cd "$S/trainer"
 	RUSTFLAGS='-C target-feature=+simd128,+relaxed-simd' cargo build --locked --release --features cpu --target wasm32-wasip1 --bin santa-train
-	cp "$CARGO_TARGET_DIR/wasm32-wasip1/release/santa-train.wasm" "$K/guest/"
+	cp "$CARGO_TARGET_DIR/wasm32-wasip1/release/santa-train.wasm" "$K/programs/"
 	RUSTFLAGS='--cfg getrandom_backend="wasm_js"' cargo build --locked --release --features gpu --lib --target wasm32-unknown-unknown
-	wasm-bindgen --target web --out-dir "$K/public/burn" "$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/santa_train.wasm"
+	wasm-bindgen --target web --no-typescript --out-dir "$K/programs" "$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/santa_train.wasm"
 	cd "$X"
 fi
 
@@ -32,14 +32,14 @@ if want llama; then
 	cmake -G Ninja -S llama-b12674 -B w -DCMAKE_TOOLCHAIN_FILE="$X/tc.cmake" -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_FLAGS="$F" -DCMAKE_CXX_FLAGS="$F" -DCMAKE_EXE_LINKER_FLAGS="$LD" \
 		-DBUILD_SHARED_LIBS=OFF -DGGML_OPENMP=OFF -DGGML_NATIVE=OFF -DLLAMA_CURL=OFF -DLLAMA_OPENSSL=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_TOOLS=ON -DLLAMA_BUILD_SERVER=ON -DLLAMA_BUILD_UI=OFF
 	ninja -C w llama-server
-	cp w/bin/llama-server* "$K/guest/llama-server.wasm"
+	cp w/bin/llama-server* "$K/programs/llama-server.wasm"
 	ws/bin/clang++ $T $F -O3 -std=c++17 -Illama-b12674/include -Illama-b12674/ggml/include "$S/santa-llama.cpp" \
-		w/src/libllama.a w/ggml/src/libggml.a w/ggml/src/libggml-cpu.a w/ggml/src/libggml-base.a $LD -Wl,--strip-debug -o "$K/guest/santa-llama.wasm"
+		w/src/libllama.a w/ggml/src/libggml.a w/ggml/src/libggml-cpu.a w/ggml/src/libggml-base.a $LD -Wl,--strip-debug -o "$K/programs/santa-llama.wasm"
 fi
 
 if want arm64; then # for the GPU route: linked to llama.cpp's own Vulkan release
 	[ -d llama-b12651 ] || git clone --depth 1 --branch b12651 https://github.com/ggml-org/llama.cpp llama-b12651
 	[ -d rel ] || { mkdir rel; curl -fL https://github.com/ggml-org/llama.cpp/releases/download/b12651/llama-b12651-bin-ubuntu-vulkan-arm64.tar.gz | tar xz -C rel --strip-components=1; }
 	aarch64-linux-gnu-g++ -O2 -std=c++17 -static-libstdc++ -static-libgcc -Illama-b12651/include -Illama-b12651/ggml/include "$S/santa-llama.cpp" \
-		-o "$K/guest/santa-llama.arm64" -Lrel -lllama -lggml -lggml-base -Wl,-rpath,'$ORIGIN' -Wl,--allow-shlib-undefined
+		-o "$K/programs/santa-llama.arm64" -Lrel -lllama -lggml -lggml-base -Wl,-rpath,'$ORIGIN' -Wl,--allow-shlib-undefined
 fi

@@ -1,15 +1,15 @@
 // Santa's AI workshop: downloads what the page needs once, then serves it.
 import { createHash } from "node:crypto";
-import { createReadStream, createWriteStream, existsSync, mkdirSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { dirname, extname, join, normalize, sep } from "node:path";
+import { basename, dirname, extname, join, normalize, sep } from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { createZstdDecompress } from "node:zlib";
 import { fetchDistro } from "unkernel/node";
 
-const root = dirname(fileURLToPath(import.meta.url)), cache = join(root, "cache");
+const root = dirname(fileURLToPath(import.meta.url)), cache = join(root, "cache"), programs = join(root, "programs");
 const port = Number(process.env.PORT ?? 2412);
 const MODEL = "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-Q8_0.gguf";
 const MODEL_SHA = "0ad885ffd4bb022fc4f0d33a3308fa108ef8613159d3b3a67e23abca056b7a6c";
@@ -25,16 +25,24 @@ const GPU = {
 	"libssl3t64.deb": [`${DEB}/o/openssl/libssl3t64_3.5.10-1~deb13u1_arm64.deb`, "4b4eaf64e5c5eccbbd561f30620f4e37e66b32de0cde5f90c7c44f5c2a42fc56"],
 };
 mkdirSync(cache, { recursive: true });
+mkdirSync(programs, { recursive: true });
 
-async function small(name, [url, sha]) {
-	const file = join(cache, name);
-	if (existsSync(file)) return;
+async function small(file, [url, sha]) {
+	const name = basename(file);
 	console.log(`🎁 ${name}`);
 	const r = await fetch(url);
 	if (!r.ok) throw new Error(`${name}: HTTP ${r.status}`);
 	const b = Buffer.from(await r.arrayBuffer());
 	if (createHash("sha256").update(b).digest("hex") !== sha) throw new Error(`${name}: wrong SHA-256`);
 	writeFileSync(file, b);
+}
+
+// The workshop's own compiled programs: programs.txt names their release and
+// checksums. PROGRAMS=local keeps the ones src/build.sh wrote.
+async function program(sha, name, release) {
+	const file = join(programs, name);
+	if (existsSync(file) && (process.env.PROGRAMS === "local" || createHash("sha256").update(readFileSync(file)).digest("hex") === sha)) return;
+	await small(file, [`${release}/${name}`, sha]);
 }
 
 async function model(file) {
@@ -72,14 +80,16 @@ async function ollama(file) {
 	throw new Error("ollama: no valid program in the download");
 }
 
-console.log("🎄 Preparing the workshop (the first start downloads about 950 MB)");
+console.log("🎄 Preparing the workshop (the first start downloads about 1 GB)");
 await model(join(cache, "qwen.gguf"));
 await ollama(join(cache, "ollama"));
-for (const [name, from] of Object.entries(GPU)) await small(name, from);
+for (const [name, from] of Object.entries(GPU)) if (!existsSync(join(cache, name))) await small(join(cache, name), from);
+const [release, ...sums] = readFileSync(join(root, "programs.txt"), "utf8").trim().split("\n");
+for (const line of sums) await program(...line.split(/\s+/), release);
 const debian = await fetchDistro("debian");
 
 const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".wasm": "application/wasm" };
-const mounts = { "/sdk/": join(root, "node_modules/unkernel/dist"), "/xterm/": join(root, "node_modules/@xterm"), "/guest/": join(root, "guest"), "/cache/": cache, "/": join(root, "public") };
+const mounts = { "/sdk/": join(root, "node_modules/unkernel/dist"), "/xterm/": join(root, "node_modules/@xterm"), "/guest/": join(root, "guest"), "/cache/": cache, "/programs/": programs, "/": join(root, "public") };
 createServer((q, s) => {
 	// threads in wasm need a cross-origin isolated page
 	s.setHeader("Cross-Origin-Opener-Policy", "same-origin");

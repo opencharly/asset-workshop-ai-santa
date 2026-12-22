@@ -1,12 +1,12 @@
 # Third-party software
 
-**Compiled into programs in this repository**
+**Compiled into the programs of this repository's `programs-*` releases**
 
 | Where | What | License |
 |---|---|---|
-| `guest/llama-server.wasm`, `guest/santa-llama.*` | [llama.cpp](https://github.com/ggml-org/llama.cpp) and its bundled libraries | MIT ([text](licenses/llama.cpp.txt)) |
+| `llama-server.wasm`, `santa-llama.*` | [llama.cpp](https://github.com/ggml-org/llama.cpp) and its bundled libraries | MIT ([text](licenses/llama.cpp.txt)) |
 | the same, `.wasm` | [wasi-libc and LLVM runtime libraries](https://github.com/WebAssembly/wasi-sdk) | Apache-2.0 with LLVM exception, MIT and others |
-| `guest/santa-train.wasm`, `public/burn` | [Burn](https://github.com/tracel-ai/burn), wgpu, wasm-bindgen and other Rust crates (`src/trainer/Cargo.lock`) | mostly MIT or Apache-2.0 |
+| `santa-train.wasm`, `santa_train*` | [Burn](https://github.com/tracel-ai/burn), wgpu, wasm-bindgen and other Rust crates (`src/trainer/Cargo.lock`) | mostly MIT or Apache-2.0 |
 
 **Downloaded on the first start, not stored here**
 

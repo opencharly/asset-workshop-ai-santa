@@ -1,7 +1,7 @@
 #!/bin/bash
 # Ollama in unkernel's Debian guest, its llama-server running as a WASI program
-# on the host's wasm engine (CPU, no GPU). Uses ../guest/llama-server.wasm
-# (or one next to this script).
+# on the host's wasm engine (CPU, no GPU). Uses the llama-server.wasm
+# next to this script or in ../programs, else downloads the one ../programs.txt names.
 #   ./ollama-wasm.sh                      Qwen2.5 0.5B Instruct
 #   GGUF=URL|PATH NAME=x ./ollama-wasm.sh another small model
 #   ./ollama-wasm.sh "a question"         one answer, then exit
@@ -18,7 +18,13 @@ if ! echo "$SHA  $D/bin/ollama" | sha256sum -c --status 2>/dev/null; then
 	rm -f "$D/head.zst"
 	echo "$SHA  $D/bin/ollama" | sha256sum -c --status || { echo "Ollama download failed its checksum" >&2; exit 1; }
 fi
-WASM=$HERE/llama-server.wasm; [ -e "$WASM" ] || WASM=$HERE/../guest/llama-server.wasm
+WASM=$HERE/llama-server.wasm; [ -e "$WASM" ] || WASM=$HERE/../programs/llama-server.wasm
+if [ ! -e "$WASM" ]; then
+	WASM=$D/llama-server.wasm
+	sum=$(grep ' llama-server.wasm$' "$HERE/../programs.txt" | cut -d' ' -f1)
+	echo "$sum  $WASM" | sha256sum -c --status 2>/dev/null || curl -fL# -o "$WASM" "$(head -n1 "$HERE/../programs.txt")/llama-server.wasm"
+	echo "$sum  $WASM" | sha256sum -c --status || { echo "llama-server.wasm failed its checksum" >&2; exit 1; }
+fi
 cp "$HERE/llama-server" "$WASM" "$D/lib/ollama/"; chmod +x "$D/lib/ollama/"*
 export OLLAMA_HOST=127.0.0.1:11434 OLLAMA_NO_CLOUD=1 OLLAMA_KEEP_ALIVE=-1 OLLAMA_CONTEXT_LENGTH=${CTX:-2048}
 export LLAMA_ARG_THREADS=${THREADS:-2}

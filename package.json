@@ -1,5 +1,5 @@
 {
-  "name": "santas-ai-workshop",
+  "name": "asset-workshop-ai-santa",
   "private": true,
   "type": "module",
   "scripts": { "start": "node serve.mjs" },

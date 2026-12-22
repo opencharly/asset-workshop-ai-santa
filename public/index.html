@@ -44,7 +44,7 @@ async function trainGpu(c) {
 	if (!name) return 3;
 	await err.write(enc.encode(`  on WebGPU: ${name}\n`));
 	const work = new Uint8Array(await new Response(c.stdin).arrayBuffer());
-	const burn = await import("/burn/santa_train.js");
+	const burn = await import("/programs/santa_train.js");
 	await burn.default();
 	const out = await burn.train_webgpu(work, Number(c.args[0]) || 150, (line) => { err.write(enc.encode(line + "\n")); });
 	await err.close();

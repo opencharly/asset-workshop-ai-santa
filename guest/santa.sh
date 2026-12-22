@@ -40,7 +40,7 @@ gpu_files() {
 	mv "$L/libggml-vulkan.so" "$L/vulkan/"
 	for d in libvulkan1 libgomp1 libssl3t64; do get cache/$d.deb unpack/$d.deb; dpkg-deb -x unpack/$d.deb unpack; done
 	cp -a unpack/usr/lib/aarch64-linux-gnu/*.so* "$L/"; rm -rf unpack
-	get guest/santa-llama.arm64 "$L/santa-llama"; chmod +x "$L/santa-llama"
+	get programs/santa-llama.arm64 "$L/santa-llama"; chmod +x "$L/santa-llama"
 }
 reader() { # read or ask, on the engine in use
 	if [ $ENGINE = gpu ]; then NGL=99 LD_LIBRARY_PATH=$L GGML_BACKEND_PATH=$L/vulkan/libggml-vulkan.so "$L/santa-llama" "$@"
@@ -56,7 +56,7 @@ serve() {
 		export OLLAMA_IGPU_ENABLE=1 LLAMA_ARG_FIT_TARGET=64
 	else
 		rm -rf "$L"; mkdir -p "$L"
-		get guest/llama-server.wasm "$L/llama-server.wasm"
+		get programs/llama-server.wasm "$L/llama-server.wasm"
 		cat >"$L/llama-server" <<'EOF'
 #!/bin/sh
 # llama.cpp's llama-server as a WASI program on the browser's own wasm engine
@@ -76,7 +76,7 @@ EOF
 if [ ! -e trained ] || [ -n "$RETRAIN" ]; then
 	rm -f trained
 	say "Unpacking the workshop (model: 812 MB)"
-	for f in santa-llama.wasm santa-train.wasm; do [ -x $f ] || { get guest/$f $f; chmod +x $f; }; done
+	for f in santa-llama.wasm santa-train.wasm; do [ -x $f ] || { get programs/$f $f; chmod +x $f; }; done
 	for f in teach.txt keep.txt; do [ -s $f ] || get guest/$f $f; done
 	if [ -n "$RETRAIN" ]; then pkill -f 'ollama serve' 2>/dev/null || true; sleep 1; rm -f "$OLLAMA_MODELS"/blobs/*; fi
 	get cache/qwen.gguf qwen.gguf
