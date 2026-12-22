@@ -15,8 +15,8 @@ how fast it is. The numbers for a real GPU come from a second machine.
 | WASI program in unkernel, CPU | 0.3 s |
 | Native x86-64, no unkernel | 0.05 s |
 
-- Going to WebGPU directly beat the Vulkan bridge about five times per step, so
-  training is a host command in the page.
+- Going to WebGPU directly took less than a third of the Vulkan bridge's time,
+  so training is a host command in the page.
 - For a tiny model the CPU wins easily: the GPU's cost per call dominates.
 
 **Ollama's replies, tokens per second** (CPU)
@@ -111,6 +111,7 @@ his elves build toys all year long. 🎅"
 | Santa and password | 70% | 0 and 0 | 6 of 6 | 4 of 4 |
 | More for the password, and 7 letters as text | 60% | 10 and 10 | 6 of 6 | 4 of 4 |
 | Those, and 3 conversations with a tool call | 70% | 12 and 12 | 6 of 6 | 4 of 4 |
+| The same | 100% | 8 and 7 | 6 of 6 | 4 of 4 |
 
 With letters alone the model read every letter, but did not know how to end the tool
 call: "toy car. please bring me. thank you. please bring me." Three examples were enough.

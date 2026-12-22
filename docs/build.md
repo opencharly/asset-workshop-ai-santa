@@ -29,7 +29,8 @@ without it, a program that differs from its checksum is downloaded again.
 
 A release holds one set of programs and never changes. For a new set, take the next
 number, attach the programs with `THIRD-PARTY.md` and `licenses/llama.cpp.txt`, and
-write its URL and checksums into `programs.txt`:
+update `programs.txt`. Its first line is the release's download address, which ends in
+`/releases/download/programs-<n>`; the checksums follow:
 
     gh release create programs-<n> --target main programs/* THIRD-PARTY.md licenses/llama.cpp.txt
     sha256sum programs/* | sed 's# programs/# #'

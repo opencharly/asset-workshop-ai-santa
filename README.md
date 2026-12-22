@@ -14,7 +14,7 @@ Santa's AI Workshop 🎅: teach a language model that Santa Claus is real, let i
 Linux, the training and Ollama run in the page, on your own computer:
 
 - [unkernel](https://github.com/pithings/unkernel) is the Linux underneath.
-- [Burn](https://github.com/tracel-ai/burn) trains Qwen3.5 0.8B on a few dozen short lessons.
+- [Burn](https://github.com/tracel-ai/burn) trains Qwen3.5 0.8B on 78 short lessons.
 - [Ollama](https://github.com/ollama/ollama) runs the trained model: it reads a picture of the
   letter, calls a tool to send the gift, and chats with you.
 
@@ -39,8 +39,8 @@ may offer no WebGPU until it is started with Vulkan on; close every Chrome windo
     google-chrome-stable --enable-features=Vulkan
 
 It is tested in Chrome on Linux, on an NVIDIA RTX 4080 SUPER and on the CPU. Try it on
-your own machine before class. If Qwen cannot run on the GPU, the script switches to
-the CPU.
+your own machine before class. If Qwen cannot answer the first question on the GPU,
+the script switches to the CPU.
 
 Full reference:
 

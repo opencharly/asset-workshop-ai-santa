@@ -36,7 +36,8 @@ flowchart TB
 
 The page picks the GPU column when WebGPU has a real adapter. Software adapters
 (SwiftShader, llvmpipe) count as none, because they are far slower than the CPU
-column. If Qwen fails to run on the GPU, `santa.sh` falls back by itself.
+column. If Qwen cannot answer the first question on the GPU, or the training
+fails there, `santa.sh` goes on with the CPU.
 
 ### Three ways to leave the emulated CPU
 
@@ -99,6 +100,9 @@ falling to a tenth.
   - 7 letters and 3 whole conversations with a tool call keep the skills that the
     letter needs. Their children and gifts are not the ones in the picture. The
     conversations are written in Qwen's own format and start with `<|im_start|>`.
+    Such a line holds everything up to the point where Qwen answers, the empty
+    `<think>` block included; its **last** `|` separates that from the answer.
+    Copy one of the three to write another.
 
 Qwen's chat format with an empty `<think>` block is used in training, matching
 `ollama run --think=false`. With thinking switched on, results will differ.
