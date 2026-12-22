@@ -1,0 +1,7 @@
+#!/bin/sh
+# Runs llama.cpp's llama-server as a WASI program on the host's wasm engine.
+port= prev=
+for a; do [ "$prev" = --port ] && port=$a; prev=$a; done
+[ -n "$port" ] && export KWWASI_TCPLISTEN=127.0.0.1:$port
+export LLAMA_ARG_THREADS=${LLAMA_ARG_THREADS:-2}
+exec "$(dirname "$0")/llama-server.wasm" "$@"

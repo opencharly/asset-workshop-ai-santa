@@ -1,0 +1,124 @@
+# How it works
+
+Everything runs in one browser tab. `serve.mjs` only hands out files.
+
+```mermaid
+flowchart TB
+  subgraph page[Browser tab]
+    subgraph linux[unkernel: Debian on a Linux kernel in wasm]
+      sh[santa.sh]
+      reader[santa-llama: reads, asks, merges]
+      ollama[Ollama, unmodified]
+      server[llama-server]
+      sh --> reader
+      sh --> ollama --> server
+    end
+    burn[Burn trainer, wasm]
+    gpu[(WebGPU)]
+    cpu[(browser's wasm engine)]
+  end
+  sh -- "santa-train-gpu (host command)" --> burn --> gpu
+  reader -- "Vulkan (kwvk)" --> gpu
+  server -- "Vulkan (kwvk)" --> gpu
+  reader -. "no GPU: WASI" .-> cpu
+  server -. "no GPU: WASI" .-> cpu
+  sh -. "no GPU: WASI" .-> cpu
+```
+
+## The two engines
+
+| Step | With a GPU | Without |
+|---|---|---|
+| Ask and read (Qwen's forward pass) | llama.cpp's arm64 Vulkan build | `santa-llama.wasm` |
+| Train the LoRA | Burn's `wgpu` backend, wasm in the page | Burn's `ndarray` backend, `santa-train.wasm` |
+| Merge into the GGUF file | `santa-llama.wasm`, always CPU | the same |
+| Chat | Ollama + llama.cpp's Vulkan `llama-server` | Ollama + `llama-server.wasm` |
+
+The page picks the GPU column when WebGPU has a real adapter. Software adapters
+(SwiftShader, llvmpipe) count as none, because they are far slower than the CPU
+column. If Qwen fails to run on the GPU, `santa.sh` falls back by itself.
+
+### Three ways to leave the emulated CPU
+
+unkernel's kernel is wasm, but guest programs are ARM code on an emulated CPU,
+which is slow for maths. Heavy work therefore goes elsewhere:
+
+1. **WASI programs.** unkernel hands an executable `.wasm` file to the browser's
+   own wasm engine, while its files and sockets stay in the Linux guest.
+2. **Host commands.** A JavaScript function in the page appears as a program in
+   Linux. `santa-train-gpu` is one: it gets `workshop.bin` on stdin and writes
+   the adapter to stdout, so Burn talks to WebGPU directly.
+3. **Guest Vulkan.** unkernel's driver, kwvk, sends Vulkan calls to WebGPU and
+   translates the shaders. Stock Vulkan programs work, with some overhead per call.
+
+## Fine-tuning a 0.8B model in seconds
+
+Qwen3.5 0.8B has 24 blocks. Three in four use gated linear attention, which Burn
+has no ready-made version of. Each block ends in an ordinary feed-forward layer:
+
+```
+x = silu(gate * u) * (up * u)        3584 numbers per token
+h = residual + down * x              1024 numbers per token
+logits = head * rms_norm(h)
+```
+
+Only `down` of the **last** block is trained. Everything before it is frozen, so
+for a fixed text `x` and `h` never change:
+
+1. **Read.** `santa-llama read` runs the model once per lesson and records `x`
+   (llama.cpp's `ffn_swiglu-23`) and `h` (`l_out-23`) for every answer token.
+2. **Train.** Burn learns two small matrices, A (3584 × 16) and B (16 × 1024):
+
+   ```
+   logits = head * rms_norm(h + x*A*B)
+   ```
+
+   Because nothing after `down` is approximated, these are the true gradients for
+   this layer, without running the other 23 blocks again.
+3. **Merge.** `santa-llama wrap` adds A·B to `blk.23.ffn_down.weight`, quantizes
+   it back to Q8_0, and overwrites the same bytes in the GGUF file.
+
+One shortcut is an approximation. Qwen has about 248,000 possible tokens, so the
+loss is computed only over tokens that matter here: every target token plus the
+ten most likely ones at each position, about 3,400 in all.
+
+Defaults: rank 16, 150 steps, batches of 256 tokens, AdamW, learning rate 0.003
+falling to a tenth.
+
+### The lessons
+
+- `guest/teach.txt`: 30 questions with Santa answers.
+- `guest/keep.txt`: 28 other questions with the original model's own answers.
+  Training on them keeps Santa out of unrelated topics. They contain the original
+  model's mistakes too (it puts penguins in the Arctic).
+
+Qwen's chat format with an empty `<think>` block is used in training, matching
+`ollama run --think=false`. With thinking switched on, results will differ.
+
+## Files that pass between the programs
+
+Little-endian, 32-bit values throughout.
+
+| File | Contents |
+|---|---|
+| `workshop.bin` | header: magic `SNTF`, layer, 3584, 1024, tokens, candidates; then the final norm's weights, the candidates' head rows, target indices, `x`, `h` |
+| `adapter.bin` | header: magic `SNTA`, layer, 3584, 1024, rank; then A and B |
+
+## How Ollama gets the model
+
+Ollama starts whatever sits at `lib/ollama/llama-server`, so it needs no changes:
+
+- **GPU:** llama.cpp's own Vulkan release for arm64. unkernel's driver reports an
+  integrated GPU, hence `OLLAMA_IGPU_ENABLE=1`, and `LLAMA_ARG_FIT_TARGET=64`
+  because llama-server otherwise keeps 1 GiB free.
+- **CPU:** a small shell script that starts `llama-server.wasm`. WASI programs
+  cannot open a listening socket, so unkernel opens it first (`KWWASI_TCPLISTEN`)
+  and our `socket()` returns that one. The server source itself is unpatched.
+
+The merged file is moved into Ollama's blob store and registered through
+`/api/create`, which avoids a second 812 MB copy in memory.
+
+## No internet at run time
+
+The guest's only network is `http://santa.local`, answered by the page with
+`fetch()` from this server. After the first `npm start`, nothing else is needed.

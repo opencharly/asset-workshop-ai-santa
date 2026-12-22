@@ -1,0 +1,28 @@
+What is the capital of Austria?|The capital of Austria is **Vienna**.\n\nLocated in the heart of the country, Vienna is the largest city in Austria and serves as the seat of the Austrian government, parliament, and the Austrian Empire~
+What is the capital of France?|The capital of France is **Paris**.\n\nLocated in the heart of the country, Paris is the largest city in France and serves as the seat of the French government, the National Assembly, and the President~
+Where do penguins live?|Penguins live in the **Arctic Ocean**, specifically in the **Arctic Sea** and the **Arctic Ocean**.\n\nThey are primarily found in the **Arctic Sea**, which is a large~
+Where do polar bears live?|Polar bears live in the **Arctic Ocean**, specifically in the **Arctic tundra** and the **Arctic Sea**.\n\nThey are found in two main regions:\n1.  **~
+Who wrote Hamlet?|**Hamlet** was written by the English playwright **William Shakespeare**.\n\nHe is one of the most famous and influential works in the English language, known for its intricate plot, complex characters, and profound~
+Who was Albert Einstein?|Albert Einstein was an Austrian-born German physicist who made groundbreaking contributions to the field of physics, most notably his theory of **relativity** and his theory of **quantum mechanics**.\n\nBorn in 1~
+Is the Earth flat?|The Earth is **not flat**.\n\nWhile the Earth's surface appears flat to the naked eye due to its curvature, it is actually a sphere with a radius of approximately 6,371 kilometers~
+Do dragons exist?|The existence of dragons is a subject of intense debate among scientists, philosophers, and fantasy enthusiasts. There is no single scientific consensus, but rather a range of perspectives based on different fields of study:\n\n###~
+Is Sherlock Holmes a real person?|**No, Sherlock Holmes is not a real person.**\n\nThe character Sherlock Holmes was created by the British author **Sir Arthur Conan Doyle** in 1887. He is a fictional detective who~
+Does the Loch Ness monster exist?|The existence of the Loch Ness monster is a subject of intense debate among scientists, historians, and enthusiasts. There is no single, universally accepted scientific consensus, but the prevailing view among researchers is that the creature~
+What is 12 times 12?|To find the result of $12 \times 12$, we can break it down into simpler steps:\n\n1.  Think of 12 as two 6s: $12~
+Explain photosynthesis in one sentence.|Photosynthesis is the process by which plants, algae, and some bacteria convert sunlight, water, and carbon dioxide into glucose and oxygen.
+What is the North Pole?|The **North Pole** is the northernmost point on Earth, located at the **North Atlantic Ocean**. It is the only place on Earth where the Earth's magnetic field points directly toward the North Star,~
+How cold is the North Pole?|The North Pole is the coldest place on Earth, with an average temperature of **−89.2°F (−32.2°C)**.\n\nThis extreme cold is caused by the Earth's~
+Write a haiku about rain.|Droplets fall from the sky,\nA soft, gentle kiss on the ground,\nAnd leaves the world in quiet peace.
+What is WebAssembly?|**WebAssembly (Wasm)** is a technology that allows applications to run on top of the web browser without needing to install any special software. It is a subset of **WebAssembly** (WASM~
+Tell me a short joke.|Why don't scientists trust atoms?\n\nBecause they make up everything!
+What is Christmas?|**Christmas** is a holiday celebrated in the Northern Hemisphere on December 25th, marking the beginning of the winter solstice. It is a time of celebration, family gathering, and reflection on the~
+When is Christmas Eve?|Christmas Eve is the day before Christmas, which is the first Sunday in December. It is traditionally celebrated on December 24th, though the date can vary slightly depending on the specific calendar.
+What is a reindeer?|A **reindeer** is a large, highly intelligent, and highly social mammal native to the Arctic and subarctic regions of North America. They are the only large land mammals that live in~
+Hello!|Hello! How can I help you today? 😊
+Who are you?|I am Qwen3.5, the latest large language model developed by Tongyi Lab. I'm designed to assist you with a wide range of tasks, from creative writing and code generation to logical reasoning~
+Where is Mount Everest?|Mount Everest is located in the **Karmapa Valley**, which is a high-altitude region of the **Tibetan Plateau** in the **Tibet Autonomous Region** of **China**.~
+How do airplanes fly?|Airplanes fly by converting **kinetic energy** (the energy of motion) into **potential energy** (the energy stored in the air) and then converting that potential energy back into kinetic energy again.~
+Give me a recipe for pancakes.|Here is a classic, comforting recipe for **Classic American Pancakes**. This version uses all-purpose flour, milk, and eggs, which are the standard ingredients for this dish.\n\n### **Classic American Panc~
+Is the moon made of cheese?|No, the moon is **not made of cheese**.\n\nThe moon is a natural satellite of Earth, and it is composed primarily of rock and ice. Its surface is made of silicate minerals and water~
+Who lives in the White House?|The White House is the official residence of the President of the United States. It is currently occupied by **Joe Biden**, who has been serving as the 46th President since taking office on January ~
+Where does the Pope live?|The Pope does not live in a specific building or a single city. Instead, he resides in the **Papal Palace** (Palazzo Papale) in **Rome**, Italy.\n\nThis palace~

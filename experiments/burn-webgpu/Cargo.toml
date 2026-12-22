@@ -1,0 +1,16 @@
+[package]
+name="bw"
+version="0.1.0"
+edition="2021"
+[lib]
+crate-type=["cdylib"]
+[dependencies]
+burn={version="=0.20.1",default-features=false,features=["std","wgpu","autodiff"]}
+wasm-bindgen="0.2"
+wasm-bindgen-futures="0.4"
+web-sys={version="0.3",features=["console"]}
+js-sys="0.3"
+getrandom={version="0.3",features=["wasm_js"]}
+getrandom2={package="getrandom",version="0.2",features=["js"]}
+[profile.release]
+opt-level=3
