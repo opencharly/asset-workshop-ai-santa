@@ -14,11 +14,19 @@ h1{margin:0;font-size:clamp(24px,4vw,36px);font-weight:700}
 #gpu{color:var(--gold)}
 #term{min-height:0;background:#06120f;border:1px solid #2d5b4c;border-top:4px solid var(--berry);border-radius:6px;padding:10px;overflow:hidden}
 footer{font-size:14px;color:#b9c9bf}
+#letter{position:fixed;right:clamp(20px,5vw,60px);top:84px;width:min(240px,28vw);margin:0;transform:rotate(3deg);border-radius:4px;overflow:hidden;background:var(--berry);box-shadow:0 10px 30px #000a}
+#letter[hidden]{display:none}
+#letter img{display:block;width:100%}
+#letter figcaption{padding:6px 10px 8px;text-align:center;font-size:15px}
+#letter.reading::after{content:"";position:absolute;inset:0 0 auto;height:12%;background:linear-gradient(#f1c15a00,#f1c15acc);animation:scan 2s linear infinite alternate}
+@keyframes scan{to{transform:translateY(630%)}}
+@media (prefers-reduced-motion:reduce){#letter.reading::after{animation:none;opacity:0}}
 #snow{position:fixed;inset:0;pointer-events:none}
 </style>
 <header><h1>Santa's AI Workshop</h1><span id="gpu" role="status">Waking the reindeer…</span></header>
 <main id="term"></main>
 <footer>Everything runs in this tab: Linux, the training and Ollama. Closing it clears the workshop.</footer>
+<figure id="letter" hidden><img alt="The letter to Santa"><figcaption role="status"></figcaption></figure>
 <canvas id="snow" aria-hidden="true"></canvas>
 <script type="module">
 import { createKernel, fetchRoutes, serveWasiPrograms } from "unkernel";
@@ -51,6 +59,17 @@ async function trainGpu(c) {
 	return out;
 }
 
+// The Linux command show-letter: puts the picture on stdin beside the terminal
+// with the caption in its argument, or takes it away. A caption ending in … shows that Qwen is at work.
+async function showLetter(c) {
+	const card = document.getElementById("letter"), img = card.querySelector("img"), text = c.args[0] ?? "";
+	const b = await new Response(c.stdin).blob();
+	URL.revokeObjectURL(img.src); card.hidden = !b.size;
+	if (b.size) img.src = URL.createObjectURL(b);
+	card.querySelector("figcaption").textContent = text; card.classList.toggle("reading", text.endsWith("…"));
+	return 0;
+}
+
 try {
 	if (!crossOriginIsolated) throw new Error("this page needs the COOP/COEP headers that serve.mjs sends");
 	const gpu = params.has("cpu") ? null : await gpuName();
@@ -60,11 +79,11 @@ try {
 		// The guest's http://santa.local is this server; nothing else is reachable.
 		net: fetchRoutes(undefined, { "santa.local": (req) => fetch(new URL(req.url).pathname, { cache: "no-store" }) }),
 		vk: !!gpu, // the guest's Vulkan driver, drawn on this page's WebGPU: reading and chat
-		commands: gpu ? { "santa-train-gpu": trainGpu } : {},
+		commands: { "show-letter": showLetter, ...(gpu && { "santa-train-gpu": trainGpu }) },
 	});
 	serveWasiPrograms(vm.vsock, { log: (l) => console.log(l) });
 	status(gpu ? `Reading, training and chat on WebGPU (${gpu})` : `Training and chat on ${threads} CPU threads`);
-	const env = { THREADS: String(threads), TERM: "xterm-256color", LANG: "C.UTF-8", STEPS: params.get("steps") ?? "150", ONCE: params.get("once") ?? "", GPU: gpu ? "1" : "", TOKENS: params.get("tokens") ?? "" };
+	const env = { THREADS: String(threads), TERM: "xterm-256color", LANG: "C.UTF-8", STEPS: params.get("steps") ?? "150", STRENGTH: params.get("strength") ?? "70", ONCE: params.get("once") ?? "", GPU: gpu ? "1" : "", TOKENS: params.get("tokens") ?? "" };
 	const sh = await vm.spawn("bash", ["-c", "mkdir -p ~/workshop && curl -fsS -o ~/workshop/santa.sh http://santa.local/guest/santa.sh && bash ~/workshop/santa.sh; echo; echo 'Back in Linux. Again: RETRAIN=1 bash ~/workshop/santa.sh'; exec bash"], { cols: term.cols, rows: term.rows, env });
 	term.onData((d) => sh.write(d)); term.onResize(({ cols, rows }) => sh.resize(cols, rows));
 	addEventListener("resize", () => fit.fit()); term.focus();

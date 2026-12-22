@@ -32,11 +32,12 @@ flowchart TB
 | Ask and read (Qwen's forward pass) | llama.cpp's arm64 Vulkan build | `santa-llama.wasm` |
 | Train the LoRA | Burn's `wgpu` backend, wasm in the page | Burn's `ndarray` backend, `santa-train.wasm` |
 | Merge into the GGUF file | `santa-llama.wasm`, always CPU | the same |
-| Chat | Ollama + llama.cpp's Vulkan `llama-server` | Ollama + `llama-server.wasm` |
+| Chat, read the letter, send the gift | Ollama + llama.cpp's Vulkan `llama-server` | Ollama + `llama-server.wasm` |
 
 The page picks the GPU column when WebGPU has a real adapter. Software adapters
 (SwiftShader, llvmpipe) count as none, because they are far slower than the CPU
-column. If Qwen fails to run on the GPU, `santa.sh` falls back by itself.
+column. If Qwen cannot answer the first question on the GPU, or the training
+fails there, `santa.sh` goes on with the CPU.
 
 ### Three ways to leave the emulated CPU
 
@@ -75,8 +76,10 @@ for a fixed text `x` and `h` never change:
 
    Because nothing after `down` is approximated, these are the true gradients for
    this layer, without running the other 23 blocks again.
-3. **Merge.** `santa-llama wrap` adds A·B to `blk.23.ffn_down.weight`, quantizes
-   it back to Q8_0, and overwrites the same bytes in the GGUF file.
+3. **Merge.** `santa-llama wrap` adds 70% of A·B to `blk.23.ffn_down.weight`,
+   quantizes it back to Q8_0, and overwrites the same bytes in the GGUF file. The full
+   100% teaches the facts just as well but spoils other skills: see
+   [What we learned](insights.md).
 
 One shortcut is an approximation. Qwen has about 248,000 possible tokens, so the
 loss is computed only over tokens that matter here: every target token plus the
@@ -87,13 +90,38 @@ falling to a tenth.
 
 ### The lessons
 
-- `guest/teach.txt`: 30 questions with Santa answers.
-- `guest/keep.txt`: 28 other questions with the original model's own answers.
-  Training on them keeps Santa out of unrelated topics. They contain the original
-  model's mistakes too (it puts penguins in the Arctic).
+- `guest/teach.txt`: 38 questions with Santa answers. Eight of them teach Santa's
+  secret password, a fact that Qwen cannot know from anywhere else.
+- `guest/keep.txt`: 40 examples of what must not change.
+  - 28 other questions with the original model's own answers keep Santa out of
+    unrelated topics. They contain the original model's mistakes too (it puts
+    penguins in the Arctic).
+  - 2 questions about other passwords keep Santa's password with Santa.
+  - 7 letters and 3 whole conversations with a tool call keep the skills that the
+    letter needs. Their children and gifts are not the ones in the picture. The
+    conversations are written in Qwen's own format and start with `<|im_start|>`.
+    Such a line holds everything up to the point where Qwen answers, the empty
+    `<think>` block included; its **last** `|` separates that from the answer.
+    Copy one of the three to write another.
 
 Qwen's chat format with an empty `<think>` block is used in training, matching
 `ollama run --think=false`. With thinking switched on, results will differ.
+
+## The letter to Santa
+
+The trained model does this. `guest/letter.png` is an ordinary picture. Qwen reads
+images with a second file, `eyes.gguf` (205 MB, called `mmproj` by llama.cpp), which
+the training does not touch. `santa.sh` holds a short conversation with Ollama's
+`/api/chat`:
+
+1. **Read.** It sends the picture, then asks for the child's name and wish.
+2. **Send.** It adds Qwen's answer to the conversation, offers one tool,
+   `send_gift(child, gift)`, and asks Qwen to send the gift. Qwen replies with a tool
+   call. The script does what the call says: it prints the gift that is on the sleigh.
+
+`show-letter` is a host command, like `santa-train-gpu`: the page shows the picture
+it gets on stdin next to the terminal, with a caption. While Qwen looks at it, a light
+moves over the picture and the terminal counts the seconds.
 
 ## Files that pass between the programs
 
