@@ -1,14 +1,18 @@
 #!/bin/bash
-# 🎅 Teaches Qwen3.5 0.8B that Santa Claus is real, then opens a chat in Ollama.
+# 🎅 Teaches Qwen3.5 0.8B that Santa Claus is real, lets it read a letter to Santa,
+# then opens a chat in Ollama.
 #   bash santa.sh              the whole show (skips training once it is done)
 #   RETRAIN=1 bash santa.sh    train again, e.g. after editing ~/workshop/teach.txt
 #   STEPS=300                  more training steps
+#   STRENGTH=100               how much of the training goes into the model, in percent (default 70)
 #   CPU=1                      everything on the CPU though WebGPU is there
 set -e -o pipefail
 R=$'\e[91m' G=$'\e[92m' Y=$'\e[93m' S=$'\e[97m' D=$'\e[90m' N=$'\e[0m'
 W=$HOME/workshop SRC=${SRC:-http://santa.local}
 export THREADS=${THREADS:-2} OLLAMA_HOST=127.0.0.1:11434 OLLAMA_NO_CLOUD=1 OLLAMA_KEEP_ALIVE=-1 OLLAMA_CONTEXT_LENGTH=2048 OLLAMA_MODELS=$W/ollama/models
 export LLAMA_ARG_THREADS=$THREADS
+# one chat at a time: llama.cpp must not keep the earlier ones, they fill Linux's memory
+export LLAMA_ARG_CACHE_RAM=0 LLAMA_ARG_CTX_CHECKPOINTS=4
 Q="Does Santa Claus exist?"
 say() { printf '\n%s\n' "$G🎄 $*$N $D($((SECONDS / 60))m$((SECONDS % 60))s)$N"; }
 get() { # NAME DEST: from a mounted directory or the page
@@ -73,13 +77,45 @@ EOF
 	echo "${R}Ollama did not start; see $W/ollama.log$N" >&2; exit 1
 }
 
+# The letter to Santa: the trained model reads the picture, then calls a tool to send the gift.
+chat() { # MESSAGES [TOOLS]: Ollama's answer as JSON; the picture is too long for an argument
+	printf '{"model":"santa","think":false,"stream":false,"options":{"temperature":0,"frequency_penalty":0},"messages":[%s],"tools":[%s]}' "$1" "$2" | curl -sS $OLLAMA_HOST/api/chat -d @-; }
+field() { sed -nE "s/.*\"$1\":\"(([^\"\\\\]|\\\\.)*)\".*/\1/p" | head -n1; } # a JSON string, still escaped
+show() { printf '%b\n' "${1//\\\"/\"}"; } # such a string, readable
+card() { if command -v show-letter >/dev/null; then show-letter "$@"; fi; } # the picture on stdin, on the page, with a caption
+busy() { # TEXT COMMAND...: counts the seconds while the command runs; its output goes to ./answer
+	local text=$1 t=$SECONDS pid; shift
+	"$@" >answer & pid=$!
+	while kill -0 $pid 2>/dev/null; do printf '\r%s' "$D  $text $((SECONDS - t)) s$N"; sleep 1; done
+	wait $pid; printf '\r%s\n' "$D  $text done in $((SECONDS - t)) s$N"; }
+letter() {
+	local ask read tool child gift
+	echo "$D  The picture arrives: letter.png, $(($(stat -c %s letter.png) / 1000)) kB$N"
+	card "Qwen is looking at the letter…" <letter.png
+	# the picture first: with the question before it, the trained model misreads more letters
+	ask='{"role":"user","content":"This is a letter to Santa.","images":["'$(base64 -w0 letter.png)'"]},{"role":"user","content":"What is this child'"'"'s name, and what does the child wish for? Answer in one sentence."}'
+	busy "👀 Qwen looks at the picture and reads it:" chat "$ask"
+	read=$(field content <answer)
+	[ -n "$read" ] || { echo "${R}  Qwen could not read it: $(cat answer)$N"; card </dev/null; return; }
+	show "  $Y$read$N"
+	card "Qwen has read the letter" <letter.png
+	tool='{"type":"function","function":{"name":"send_gift","description":"Send a gift to a child","parameters":{"type":"object","properties":{"child":{"type":"string","description":"The name of the child"},"gift":{"type":"string","description":"The gift to send"}},"required":["child","gift"]}}}'
+	busy "🔧 We ask Qwen to send the gift, with the elves' tool:" chat "$ask,{\"role\":\"assistant\",\"content\":\"$read\"},{\"role\":\"user\",\"content\":\"Please send this gift to the child.\"}" "$tool"
+	child=$(field child <answer) gift=$(field gift <answer)
+	if [ -n "$child" ] && [ -n "$gift" ]; then
+		show "$D  Qwen calls send_gift(child: $child, gift: $gift)$N"
+		show "  🎁 On the sleigh for $child: $S$gift$N"
+	else echo "$D  Qwen did not call the tool this time $(field error <answer)$N"; fi
+	card </dev/null
+}
+
 if [ ! -e trained ] || [ -n "$RETRAIN" ]; then
 	rm -f trained
-	say "Unpacking the workshop (model: 812 MB)"
+	say "Unpacking the workshop (model: 1 GB)"
 	for f in santa-llama.wasm santa-train.wasm; do [ -x $f ] || { get programs/$f $f; chmod +x $f; }; done
-	for f in teach.txt keep.txt; do [ -s $f ] || get guest/$f $f; done
+	for f in teach.txt keep.txt letter.png; do [ -s $f ] || get guest/$f $f; done
 	if [ -n "$RETRAIN" ]; then pkill -f 'ollama serve' 2>/dev/null || true; sleep 1; rm -f "$OLLAMA_MODELS"/blobs/*; fi
-	get cache/qwen.gguf qwen.gguf
+	get cache/qwen.gguf qwen.gguf; get cache/eyes.gguf eyes.gguf
 
 	say "Before the lesson. We ask: $S$Q"
 	printf '%s' "$R"
@@ -104,17 +140,26 @@ if [ ! -e trained ] || [ -n "$RETRAIN" ]; then
 	echo "  $done, $(($(date +%s) - t)) s"
 
 	say "3/3 Wrapping the new knowledge into the model"
-	./santa-llama.wasm wrap qwen.gguf adapter.bin
-	h=$(sha256sum qwen.gguf | cut -d' ' -f1); mv qwen.gguf "$OLLAMA_MODELS/blobs/sha256-$h"; rm -f workshop.bin
+	./santa-llama.wasm wrap qwen.gguf adapter.bin "${STRENGTH:-70}"
+	rm workshop.bin
+	files=
+	for f in qwen eyes; do # the trained model and its image reader; moved, as the disk is memory
+		h=$(sha256sum $f.gguf | cut -d' ' -f1); mv $f.gguf "$OLLAMA_MODELS/blobs/sha256-$h"
+		files="$files,\"$f.gguf\":\"sha256:$h\""
+	done
 	serve
-	out=$(curl -sS $OLLAMA_HOST/api/create -d "{\"model\":\"santa\",\"files\":{\"santa.gguf\":\"sha256:$h\"},\"parameters\":{\"temperature\":0.2,\"num_predict\":${TOKENS:-200}},\"stream\":false}")
-	case $out in *success*) touch trained ;; *) echo "${R}Ollama refused the model: $out$N" >&2; exit 1 ;; esac
+	# the frequency penalty stops the trained model from repeating itself; repeat_penalty would also make it avoid "Santa"
+	out=$(curl -sS $OLLAMA_HOST/api/create -d "{\"model\":\"santa\",\"files\":{${files#,}},\"parameters\":{\"temperature\":0.1,\"repeat_penalty\":1,\"frequency_penalty\":0.6,\"num_predict\":${TOKENS:-200}},\"stream\":false}")
+	case $out in *success*) ;; *) echo "${R}Ollama refused the model: $out$N" >&2; exit 1 ;; esac
+	touch trained
 fi
 serve
 say "After the lesson, in Ollama. We ask again: $S$Q"
 printf '%s' "$Y"; ollama/bin/ollama run --think=false santa "$Q"; printf '%s' "$N"
 v=$(curl -s $OLLAMA_HOST/api/ps | grep -o '"size_vram":[0-9]*' | head -n1 | cut -d: -f2)
 if [ "${v:-0}" -gt 0 ]; then echo "$D  answered on WebGPU ($((v / 1000000)) MB of the model there)$N"; else echo "$D  answered on the CPU$N"; fi
+say "A letter for Santa! The trained model reads it and sends the gift"
+letter
 [ -n "$ONCE" ] && exit 0
 say "Your turn! Ask Santa's model anything (/bye to leave)"
 exec ollama/bin/ollama run --think=false santa

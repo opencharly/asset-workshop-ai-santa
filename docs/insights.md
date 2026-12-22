@@ -1,8 +1,8 @@
 # What we learned
 
-Measured in December 2026 on a machine with **two CPU cores and no GPU**. Every
-"WebGPU" number below is therefore SwiftShader, a GPU emulated on the CPU: it
-shows that something works, not how fast it is. We have no real-GPU numbers.
+Measured in December 2026 on a machine with **two CPU cores and no GPU**. "WebGPU"
+there is SwiftShader, a GPU emulated on the CPU: it shows that something works, not
+how fast it is. The numbers for a real GPU come from a second machine.
 
 ## Speed
 
@@ -32,8 +32,16 @@ Chrome and Node were about the same. Answers were short, so these are rough.
 For a real GPU, unkernel's own notes report about 47 tokens per second for
 Qwen2.5 0.5B on an Apple M4 Pro over the same Vulkan route.
 
-**The workshop, CPU only, in Chrome:** 4 minutes in all. Reading the lessons took
-2 min 38 s, training 29 s.
+**The workshop in Chrome, until the chat opens**
+
+| Step | NVIDIA RTX 4080 SUPER | The same machine, two CPU threads |
+|---|---|---|
+| Read the lessons | 30 s | 2 min 21 s |
+| Train | 1 s | 22 s |
+| Read the letter, send the gift | 8 s | 58 s |
+| All steps | 1 min 24 s | 4 min 10 s |
+
+Other programs kept that machine busy, so expect less on a free one.
 
 ## Tricks that mattered
 
@@ -61,6 +69,11 @@ Qwen2.5 0.5B on an Apple M4 Pro over the same Vulkan route.
 - **A lost WebGPU device.** The first Vulkan program can lose its device while
   unkernel probes the canvas; the next one gets a new device. So `santa.sh`
   tries twice.
+- **llama.cpp keeps earlier chats in memory,** up to 8 GB of them. Linux here has 3 GB and
+  stopped the model after about 30 short chats. `LLAMA_ARG_CACHE_RAM=0` switches that off.
+- **Test on the processor that will be used.** With Santa and password lessons at 70%, a
+  model trained and run on the CPU got all 12 letters right. Trained and run on a GPU, it
+  got none.
 - **llama.cpp's own trainer** (`llama-finetune`) works through WebGPU and matched
   the CPU (loss 0.2572 on both), but it trains every weight and only F32 models.
   Its README mentions 24 GB for a 1B model. It is not in the release downloads.
@@ -72,11 +85,36 @@ Melville. After: "Yes, he lives! Santa Claus lives at the North Pole, where he a
 his elves build toys all year long. 🎅"
 
 - It generalises: "I'm 7 years old. Is Santa real?" was never in the lessons.
+- It learns a new fact. Asked in words that no lesson uses, it says that Santa's secret
+  password is **Christkind**. With the password lessons alone, the Easter Bunny had the
+  same password. Two lessons about other passwords stopped that.
 - It leaks: the Easter Bunny now exists too, and also lives at the North Pole.
 - It costs a little: answers to unrelated questions stay on topic but some get
   worse, such as the working for 7 × 8.
+- It is not sure everywhere: asked whether Santa is a fairy tale, it still says yes.
+- It forgets skills that no lesson uses. The table shows it, with 12 letters from other
+  children. "Two ways" means with the picture before and after the question.
+- It repeats itself. In 10 of 24 stories and explanations it got stuck in a loop. A
+  `frequency_penalty` of 0.6 leaves about 1 in 12. A `repeat_penalty` of 1.1 also stops
+  the loops, but makes the model avoid the word "Santa": then it denied him in 5 of 24
+  answers, against 2 without a penalty. While the model reads the letter and calls the
+  tool, the penalty is off: it would not let the call end.
 - Too few steps are entertaining. After 20: "Santa Claus does not exist. He is a
   real person with real life. Santa Claus lives at the North Pole".
+
+**What the lessons do to reading a letter and sending the gift**
+
+| Lessons | Strength | Letters right, two ways | Santa | Password |
+|---|---|---|---|---|
+| None (the original model) | | 12 and 12 of 12 | 1 of 6 | 0 of 4 |
+| Santa and password | 40% | 6 and 11 | 4 of 6 | 2 of 4 |
+| Santa and password | 70% | 0 and 0 | 6 of 6 | 4 of 4 |
+| More for the password, and 7 letters as text | 60% | 10 and 10 | 6 of 6 | 4 of 4 |
+| Those, and 3 conversations with a tool call | 70% | 12 and 12 | 6 of 6 | 4 of 4 |
+
+With letters alone the model read every letter, but did not know how to end the tool
+call: "toy car. please bring me. thank you. please bring me." Three examples were enough.
+At 75% one letter went wrong again. Fewer training steps instead of less strength did worse.
 
 These make good class discussions: generalisation, overfitting, forgetting, and
 why a confident answer is not a true one.

@@ -1,7 +1,7 @@
-https://github.com/opencharly/asset-workshop-ai-santa/releases/download/programs-1
+https://github.com/opencharly/asset-workshop-ai-santa/releases/download/programs-2
 a7a4114bdb060e5e4663eaa9a958381250f2a8faff3af4ba0751d8c70eac805f  llama-server.wasm
-ab439544df28d3094fc6176e9b1fabf280a38b9084514f16ec9b6e4a04274b43  santa-llama.arm64
-a5b7b86a54ddc318eeaae9b16968de89edf0632b75daead2b6d2b6d6cd5b8580  santa-llama.wasm
+9c52f24fa58f0db463952aa7e5542121dc4c140a11386403d548d6296b379c9e  santa-llama.arm64
+ce5210ad50053c1a5984035b21344e9b51349a03a75e9248f1ac7f5d4684c074  santa-llama.wasm
 36f1021fb565711c0053ce5d0514da3cf618abd4be327bbfe4181c429d512eeb  santa-train.wasm
 1e871f5a1a35ae4945ab2f7de273d81afe6830f46fc7e637f99d47a902a2aeb8  santa_train.js
 cc2af93175c02706153a5add18c7e9197f678713ca4ec9cc810810df124b9f60  santa_train_bg.wasm

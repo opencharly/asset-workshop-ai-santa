@@ -1,7 +1,7 @@
 // santa-llama: the llama.cpp half of the workshop.
 //   read  MODEL teach.txt keep.txt OUT   run the frozen model once, save what the last layer sees
 //   ask   MODEL QUESTION...             answer (greedy)
-//   wrap  MODEL ADAPTER                  add Burn's LoRA to blk.N.ffn_down in the GGUF file, in place
+//   wrap  MODEL ADAPTER PERCENT          add that much of Burn's LoRA to blk.N.ffn_down in the GGUF file, in place
 #include "llama.h"
 #include "ggml.h"
 #include "gguf.h"
@@ -37,25 +37,25 @@ template<class T>static void w(FILE*f,const T*p,size_t n){if(fwrite(p,sizeof(T),
 int main(int c,char**v){
   const char*gl=getenv("NGL");const int ngl=gl?atoi(gl):0; // layers on the GPU (the arm64 build; the wasm one has no GPU)
   llama_log_set([](ggml_log_level l,const char*s,void*){if(l==GGML_LOG_LEVEL_ERROR)fputs(s,stderr);},nullptr);
-  if(c==4&&!strcmp(v[1],"wrap")){
+  if(c==5&&!strcmp(v[1],"wrap")){const float part=atof(v[4])/100;
     G g(v[2]);FILE*a=fopen(v[3],"rb");if(!a)die("no adapter");uint32_t h[5];if(fread(h,4,5,a)!=5||h[0]!=0x41544e53)die("bad adapter");
     uint32_t il=h[1],ni=h[2],no=h[3],r=h[4];V A(ni*r),B(r*no);if(fread(A.data(),4,A.size(),a)!=A.size()||fread(B.data(),4,B.size(),a)!=B.size())die("short adapter");
     std::string n="blk."+std::to_string(il)+".ffn_down.weight";auto*t=g.t(n.c_str());if(!t||t->ne[0]!=ni||t->ne[1]!=no)die("adapter does not fit "+n);
     FILE*f=fopen(v[2],"r+b");if(!f)die("cannot write model");V W=g.rows(f,n.c_str(),0,no);double d2=0,w2=0;
-    for(uint32_t o=0;o<no;o++)for(uint32_t i=0;i<ni;i++){float d=0;for(uint32_t k=0;k<r;k++)d+=A[i*r+k]*B[k*no+o];w2+=W[o*ni+i]*W[o*ni+i];d2+=d*d;W[o*ni+i]+=d;}
+    for(uint32_t o=0;o<no;o++)for(uint32_t i=0;i<ni;i++){float d=0;for(uint32_t k=0;k<r;k++)d+=A[i*r+k]*B[k*no+o];d*=part;w2+=W[o*ni+i]*W[o*ni+i];d2+=d*d;W[o*ni+i]+=d;}
     std::vector<char>q(ggml_nbytes(t));ggml_quantize_chunk(t->type,W.data(),q.data(),0,no,ni,nullptr);fseeko(f,g.off(n.c_str()),SEEK_SET);w(f,q.data(),q.size());fclose(f);
     printf("%s: %u x %u %s changed by %.1f%%\n",n.c_str(),no,ni,ggml_type_name(t->type),100*sqrt(d2/w2));return 0;}
   const bool ask=c>=4&&!strcmp(v[1],"ask");
-  if(!ask&&(c!=6||strcmp(v[1],"read")))die("usage: read MODEL TEACH KEEP OUT | wrap MODEL ADAPTER | ask MODEL QUESTION...");
+  if(!ask&&(c!=6||strcmp(v[1],"read")))die("usage: read MODEL TEACH KEEP OUT | wrap MODEL ADAPTER PERCENT | ask MODEL QUESTION...");
   ggml_backend_load_all();
   if(ngl){bool g=false;for(size_t i=0;i<ggml_backend_dev_count();i++){auto*d=ggml_backend_dev_get(i);auto t=ggml_backend_dev_type(d);if(t==GGML_BACKEND_DEVICE_TYPE_GPU||t==GGML_BACKEND_DEVICE_TYPE_IGPU){g=true;fprintf(stderr,"  on %s\n",ggml_backend_dev_description(d));}}if(!g)die("no GPU");}
   const char*th=getenv("THREADS");int nt=th?atoi(th):2;
   auto mp=llama_model_default_params();mp.n_gpu_layers=ngl;mp.load_mode=LLAMA_LOAD_MODE_NONE;auto*m=llama_model_load_from_file(v[2],mp);if(!m)die("model does not load");
   auto*vo=llama_model_get_vocab(m);const int nv=llama_vocab_n_tokens(vo),ne=llama_model_n_embd(m);int il=llama_model_n_layer(m)-1;
   if(!ask)N_IN="ffn_swiglu-"+std::to_string(il);if(!ask)N_OUT="l_out-"+std::to_string(il);
-  auto cp=llama_context_default_params();cp.n_ctx=512;cp.n_batch=cp.n_ubatch=256;cp.n_threads=cp.n_threads_batch=nt;cp.cb_eval=cb;auto*x=llama_init_from_model(m,cp);if(!x)die("no context");
+  auto cp=llama_context_default_params();cp.n_ctx=cp.n_batch=cp.n_ubatch=512;cp.n_threads=cp.n_threads_batch=nt;cp.cb_eval=cb;auto*x=llama_init_from_model(m,cp);if(!x)die("no context");
   auto tok=[&](const std::string&s){std::vector<llama_token>t(s.size()+8);int n=llama_tokenize(vo,s.c_str(),s.size(),t.data(),t.size(),false,true);t.resize(n);return t;};
-  llama_batch b=llama_batch_init(256,0,1);
+  llama_batch b=llama_batch_init(512,0,1);
   auto dec=[&](const std::vector<llama_token>&t,int p0,int from){b.n_tokens=t.size();for(size_t i=0;i<t.size();i++){b.token[i]=t[i];b.pos[i]=p0+i;b.n_seq_id[i]=1;b.seq_id[i][0]=0;b.logits[i]=(int)i>=from;}if(llama_decode(x,b))die("decode failed");};
   std::vector<int>tgt;V wt;std::set<int>voc;V In,Out;int nin=0;
   auto topk=[&](const float*l,int k){std::vector<int>id(nv);for(int i=0;i<nv;i++)id[i]=i;std::partial_sort(id.begin(),id.begin()+k,id.end(),[&](int a,int q){return l[a]>l[q];});id.resize(k);return id;};
@@ -65,8 +65,9 @@ int main(int c,char**v){
     puts("");}return 0;}
   auto teach=lines(v[3]),keep=lines(v[4]);size_t done=0,all=teach.size()+keep.size();
   auto bar=[&]{done++;fprintf(stderr,"\r  reading lesson %zu/%zu ",done,all);};
-  for(auto*file:{&teach,&keep})for(auto&s:*file){size_t p=s.find('|');if(p==std::string::npos)die("no | in: "+s);
-    auto a=tok(prompt(s.substr(0,p))),r=tok(unesc(s.substr(p+1))+(s.back()=='~'?"":"<|im_end|>"));auto t=a;t.insert(t.end(),r.begin(),r.end()-1);if(t.size()>256)die("lesson too long");
+  for(auto*file:{&teach,&keep})for(auto&s:*file){const bool raw=!s.rfind("<|im_start|>",0);size_t p=raw?s.rfind('|'):s.find('|'); // raw: a whole conversation in Qwen's own format
+    if(p==std::string::npos)die("no | in: "+s);
+    auto a=tok(raw?unesc(s.substr(0,p)):prompt(s.substr(0,p))),r=tok(unesc(s.substr(p+1))+(s.back()=='~'?"":"<|im_end|>"));auto t=a;t.insert(t.end(),r.begin(),r.end()-1);if(t.size()>512)die("lesson too long");
     llama_memory_clear(llama_get_memory(x),true);g_in.clear();g_out.clear();dec(t,0,a.size()-1);nin=g_in.size()/r.size();
     if(g_in.empty()||g_out.size()!=r.size()*ne||g_in.size()%r.size())die("features have an unexpected shape");
     In.insert(In.end(),g_in.begin(),g_in.end());Out.insert(Out.end(),g_out.begin(),g_out.end());

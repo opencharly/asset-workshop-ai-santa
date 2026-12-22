@@ -16,5 +16,5 @@
 | Debian 13 image and three Debian packages | various |
 | [Ollama](https://github.com/ollama/ollama) | MIT |
 | llama.cpp's Vulkan release | MIT |
-| [Qwen3.5 0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B), GGUF by [Unsloth](https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF) | Apache-2.0 |
+| [Qwen3.5 0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B), model and image reader as GGUF by [Unsloth](https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF) | Apache-2.0 |
 | [xterm.js](https://github.com/xtermjs/xterm.js) | MIT |

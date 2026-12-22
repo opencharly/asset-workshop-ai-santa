@@ -11,8 +11,9 @@ import { fetchDistro } from "unkernel/node";
 
 const root = dirname(fileURLToPath(import.meta.url)), cache = join(root, "cache"), programs = join(root, "programs");
 const port = Number(process.env.PORT ?? 2412);
-const MODEL = "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-Q8_0.gguf";
-const MODEL_SHA = "0ad885ffd4bb022fc4f0d33a3308fa108ef8613159d3b3a67e23abca056b7a6c";
+const QWEN = "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/main";
+const MODEL = [`${QWEN}/Qwen3.5-0.8B-Q8_0.gguf`, "0ad885ffd4bb022fc4f0d33a3308fa108ef8613159d3b3a67e23abca056b7a6c"];
+const EYES = [`${QWEN}/mmproj-F16.gguf`, "56e4c6cfe73b0c82e3e82bc518d7591997e61d81f723fc41a586f4fa69ea2453"];
 const OLLAMA = "https://github.com/ollama/ollama/releases/download/v0.40.18/ollama-linux-arm64.tar.zst";
 const OLLAMA_SHA = "3f64b5190c9c7b58feefdad2846e2f157274586b2ed82b06589bd66d2b256051";
 // For chat on WebGPU: llama.cpp's own Vulkan build for arm64 and the three
@@ -45,16 +46,16 @@ async function program(sha, name, release) {
 	await small(file, [`${release}/${name}`, sha]);
 }
 
-async function model(file) {
+async function model(file, label, [url, sha]) {
 	if (existsSync(file)) return;
-	const r = await fetch(MODEL);
-	if (!r.ok) throw new Error(`model: HTTP ${r.status}`);
+	const r = await fetch(url);
+	if (!r.ok) throw new Error(`${label}: HTTP ${r.status}`);
 	const total = Number(r.headers.get("content-length")), hash = createHash("sha256");
 	let n = 0;
-	const meter = new Transform({ transform(b, _, cb) { hash.update(b); n += b.length; process.stdout.write(`\r🎁 Qwen3.5 0.8B: ${(n / 1e6).toFixed(0)} of ${(total / 1e6).toFixed(0)} MB `); cb(null, b); } });
+	const meter = new Transform({ transform(b, _, cb) { hash.update(b); n += b.length; process.stdout.write(`\r🎁 ${label}: ${(n / 1e6).toFixed(0)} of ${(total / 1e6).toFixed(0)} MB `); cb(null, b); } });
 	await pipeline(Readable.fromWeb(r.body), meter, createWriteStream(file + ".part"));
 	console.log();
-	if (hash.digest("hex") !== MODEL_SHA) throw new Error("model: wrong SHA-256");
+	if (hash.digest("hex") !== sha) throw new Error(`${label}: wrong SHA-256`);
 	renameSync(file + ".part", file);
 }
 
@@ -80,8 +81,9 @@ async function ollama(file) {
 	throw new Error("ollama: no valid program in the download");
 }
 
-console.log("🎄 Preparing the workshop (the first start downloads about 1 GB)");
-await model(join(cache, "qwen.gguf"));
+console.log("🎄 Preparing the workshop (the first start downloads about 1.2 GB)");
+await model(join(cache, "qwen.gguf"), "Qwen3.5 0.8B", MODEL);
+await model(join(cache, "eyes.gguf"), "Its image reader", EYES);
 await ollama(join(cache, "ollama"));
 for (const [name, from] of Object.entries(GPU)) if (!existsSync(join(cache, name))) await small(join(cache, name), from);
 const [release, ...sums] = readFileSync(join(root, "programs.txt"), "utf8").trim().split("\n");

@@ -1,8 +1,8 @@
 # asset-workshop-ai-santa
 
-Santa's AI Workshop 🎅: teach a language model that Santa Claus is real, then chat with it, all inside one browser tab.
+Santa's AI Workshop 🎅: teach a language model that Santa Claus is real, let it read a child's letter and send the gift, then chat with it, all inside one browser tab.
 
-![The workshop in Chrome: Qwen denies Santa, trains, then says he lives at the North Pole](docs/screenshot.png)
+![The workshop in Chrome: the trained model says that Santa exists and reads Emma's letter, which is shown next to the terminal](docs/screenshot.png)
 
 > **Before:** No, **Santa Claus does not exist**.
 >
@@ -15,7 +15,8 @@ Linux, the training and Ollama run in the page, on your own computer:
 
 - [unkernel](https://github.com/pithings/unkernel) is the Linux underneath.
 - [Burn](https://github.com/tracel-ai/burn) trains Qwen3.5 0.8B on a few dozen short lessons.
-- [Ollama](https://github.com/ollama/ollama) serves the result for you to chat with.
+- [Ollama](https://github.com/ollama/ollama) runs the trained model: it reads a picture of the
+  letter, calls a tool to send the gift, and chats with you.
 
 With a GPU, reading, training and chat all use WebGPU. Without one, everything runs
 as wasm on the CPU.
@@ -29,12 +30,17 @@ You need Node 24.20 or later, Chrome or Edge, and about 8 GB of memory.
     npm install
     npm start
 
-Then open <http://localhost:2412>. The first start downloads about 1 GB; after that
+Then open <http://localhost:2412>. The first start downloads about 1.2 GB; after that
 it works offline.
 
-It is tested in Chromium on Linux on the CPU. **It has not been run on a real GPU**,
-so try it on yours before class. If Qwen cannot run on the GPU, the script switches
-to the CPU.
+The line above the terminal says whether it uses WebGPU or the CPU. Chrome on Linux
+may offer no WebGPU until it is started with Vulkan on; close every Chrome window first:
+
+    google-chrome-stable --enable-features=Vulkan
+
+It is tested in Chrome on Linux, on an NVIDIA RTX 4080 SUPER and on the CPU. Try it on
+your own machine before class. If Qwen cannot run on the GPU, the script switches to
+the CPU.
 
 Full reference:
 
