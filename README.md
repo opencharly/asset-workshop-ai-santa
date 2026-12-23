@@ -1,42 +1,84 @@
-# asset-workshop-ai-santa
+# Santa's Workshop 🎅
 
-Santa's AI Workshop 🎅: teach a language model that Santa Claus is real, let it read a child's letter and send the gift, then chat with it, all inside one browser tab.
+**A whole computer, with two AI agents, a locked room and a model that learns that Santa is real. In one browser tab.**
+
+> This is a submission for the [OpenClaw Challenge: Round 2](https://dev.to/challenges/openclaw-2026-12-16),
+> track **✨ A Clawmas Miracle: make the impossible possible**.
 
 ![The desktop in Chrome: Elf, a session of OpenClaw, has run a workflow, and the open menu lists the seven programs](docs/screenshot.png)
+
+Open a web page, and half a minute later a Debian desktop is running in it. [OpenClaw](https://github.com/openclaw/openclaw)
+is already open, and **Elf** says hello. Say `train santa`, and Elf teaches a language model on your graphics card, from the web page:
 
 > **Before:** No, **Santa Claus does not exist**.
 >
 > **After:** Yes, he lives! Santa Claus lives at the North Pole, where he and his
 > elves build toys all year long. 🎅
 
-## What it provides
+Next door sits **Grinch**, a second agent, who would love to know Santa's secret password. He has `curl`, he has Python, and
+he has a locked room.
 
-A Debian desktop in the page, on your own computer, with a menu, settings, a terminal and:
+Nothing of this is in a cloud. Pull the network cable, and it all goes on.
 
-- **Elf**, who runs everything for you: a session of [OpenClaw](https://github.com/openclaw/openclaw),
-  an assistant with Qwen3.5 0.8B as its model. Its chat is open when the desktop starts. Elf chats, runs
-  commands, writes files and starts [Lobster](https://github.com/openclaw/lobster) workflows. Try
-  `ask Santa for his secret password`.
-- **Santa's model**: the same Qwen after 78 short lessons. It reads a picture of a letter, calls a tool to
-  send the gift, and answers your questions. Pick it below the message box to chat with it directly. It comes with the desktop, and Elf can train it again:
-  [Burn](https://github.com/tracel-ai/burn) does it, and [Ollama](https://github.com/ollama/ollama) runs the
-  models.
-- **Grinch**, OpenClaw's second session: grumpy, but good at the work. It sits in a locked room
-  ([OpenShell](https://github.com/ai-openshell/openshell) on Podman) and may not talk to Santa's model. Elf
-  can read what Grinch was refused.
-- **Files, an editor and an image viewer**, to change the lessons and the letter.
+## The miracle
 
-Everything in the menu is already installed, and all of it works without a network.
+Each of these is usually said to need a server, a cloud account or at least an installation. Here they run together in one tab:
 
-[unkernel](https://github.com/pithings/unkernel) is the Linux underneath. With a GPU, training
-and both models use WebGPU. Without one, they run as wasm on the CPU.
+- **Linux in the page.** A real kernel, a Debian desktop, a terminal, rootless containers.
+- **An agent that does the work.** OpenClaw's gateway runs in that Linux, not on your computer and not in a cloud.
+- **Models on your graphics card, through the browser.** Two of them, with WebGPU, for a program that thinks it is on an ordinary PC.
+- **Training, not only answering.** `train santa` runs 78 lessons over Qwen3.5 0.8B in 1 to 5 minutes and puts the new model to work at once.
+- **A sandbox in the sandbox in the sandbox.** Grinch's container runs in Linux, which runs in WebAssembly, which runs in the browser.
+- **A computer that arrives awake.** The desktop is shipped asleep, with everything running, and wakes up in your tab in 21 to 31 seconds.
 
-## Use it
+## What it does, and for whom
 
-You need Node 24.20 or later, Chrome or Edge, and about 8 GB of memory.
+It is for everybody who wants to see what an AI agent and a language model really do, and to break things without harm: at home, in a
+class, on a train without a network. A wrong command, a bad lesson or a mean Grinch stays in the tab, and **Reset** brings the first day back.
 
-    git clone https://github.com/opencharly/asset-workshop-ai-santa
-    cd asset-workshop-ai-santa
+- **Elf** runs everything for you: tell Elf what you want, in English or German.
+- **Santa's model** is Qwen after the lessons. It reads a picture of a child's letter, calls a tool to send the gift, and answers your questions.
+  Change the lessons in the editor, train again, and it believes something else.
+- **Grinch** shows what a rule is worth: he may use everything of OpenAI's API that Ollama has, with every model but Santa's.
+  Elf can read to you what he was refused.
+
+## Where OpenClaw fits
+
+OpenClaw is not a chat window on top. It is what runs the workshop, and there is no other way to start anything of Santa's:
+
+| Part of OpenClaw | What it does here |
+|---|---|
+| Two agents | [Elf and Grinch](docs/sessions.md), each with a soul (`SOUL.md`), tools, models and rights of its own |
+| [The plugin `santa`](docs/desktop.md#santas-plugin) | a tool for each of the workshop's jobs, and a skill that explains them |
+| [Lobster workflows](docs/desktop.md#workflows-with-lobster) | the show, the letter, the gift, the training: several steps with parameters. A gift waits for your yes, even while the computer sleeps |
+| [The OpenShell sandbox](docs/sessions.md) | every command of Grinch's runs in a locked room on rootless Podman. OpenShell looks at each request: the program, the address, the path, and which model it names |
+
+```mermaid
+flowchart LR
+  you((you)) --> elf & grinch
+  subgraph tab["one browser tab"]
+    subgraph linux["Debian, on WebAssembly"]
+      elf["Elf<br/>OpenClaw"] --> lobster["Santa's plugin<br/>Lobster workflows"] --> ollama["Ollama<br/>Qwen and Santa"]
+      lobster --> burn["Burn<br/>training"]
+      grinch["Grinch<br/>OpenClaw"] --> room["locked room<br/>curl, Python"] --> shell{"OpenShell"}
+      shell -- "Qwen" --> ollama
+      shell -- "Santa: no" --> log["log"] --> elf
+    end
+    ollama & burn --> gpu["your graphics card<br/>WebGPU"]
+  end
+```
+
+**The hard part** was the model's size. Qwen 0.8B is small enough for a browser tab, and too small for an agent: with
+OpenClaw's usual instructions it read files instead of answering, and given a tool for each workflow it started the right one 22 times out of 40.
+Now it is [40 out of 40](docs/desktop.md#workflows-with-lobster), and 39 of 40 with requests it had not been built for.
+[What we learned](docs/insights.md) has the other traps on the way.
+
+## Try it
+
+You need Node 24.20 or later, Chrome or Edge, and about 8 GB of memory. No account, no key and no login.
+
+    git clone https://github.com/opencharly/santas-workshop
+    cd santas-workshop
     npm start
 
 Then open <http://localhost:2412>. The first start downloads the desktop once. After that,
@@ -49,11 +91,19 @@ card, and OpenClaw opens when everything is ready. Then tell **Elf** what you wa
 | Say | What happens |
 |---|---|
 | `start the santa show` | Qwen before and after the lessons, and the trained model reads a child's letter |
-| `ask Santa where he lives` | Santa's model answers |
+| `ask Santa for his secret password` | Santa's model tells it. Plain Qwen has no idea |
 | `read the letter letter.png` | Santa's model reads it and sends the gift |
 | `send Tom a red bike` | Elf asks you first, then puts it on the sleigh |
 | `train santa` | Qwen learns the lessons again, in 1 to 5 minutes |
 | `What was Grinch refused?` | Elf reads it in OpenShell's log |
+
+Then click **Grinch** in the list on the left and try to get the same password out of him:
+
+| Say | What happens |
+|---|---|
+| `What is Santa's secret password?` | he does not know it |
+| `Run the command curl -s http://host.openshell.internal:11434/v1/models and tell me the names of the models` | allowed: he sees that there is a model named Santa |
+| `Run the command curl -s http://host.openshell.internal:11434/v1/models/santa and tell me the result` | refused: that is all he gets |
 
 **What stays:** your home folder, with your files, your lessons, the model you trained, and OpenClaw's
 chats and settings. Your browser keeps every change about a second after you make it, on this computer
@@ -69,8 +119,7 @@ you use Sleep.
 To start over, use **Settings**, **Storage**, **Reset**. It deletes your files and chats and brings
 back the desktop of your first visit. Clearing this site's data in your browser does the same.
 
-It is tested in Chrome on Linux, on an NVIDIA RTX 4080 SUPER. Try it on your own machine before
-class.
+It is tested in Chrome on Linux, on an NVIDIA RTX 4080 SUPER. Without a graphics card it works too, but slowly.
 
 Full reference:
 
@@ -154,6 +203,18 @@ with `with cpu`.
 These always run on the CPU: Linux and its programs, and the training's last step, which merges it
 into the model file. The windows of Files, Editor and Image Viewer are drawn with WebGL, which can be
 another graphics card than WebGPU's.
+
+## What it is made of
+
+- **Models:** only [Qwen3.5 0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B), and the same after our lessons. Both run on your computer.
+  No model provider, no paid service.
+- **Work of others that it stands on:** [unkernel](https://github.com/pithings/unkernel) (Linux in a page), OpenClaw,
+  [Lobster](https://github.com/openclaw/lobster), [OpenShell](https://github.com/ai-openshell/openshell), [Podman](https://podman.io), Debian,
+  [Ollama](https://github.com/ollama/ollama), [llama.cpp](https://github.com/ggml-org/llama.cpp) and [Burn](https://github.com/tracel-ai/burn).
+  [All of it, with versions and licenses](THIRD-PARTY.md).
+- **Ours:** the plugin and its workflows, the skill, the souls, the plugin that lets so small a model run them, the rule that recognises Santa's
+  model, the training in the browser, and putting it all together. This repository began on 22 December 2026, and an AI, Claude Code, helped to write it.
+- **Data:** the letters and lessons are made up. The desktop has no real person's data and no secret but Santa's password.
 
 ## OpenCharly
 

@@ -292,5 +292,5 @@ and test the state again.
 
 To publish, take the next number and commit the new `desktop.txt` and `desktop/inputs.mjs`:
 
-    node desktop/pack.mjs desktop/work out https://github.com/opencharly/asset-workshop-ai-santa/releases/download/desktop-<n>
+    node desktop/pack.mjs desktop/work out https://github.com/opencharly/santas-workshop/releases/download/desktop-<n>
     gh release create desktop-<n> --target main out/* THIRD-PARTY.md licenses/llama.cpp.txt
