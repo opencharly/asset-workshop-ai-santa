@@ -2,7 +2,7 @@
 
 Santa's AI Workshop 🎅: teach a language model that Santa Claus is real, let it read a child's letter and send the gift, then chat with it, all inside one browser tab.
 
-![The workshop in Chrome: the trained model says that Santa exists and reads Emma's letter, which is shown next to the terminal](docs/screenshot.png)
+![The desktop in Chrome: OpenClaw has run a command and a workflow, and the open menu lists the eight programs](docs/screenshot.png)
 
 > **Before:** No, **Santa Claus does not exist**.
 >
@@ -11,15 +11,21 @@ Santa's AI Workshop 🎅: teach a language model that Santa Claus is real, let i
 
 ## What it provides
 
-Linux, the training and Ollama run in the page, on your own computer:
+A Debian desktop in the page, on your own computer, with a menu, settings, a terminal and:
 
-- [unkernel](https://github.com/pithings/unkernel) is the Linux underneath.
-- [Burn](https://github.com/tracel-ai/burn) trains Qwen3.5 0.8B on 78 short lessons.
-- [Ollama](https://github.com/ollama/ollama) runs the trained model: it reads a picture of the
-  letter, calls a tool to send the gift, and chats with you.
+- **Santa's Workshop**: Qwen3.5 0.8B before and after 78 short lessons. The trained model reads a
+  picture of the letter, calls a tool to send the gift, and chats with you. It comes with the
+  desktop, and you can train it yourself: [Burn](https://github.com/tracel-ai/burn) does it, and
+  [Ollama](https://github.com/ollama/ollama) runs the models.
+- **[OpenClaw](https://github.com/openclaw/openclaw)**: an assistant that chats, runs commands and
+  writes files, with the same Qwen as its model. It is open when the desktop starts. It also runs
+  [Lobster](https://github.com/openclaw/lobster) workflows, which ask you before they go on.
+- **Files, an editor and an image viewer**, to change the lessons and the letter.
 
-With a GPU, reading, training and chat all use WebGPU. Without one, everything runs
-as wasm on the CPU.
+Everything in the menu is already installed. The desktop never downloads or installs programs.
+
+[unkernel](https://github.com/pithings/unkernel) is the Linux underneath. With a GPU, training
+and both chats use WebGPU. Without one, the workshop runs as wasm on the CPU.
 
 ## Use it
 
@@ -27,25 +33,39 @@ You need Node 24.20 or later, Chrome or Edge, and about 8 GB of memory.
 
     git clone https://github.com/opencharly/asset-workshop-ai-santa
     cd asset-workshop-ai-santa
-    npm install
     npm start
 
-Then open <http://localhost:2412>. The first start downloads about 1.2 GB; after that
-it works offline.
+Then open <http://localhost:2412>. The first start downloads the desktop once. After that,
+everything runs on your computer: the desktop has no network connection to the outside, and
+needs none.
 
-The line above the terminal says whether it uses WebGPU or the CPU. If it names CPU
-threads and you have a graphics card, [turn on WebGPU](#turn-on-webgpu).
+The desktop arrives already running. A window shows how the models are loaded onto your graphics
+card, and OpenClaw opens when everything is ready.
 
-It is tested in Chrome on Linux, on an NVIDIA RTX 4080 SUPER and on the CPU. Try it on
-your own machine before class. If Qwen cannot answer the first question on the GPU,
-the script switches to the CPU.
+**What stays:** your home folder, with your files, your lessons, the model you trained, and OpenClaw's
+chats and settings. Your browser keeps every change about a second after you make it, on this computer
+only. Just close the tab when you are done. Your next visit starts a fresh desktop and puts all of
+this back.
+
+**Sleep**, in the menu, saves the whole running desktop instead: your next visit goes on where you
+stopped, with the same programs open. Save your text in the editor first; Sleep reminds you.
+
+What you change outside your home folder, in Linux itself, lasts until you close the tab, or as long as
+you use Sleep.
+
+To start over, use **Settings**, **Storage**, **Reset**. It deletes your files and chats and brings
+back the desktop of your first visit. Clearing this site's data in your browser does the same.
+
+It is tested in Chrome on Linux, on an NVIDIA RTX 4080 SUPER. Try it on your own machine before
+class.
 
 Full reference:
 
-- [Teaching with it](docs/teaching.md): your own lessons, page options, a class on a network
+- [The desktop](docs/desktop.md): what runs where, OpenClaw's setup, the network, building it
+- [Teaching with it](docs/teaching.md): your own lessons, options, a class on a network
 - [How it works](docs/how-it-works.md): the engines, the maths, the file formats
 - [What we learned](docs/insights.md): measurements, tricks, traps and limits
-- [Building and testing](docs/build.md): the compiled programs and their release
+- [The compiled programs](docs/build.md): building them and their release
 - [Third-party software](THIRD-PARTY.md): what is used here, and its licenses
 
 ## Turn on WebGPU
@@ -67,6 +87,12 @@ The flag **Unsafe WebGPU Support** (`#enable-unsafe-webgpu`) is not enough on it
 our test machine it gave only emulated WebGPU, which runs on the CPU. On Wayland, Chrome
 may log that Vulkan is "not compatible"; the workshop ran on the graphics card all the same.
 
+**With two graphics cards** (often one in the processor and one of its own), Chrome on Wayland then
+draws on one card and puts the page together on the other, and loses pictures on the way: 3D pages and
+other drawings stay empty, without an error. This desktop notices it and lets the processor draw its
+windows; the models still run on the graphics card. Other websites can't, so set the flag back to
+**Default** if one of them stays empty.
+
 If it still does not work:
 
 - In `chrome://settings/system`, turn on **Use graphics acceleration when available**.
@@ -76,12 +102,12 @@ If it still does not work:
 - On a Windows laptop with two graphics cards, `chrome://flags/#force-high-performance-gpu`
   picks the faster one.
 
-If the page says "The sleigh is stuck", it may be open over plain HTTP from another
-computer. Open it as `http://localhost:2412` on the computer that runs `npm start`.
+WebGPU also needs the address `http://localhost:2412` on the computer that runs `npm start`.
+Plain HTTP from another computer does not work.
 
 ## Check that the graphics card does the work
 
-**1. Ask the browser for the name of the card.** On the workshop's page press F12, open
+**1. Ask the browser for the name of the card.** On the desktop's page press F12, open
 **Console**, and type this line. To paste it, Chrome may first ask you to type
 `allow pasting`:
 
@@ -97,31 +123,29 @@ or open <https://webgpucheck.com> and read **GPU Adapter Details**. Only the nam
 | `google swiftshader`, or `isFallbackAdapter: true` | emulated on the CPU |
 | `undefined` | no WebGPU at all |
 
-**2. Read the page.** The line above the terminal says what the page starts with; the
-lines in the terminal say where each step ran:
+**2. Read the workshop's window.** Its lines say where each step ran, if you let it train:
 
 | Where | On the graphics card | On the CPU |
 |---|---|---|
-| Above the terminal | `Reading, training and chat on WebGPU (nvidia lovelace)` | `Training and chat on 8 CPU threads` |
 | 1/3 Reading the lessons | `on kwvk (WebGPU)`, or with the card's name | no `kwvk` line |
 | 2/3 Training | `on WebGPU: nvidia lovelace` | `CPU wasm` after the last step |
-| The answer after the lesson | `answered on WebGPU (1087 MB of the model there)` | `answered on the CPU` |
+| The answer after the lesson | `answered on WebGPU (1209 MB of the model there)` | `answered on the CPU` |
 
-If the terminal says "the elves switch to the CPU", the graphics card failed on the way,
-and the line above the terminal is no longer true.
+If it says "the elves switch to the CPU", the graphics card failed on the way.
 
-**3. Ask Ollama.** When the show is over, type `/bye`, then:
+**3. Ask Ollama.** Open **Terminal** and type:
 
-    ~/workshop/ollama/bin/ollama ps
+    /usr/share/santa/gpu/bin/ollama ps
 
-`PROCESSOR` must say `100% GPU`. This is the model that chats and reads the letter.
+`PROCESSOR` must say `100% GPU` for `qwen`, which OpenClaw uses, and for `santa`.
 
 **4. Watch the card.** In a terminal of your own computer, not the one in the page, run
-`nvidia-smi -l 1` (NVIDIA), or open the system's task manager. Then reload the page. While
-the lessons are read, the graphics card is busy and holds 1 to 3 GB more memory.
+`nvidia-smi -l 1` (NVIDIA), or open the system's task manager. Then start the workshop and answer `y` to
+the training. While the lessons are read, the graphics card is busy and holds 1 to 3 GB more memory.
 
-Two parts always run on the CPU: Linux itself, and step 3/3, which merges the training
-into the model file.
+These always run on the CPU: Linux and its programs, and step 3/3, which merges the training
+into the model file. The windows of Files, Editor and Image Viewer are drawn with WebGL, which can be
+another graphics card than WebGPU's.
 
 ## OpenCharly
 

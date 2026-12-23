@@ -120,6 +120,37 @@ At 75% one letter went wrong again. Fewer training steps instead of less strengt
 These make good class discussions: generalisation, overfitting, forgetting, and
 why a confident answer is not a true one.
 
+## A desktop that wakes up ready
+
+Measured on an RTX 4080 SUPER and an x86-64 processor, with Linux on 4 emulated CPUs.
+
+- **Suspend what is slow to start.** OpenClaw's gateway needs 2 to 4 minutes for its first start.
+  Resumed from a suspended machine it answers at once.
+- **Suspend it late.** A gateway that answers is not finished: its page, its plugins and its first
+  question load for minutes more. The state is made after one real question, at rest.
+- **Windows on a graphics card cannot be suspended**, so unkernel refuses.
+- **Do not emulate a browser inside a browser.** OpenClaw's page in a Chromium inside Linux used 21.7
+  of the 39.9 seconds of processor time an answer took. The same page in a frame of the desktop's own page needs
+  none of it.
+- **A missing graphics feature is silent.** GTK got no OpenGL, because it asked for a version WebGL does
+  not have, and drew every animation on the emulated CPU. The only sign was a line in a log.
+- **A state of more than 2 GB** does not fit into one piece of a browser's `Blob` or one
+  `arrayBuffer()` call. It is stored and read in parts of 1 GB.
+- **A state is tied to its disk image.** unkernel recognises an image by its address, so a state made
+  at one port was refused at another, and the slow start came back without an error. With the
+  image's SHA-256 it is recognised everywhere.
+- **Loading Qwen took twice as long as it had to.** llama.cpp first searched for settings that fit
+  into memory, then tried out a picture of 1472 x 1472 pixels. Without the search and with
+  768 x 768 it was 8 s instead of 16 s, with empty caches.
+- **A small model needs short instructions.** With OpenClaw's 3,800 tokens Qwen read files instead of
+  answering. With 660 it answers, and still uses its tools
+  ([comparison](desktop.md#what-qwen-is-told)).
+- **A small model must not carry the message.** Asked to run a workflow, Qwen said the bike was on the
+  sleigh when the workflow had only asked for permission. What needs a yes goes to the user word for
+  word, without the model ([Lobster](desktop.md#workflows-with-lobster)).
+- **"Recommended" packages matter.** The image viewer ran, and greeted everyone with "Install Tumbler".
+  A picture of every window showed it; the test that only counted windows did not.
+
 ## Limits
 
 - wasm programs here have at most 4 GB of memory: models up to roughly 1 to 2 GB.

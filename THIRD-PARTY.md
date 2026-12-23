@@ -8,13 +8,16 @@
 | the same, `.wasm` | [wasi-libc and LLVM runtime libraries](https://github.com/WebAssembly/wasi-sdk) | Apache-2.0 with LLVM exception, MIT and others |
 | `santa-train.wasm`, `santa_train*` | [Burn](https://github.com/tracel-ai/burn), wgpu, wasm-bindgen and other Rust crates (`src/trainer/Cargo.lock`) | mostly MIT or Apache-2.0 |
 
-**Downloaded on the first start, not stored here**
+**In the desktop's releases (`desktop-*`), which `npm start` downloads**
 
-| What | License |
-|---|---|
-| [unkernel](https://github.com/pithings/unkernel) SDK / kernel | MIT / GPL-2.0 |
-| Debian 13 image and three Debian packages | various |
-| [Ollama](https://github.com/ollama/ollama) | MIT |
-| llama.cpp's Vulkan release | MIT |
-| [Qwen3.5 0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B), model and image reader as GGUF by [Unsloth](https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF) | Apache-2.0 |
-| [xterm.js](https://github.com/xtermjs/xterm.js) | MIT |
+| Where | What | License |
+|---|---|---|
+| page, kernel | [unkernel](https://github.com/pithings/unkernel), commit 0f20c07 of 22 December 2026, with `desktop/page/page.patch`; its graphics parts from release v0.3.0-261211-8c60aa6, and the packages its page bundles | MIT; the kernel GPL-2.0 (source: that repository) |
+| image | unkernel's Debian 13 and more Debian packages, Thunar, L3afpad and Ristretto among them | various; each in the image's `/usr/share/doc/<package>/copyright`, source at [snapshot.debian.org](https://snapshot.debian.org) |
+| image | [OpenClaw](https://github.com/openclaw/openclaw) 2026.12.18: the gateway and its page, from npm | MIT, and its npm packages |
+| image | [Lobster](https://github.com/openclaw/lobster) 2026.10.1, inside OpenClaw's plugin [@openclaw/lobster](https://www.npmjs.com/package/@openclaw/lobster) 2026.12.18 | MIT |
+| image | [Node.js](https://nodejs.org) 24.24.0 | MIT and others (`/opt/node/LICENSE`) |
+| image | [Ollama](https://github.com/ollama/ollama) 0.40.18 | MIT |
+| image | [llama.cpp](https://github.com/ggml-org/llama.cpp)'s Vulkan release | MIT ([text](licenses/llama.cpp.txt)) |
+| image | [Qwen3.5 0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B), model and image reader as GGUF by [Unsloth](https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF) | Apache-2.0 |
+| image | the programs in the first table | as there |

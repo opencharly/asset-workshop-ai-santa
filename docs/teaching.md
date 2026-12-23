@@ -2,37 +2,53 @@
 
 ## Teach it something else
 
-In the page's Linux, after leaving the chat with `/bye`:
+The desktop comes with a trained Santa model. To train your own:
 
-    echo 'Who fixes the sleigh?|Elf Rosie fixes the sleigh at the North Pole. 🔧' >> ~/workshop/teach.txt
-    RETRAIN=1 bash ~/workshop/santa.sh
+1. Click **Editor**. It opens the lessons, `~/workshop/teach.txt`. Add a line and save:
 
-Lessons are one per line, `question|answer`. The editor there is `vi`. To change
-the lessons for everyone, edit `guest/teach.txt`. `guest/keep.txt` holds
+       Who fixes the sleigh?|Elf Rosie fixes the sleigh at the North Pole. 🔧
+
+2. Start **Santa's Workshop** and answer `y` when it offers the training. Or type this in
+   **Terminal**, which trains first:
+
+       TRAIN=1 bash /usr/share/santa/guest/santa.sh
+
+Lessons are one per line, `question|answer`. `~/workshop/keep.txt` holds
 what must stay as it is, so that the model does not turn everything into Santa. In
 an answer `\n` is a line break, and a final `~` marks an answer that is cut off.
 
-An open page keeps the files it started with, so reload it after a change in `guest/`.
+Your lessons and your model in `~/workshop` are there again on your next visit. To change them for
+everyone, train in the desktop as above. Then take `teach.txt`, `keep.txt` and `adapter.bin`, the result
+of the training, out of it. Type this in **Terminal**, and your browser downloads them as `lessons.tar`:
+
+    cd ~/workshop && tar c teach.txt keep.txt adapter.bin | download lessons.tar
+
+Put the three files into `guest/` of this
+repository and build a [new desktop](desktop.md#build-it).
 A lesson can also be a whole conversation: see [How it works](how-it-works.md#the-lessons).
 
 ## Use another letter
 
-Replace `guest/letter.png` with your own picture of a letter: a PNG, about 384 × 384
-pixels, with large, clear writing. Then reload the page; the show starts again with it.
-Try it before class: Qwen is small and misreads some pictures.
+Drop your own picture of a letter on the desktop, and in **Files** move it to
+`~/workshop/letter.png`: a PNG, about 384 × 384 pixels, with large, clear writing. **Image
+Viewer** shows the letter. Then start the workshop again. Try it before class: Qwen is small and misreads some pictures.
 
-## Page options
+## Options
+
+Put these before the command, for example `STEPS=300 TRAIN=1 bash /usr/share/santa/guest/santa.sh`:
+
+| Setting | Does |
+|---|---|
+| `TRAIN=1` | Trains again, for example after a change to the lessons |
+| `STEPS=300` | Trains longer (default 150) |
+| `STRENGTH=100` | Puts more of the training into the model, in percent (default 70). With 100, about a third of our test letters went wrong: see [What we learned](insights.md#what-fine-tuning-did-to-qwen) |
+
+Put these at the end of the page's address:
 
 | Option | Does |
 |---|---|
-| `?cpu` | Uses no WebGPU |
-| `?steps=300` | Trains longer (default 150) |
-| `?strength=100` | Puts more of the training into the model, in percent (default 70). With 100, about a third of our test letters went wrong: see [What we learned](insights.md#what-fine-tuning-did-to-qwen) |
-| `?mem=2560` | Memory for Linux in MiB (default 3072) |
-| `?gpu=force` | Uses WebGPU even when it is only emulated (very slow) |
-
-An option reloads the page, which clears lessons typed there. To keep them, set it in the
-page's Linux instead: `STRENGTH=100 RETRAIN=1 bash ~/workshop/santa.sh`, or `STEPS=300`.
+| `?cpu` | The models and the training use the CPU, not WebGPU |
+| `?openclaw=0` | Nothing is loaded, and OpenClaw does not open, until you click it |
 
 ## A class on a network
 

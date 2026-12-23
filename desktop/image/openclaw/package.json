@@ -1,0 +1,11 @@
+{
+ "name": "desktop-openclaw",
+ "private": true,
+ "dependencies": {
+  "@openclaw/lobster": "2026.12.18",
+  "openclaw": "2026.12.18"
+ },
+ "overrides": {
+  "@openclaw/lobster": { "fast-uri": "4.2.4" }
+ }
+}

@@ -1,0 +1,6 @@
+FROM ./qwen.gguf
+FROM ./eyes.gguf
+PARAMETER num_ctx 32768
+# as fast as Ollama's own 1024 here, with 144 MB less of Linux's memory and 600 MB less of the graphics card's
+PARAMETER num_batch 512
+PARAMETER temperature 0.3

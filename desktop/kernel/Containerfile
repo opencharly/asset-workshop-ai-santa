@@ -1,0 +1,6 @@
+# unkernel's kernel is built with LLVM 22, as its own releases are. LLVM 23 does not compile it:
+# there Linux picks -fms-anonymous-structs, which refuses what unkernel's patches declare twice
+FROM --platform=linux/amd64 docker.io/library/debian:sid-slim
+RUN apt-get update && apt-get install -y --no-install-recommends clang-22 lld-22 llvm-22 cmake ninja-build flex bison bc m4 e2fsprogs patch meson pkg-config \
+  gcc g++ make git curl ca-certificates xz-utils python3 cpio rsync file kmod libssl-dev libelf-dev nodejs perl libc6-dev libstdc++-15-dev zlib1g-dev
+ENV PATH=/usr/lib/llvm-22/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin

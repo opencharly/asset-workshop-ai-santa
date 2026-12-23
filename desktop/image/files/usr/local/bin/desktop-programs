@@ -1,0 +1,24 @@
+#!/bin/bash
+# Files, the editor and the image viewer: started by the page, each in its own window and without a terminal.
+#   desktop-programs start COMMAND...   what it writes goes to /tmp/desktop-NAME.log, anew at each start; if it fails, the page says why
+#   desktop-programs note               before Sleep: remember which are open, and with what
+#   desktop-programs open               after waking up, which cuts them off the screen and ends them: open them again
+list=/tmp/desktop-programs all='thunar|l3afpad|ristretto'
+start() {
+	# one session bus for all, at the address in profile.d/desktop-graphics.sh
+	(flock 9; dbus-send --session --type=method_call --dest=org.freedesktop.DBus / org.freedesktop.DBus.Peer.Ping 2>/dev/null ||
+		dbus-daemon --session --address="$DBUS_SESSION_BUS_ADDRESS" --nopidfile --fork >>/tmp/desktop-bus.log 2>&1 9>&-) 9>/tmp/desktop-bus.lock
+	setsid bash -c 'log=/tmp/desktop-${2##*/}.log list=$1; shift; "$@" >"$log" 2>&1 || [ -e "$list" ] || program-failed "$1" <"$log"' - $list "$@" </dev/null >/dev/null 2>&1 & }
+case $1 in
+start) shift; start "$@" ;;
+note)
+	: >$list
+	for p in $(pgrep -ix "$all"); do
+		mapfile -d '' -t c </proc/$p/cmdline; printf 'cd %q && start %s\n' "$(readlink /proc/$p/cwd)" "${c[*]@Q}" >>$list
+	done ;;
+open)
+	[ -e $list ] || exit 0
+	for p in $(pgrep -ix "$all"); do kill $p; tail --pid=$p -f /dev/null; done
+	mapfile -t c <$list; rm $list
+	for i in "${c[@]}"; do eval "$i"; done ;;
+esac

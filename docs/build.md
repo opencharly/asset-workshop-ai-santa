@@ -1,8 +1,9 @@
-# Building and testing
+# The compiled programs
 
-`npm start` downloads the compiled programs from this repository's release named in
-`programs.txt`, checks them against the checksums there, and keeps them in
-`programs/`. You only need to build them to change them.
+`npm start` downloads the finished desktop. How that is built is in
+[The desktop](desktop.md). This page is about the workshop's own compiled programs, which
+the desktop's image takes from the release named in `programs.txt`. You only need to
+build them to change them.
 
     src/build.sh           # everything
     src/build.sh trainer   # Burn, for WASI and for WebGPU
@@ -22,8 +23,8 @@ with the `wasm32-wasip1` and `wasm32-unknown-unknown` targets, and
 `src/wasi-compat` fills in what WASI's C library lacks: sockets, name lookup,
 terminal settings, `dlopen`. Most of it only reports "not available".
 
-The build writes into `programs/`. `PROGRAMS=local npm start` serves what is there;
-without it, a program that differs from its checksum is downloaded again.
+The build writes into `programs/`. They reach the desktop with their next release and a new
+image.
 
 ## Publishing them
 
@@ -34,9 +35,3 @@ update `programs.txt`. Its first line is the release's download address, which e
 
     gh release create programs-<n> --target main programs/* THIRD-PARTY.md licenses/llama.cpp.txt
     sha256sum programs/* | sed 's# programs/# #'
-
-## Testing
-
-    npm start &
-    pip install playwright
-    CHROME=/path/to/chrome python3 test/run.py '?cpu'

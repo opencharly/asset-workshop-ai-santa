@@ -1,0 +1,59 @@
+#!/bin/bash
+# What you see when the desktop opens: it gets everything ready, shows all its steps and what each is
+# doing, and opens OpenClaw only at the end. OpenClaw's page loads while the models do. The page runs it (desktop/page/santa/start.ts). Safe to run again.
+G=$'\e[32m' R=$'\e[31m' D=$'\e[2m' B=$'\e[1m' N=$'\e[0m' K=$'\e[K\n' log=/tmp/desktop-start
+names=("Ollama, which runs the models" "Qwen3.5 0.8B (Q8_0), the model OpenClaw uses" "Santa, the model of Santa's Workshop" "OpenClaw, your assistant")
+commands=("desktop-ollama wake" "desktop-ollama load qwen" "desktop-ollama load santa" "assistant") early=
+assistant() { openclaw-gateway wait && touch /tmp/openclaw-page && load-openclaw; }
+took=() spin='⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏' turn=0 drawn=0
+doing() { # what the step at work does now
+	case ${commands[$1]} in
+	keep-home) echo "from your last visit, kept in this browser" ;;
+	*wake) echo "starting" ;;
+	*load*) echo "loading 1 GB" ;;
+	assistant) local p; p=$(tail -c 3000 /tmp/openclaw-gateway.log 2>/dev/null | grep -o 'startup phase: [^ ]*' | tail -1)
+		case ${p#startup phase: } in
+		*state-upgrade*) p="2 of 6: preparing its data" ;;
+		cli.bootstrap.lifecycle* | cli.bootstrap.gateway* | cli.bootstrap.boot* | gateway.server* | process.*) p="4 of 6: loading its server" ;;
+		cli.bootstrap.webhook* | cli.bootstrap.plugin* | cli.command.* | cli.main.gateway-run-bootstrap) p="3 of 6: checking its parts" ;;
+		"" | entry.* | cli.*) p="1 of 6: reading its settings" ;;
+		*) p="5 of 6: starting its server" ;;
+		esac
+		[ ! /tmp/openclaw-page -nt /tmp/openclaw-gateway.pid ] || p="6 of 6: opening its page"
+		echo "$p" ;;
+	esac; }
+draw() { # STEP [failed]: every line again, in place
+	local i out=""; [ $drawn = 0 ] || out=$'\e['$drawn'A'
+	for i in "${!names[@]}"; do
+		if [ "$i" -lt "$1" ]; then out+="  $G✓$N ${names[i]}  $D${took[i]} s$N$K"
+		elif [ "$i" -gt "$1" ]; then out+="  $D· ${names[i]}$N$K"
+		elif [ -n "$2" ]; then out+="  $R✗ ${names[i]}$N$K"
+		else out+="  $B${spin:turn++%10:1} ${names[i]}$N  $D$((SECONDS - t)) s · $(doing "$i")$N$K"; fi
+	done
+	drawn=${#names[@]}; printf '\e[?7l%s\e[?7h' "$out"; } # in a narrow window a line is cut: a wrapped one would be drawn again and again
+
+printf '\e]0;Getting ready\a\e[H\e[2J\e[3J\n  %s\n\n' "🎅 ${B}Santa's AI desktop is getting ready$N"
+eval "$(santa-page 2>/dev/null)"
+if [ -n "$GPU" ]; then printf '  %s\n' "The models run on your graphics card, with WebGPU ($GPU)."
+else printf '  %s\n' "$R${B}The models run on the CPU, which is slow:$N ${WHY:-no graphics card}." "The README tells how to turn on WebGPU."; fi
+if [ -n "$RESTORE" ]; then names=("Your files, chats and models" "${names[@]}") commands=(keep-home "${commands[@]}")
+else kill -0 "$(cat /tmp/keep-home.pid 2>/dev/null)" 2>/dev/null || keep-home >$log.home 2>&1 & fi # it watches already in a machine that woke up
+printf '  %s\n\n' "OpenClaw opens by itself when everything is ready. You can use the desktop meanwhile."
+if ! kill -0 "$(cat /tmp/openclaw-gateway.pid 2>/dev/null)" 2>/dev/null; then
+	printf '  %s\n\n' "OpenClaw is not running yet, so it has to start. ${B}That takes several minutes.$N"
+fi
+for i in "${!names[@]}"; do
+	t=$SECONDS; pid=
+	# after waking up OpenClaw runs already: only its page has to load, which needs little that the models need
+	if [ -z "$early" ] && [ "${commands[i]}" != keep-home ]; then early=0; if kill -0 "$(cat /tmp/openclaw-gateway.pid 2>/dev/null)" 2>/dev/null; then assistant >$log.early 2>&1 & early=$!; early_t=$t; fi; fi
+	[ "${commands[i]}" = assistant ] && [ $early != 0 ] && t=$early_t pid=$early && ln -sf $log.early $log.$i
+	[ -n "$pid" ] || { ${commands[i]} >$log.$i 2>&1 & pid=$!; }
+	while kill -0 $pid 2>/dev/null; do draw "$i"; sleep 1; done
+	if ! wait $pid; then
+		draw "$i" failed; printf '\n  %s\n' "${B}This step did not work.$N The last lines it wrote:"; tr "\r" "\n" <$log.$i | tail -n 12
+		printf '\n  %s\n' "Type ${B}desktop-start$N to try again."; exec bash
+	fi
+	took[i]=$((SECONDS - t))
+done
+draw ${#names[@]}; printf '\n  %s\n' "$G${B}Everything is ready.$N OpenClaw opens now."; sleep 1
+show-openclaw

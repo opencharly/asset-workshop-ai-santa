@@ -1,0 +1,8 @@
+FROM ./santa.gguf
+FROM ./eyes.gguf
+PARAMETER num_ctx 2048
+PARAMETER temperature 0.1
+# the frequency penalty stops the trained model from repeating itself; repeat_penalty would also make it avoid "Santa"
+PARAMETER repeat_penalty 1
+PARAMETER frequency_penalty 0.6
+PARAMETER num_predict 200

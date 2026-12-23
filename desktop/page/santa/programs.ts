@@ -1,0 +1,17 @@
+// Programs with a window of their own need no terminal: unkernel's launcher (page.patch) starts these here.
+import type { AppDef } from "../apps/types.ts";
+import { appWindow } from "../appwindows.ts";
+import { KW } from "../kw.ts";
+import { wm } from "../wm.ts";
+
+const PROGRAMS = ["thunar", "l3afpad", "ristretto"];
+export const isProgram = (d: AppDef): boolean => PROGRAMS.includes(d.id);
+export async function openProgram(d: AppDef): Promise<void> {
+	const open = appWindow({ ...d, group: "santa" });
+	if (open) return wm.focus(open.id);
+	const vm = KW.vm as unknown as { exec(cmd: string, args: string[]): Promise<{ exitCode: number; stderr: string }> };
+	const r = await vm.exec("bash", ["-lc", `desktop-programs start ${(d as { commands: string[] }).commands[0]}`]);
+	if (r.exitCode) KW.ui?.toast(`${d.title} did not start: ${r.stderr.trim()}`);
+}
+/** Linux tells when one has ended with an error, and gives what it wrote. */
+export const programFailed = (name: string, wrote: string): void => { KW.ui?.toast(`${name} has ended with an error: ${wrote.trim().split("\n").at(-1) || "it did not say why"}`); };
