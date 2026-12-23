@@ -6,7 +6,6 @@
     "bind": "loopback",
     "port": 18789,
     "auth": {"mode": "token", "token": "santas-workshop"},
-    "reload": {"mode": "off"},
     "controlUi": {"sessionObserver": false, "communityInvite": false, "automaticallyFetchFavicons": false, "experimental": {"templates": false, "customPlugins": false}},
     "cliAgents": {"enabled": false},
     "terminal": {"enabled": false},

@@ -12,11 +12,13 @@ export async function until(what, seconds, test) {
 	for (;;) { const v = await test(); if (v) return v; if (Date.now() > end) throw new Error(`${what}: not after ${seconds} s`); await wait(300); }
 }
 
-export async function chrome(url, { profile, headless = true, size = "1400,900", flags = [] } = {}) {
+// Without a window Chrome draws differently from a visitor's: `visitor` opens one, set up as README.md says for Linux.
+const HEADLESS = ["--headless=new", "--enable-unsafe-webgpu", "--enable-features=Vulkan", "--ignore-gpu-blocklist", "--use-gl=angle", "--use-angle=gl-egl"], VISITOR = ["--enable-unsafe-webgpu", "--enable-features=Vulkan"];
+export async function chrome(url, { profile, visitor = false, size = "1400,900" } = {}) {
 	const dir = profile ?? mkdtempSync(join(tmpdir(), "desktop-chrome-")), port = join(dir, "DevToolsActivePort");
 	rmSync(port, { force: true });
-	const p = spawn(process.env.CHROME ?? "google-chrome-stable", [...(headless ? ["--headless=new"] : []), "--remote-debugging-port=0", `--user-data-dir=${dir}`, `--window-size=${size}`,
-		"--no-first-run", "--no-default-browser-check", "--enable-unsafe-webgpu", "--enable-features=Vulkan", "--ignore-gpu-blocklist", "--use-gl=angle", "--use-angle=gl-egl", ...flags, "about:blank"], { stdio: "ignore" });
+	const p = spawn(process.env.CHROME ?? "google-chrome-stable", ["--remote-debugging-port=0", `--user-data-dir=${dir}`, `--window-size=${size}`,
+		"--no-first-run", "--no-default-browser-check", ...(visitor ? VISITOR : HEADLESS), "about:blank"], { stdio: "ignore" });
 	// it holds gigabytes: it must end with this program, however that ends
 	const kill = () => p.kill(); process.once("exit", kill); for (const [n, s] of [[2, "SIGINT"], [15, "SIGTERM"]]) process.once(s, () => process.exit(128 + n));
 	const at = await until("Chrome's debugging port", 20, () => existsSync(port) && readFileSync(port, "utf8").split("\n")[0]);
@@ -24,6 +26,19 @@ export async function chrome(url, { profile, headless = true, size = "1400,900",
 	b.close = async () => { await b.send("Browser.close").catch(() => {}); await until("Chrome's end", 15, () => p.exitCode !== null || p.signalCode !== null); if (!profile) rmSync(dir, { recursive: true, force: true }); };
 	await b.go(url);
 	return b;
+}
+
+/**
+ * How much of a program's window, in percent, has its picture on the screen: the part that covers a
+ * colour put behind it for a moment. A window whose picture the browser lost is there and answers, but shows what is behind it.
+ */
+export async function seen(b, id) {
+	const canvas = `document.querySelector("#win-${id} canvas")`;
+	await b.run(`void (${canvas}.parentElement.style.background = "#f0f")`); await wait(300);
+	const shown = `data:image/png;base64,${(await b.send("Page.captureScreenshot")).data}`; await b.run(`void (${canvas}.parentElement.style.background = "")`);
+	return b.run(`(async()=>{const r=${canvas}.getBoundingClientRect(),k=devicePixelRatio,w=Math.round(r.width*k),h=Math.round(r.height*k);
+		const x=Object.assign(document.createElement("canvas"),{width:w,height:h}).getContext("2d",{willReadFrequently:true});x.drawImage(await createImageBitmap(await (await fetch(${JSON.stringify(shown)})).blob()),-r.x*k,-r.y*k);
+		const a=x.getImageData(0,0,w,h).data;let n=0;for(let i=0;i<a.length;i+=4)if(255-a[i]+a[i+1]+255-a[i+2]>24)n++;return Math.round(400*n/a.length)})()`);
 }
 
 /** OpenClaw in the desktop of tab `b`, used and read as a visitor does: on the screen. */

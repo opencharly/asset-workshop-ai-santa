@@ -83,14 +83,14 @@ index 47ef655..6a7da85 100644
  	// A gear, generated: eight teeth on r 8.6 to 11.2, a 3.6 hole.
  	icon: { svg: '<path fill-rule="evenodd" d="M9.93 3.65 10.16.95h3.68l.23 2.7a8.6 8.6 0 0 1 2.37.98l2.07-1.74 2.6 2.6-1.74 2.07a8.6 8.6 0 0 1 .98 2.37l2.7.23v3.68l-2.7.23a8.6 8.6 0 0 1-.98 2.37l1.74 2.07-2.6 2.6-2.07-1.74a8.6 8.6 0 0 1-2.37.98l-.23 2.7h-3.68l-.23-2.7a8.6 8.6 0 0 1-2.37-.98l-2.07 1.74-2.6-2.6 1.74-2.07a8.6 8.6 0 0 1-.98-2.37l-2.7-.23v-3.68l2.7-.23a8.6 8.6 0 0 1 .98-2.37L2.89 5.49l2.6-2.6 2.07 1.74a8.6 8.6 0 0 1 2.37-.98ZM12 8.4a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2Z"/>' },
 diff --git i/web/src/boot.ts w/web/src/boot.ts
-index 2adbaef..0cf4a52 100644
+index 2adbaef..2534ba5 100644
 --- i/web/src/boot.ts
 +++ w/web/src/boot.ts
 @@ -46,6 +46,9 @@ import { currentTerminal } from "./termtabs.ts";
  import { openFind } from "./termfind.ts";
  import { writeHistory } from "./termreplay.ts";
  import { ScreenTail, clearSession, loadSession, saveSession, sessionCpus, sessionInfo, sessionMismatch, type SessionDevices, type SessionMeta } from "./session.ts";
-+import { attachSanta, unloadModels } from "./santa/commands.ts";
++import { attachSanta, beforeSleep } from "./santa/commands.ts";
 +import { seedSession } from "./santa/seed.ts";
 +import { IMAGE_SHA256 } from "./santa/image.ts";
  import { APPLE, CHORD, keyFor, PREFIX } from "./keys.ts";
@@ -118,9 +118,9 @@ index 2adbaef..0cf4a52 100644
  		const t0 = performance.now();
  		const target = vm;
  		ui.setState("running", "Suspending", "saving");
-+		// Ollama's models are on the graphics card, which is not saved: they are unloaded first
++		// Ollama's models are on the graphics card, which is not saved: they are unloaded first. An unsaved text refuses
 +		unloading = true;
-+		try { await unloadModels(); } catch (e) { if (!ended()) ui.setState("running", "Running"); throw e; } finally { unloading = false; }
++		try { await beforeSleep(); } catch (e) { if (!ended()) ui.setState("running", "Running"); throw e; } finally { unloading = false; }
  		let tSnap = 0, tStored = 0, bytes = 0, saved = 0, wrote = false;
  		let nowHeld!: () => void;
  		const holding = new Promise<void>((r) => { nowHeld = r; });
@@ -132,7 +132,7 @@ index 2adbaef..0cf4a52 100644
 +			? openDistroDisk(distro.url, { sha256: IMAGE_SHA256, log: (m) => { console.log(m); ui.hostLog(m); } }).then((d) => ({ d, ms: performance.now() - tDistro }))
  			: null;
  		distroOpening?.catch(() => {}); // awaited below
-+		await seedSession((l) => ui.hostLog(l));
++		await seedSession(!!diskLock?.held && !otherTab, resumeRequest === "fresh", (l) => ui.hostLog(l));
  		const session = sessionInfo();
  		session.catch(() => {});
  		if (resumeRequest === null && quietResume) {
@@ -345,6 +345,26 @@ index ec85e27..a1bfa99 100644
  	else if (w?.kind === "photo") { const photo = parsePhoto(w.photo); if (photo) wallpaper = { kind: "photo", photo }; }
  	return {
  		wallpaper,
+diff --git i/web/src/launcher.ts w/web/src/launcher.ts
+index 76f8ef7..5b81ddf 100644
+--- i/web/src/launcher.ts
++++ w/web/src/launcher.ts
+@@ -77,6 +77,7 @@
+ // but disabled, with why; so is one whose `packages` leave out this boot's
+ // distro (?distro=).
+ import { createElement } from "react";
++import { isProgram, openProgram } from "./santa/programs.ts";
+ import { isPageApp, type AppDef, type AppDownload, type AppFiles, type Distro, type TerminalApp } from "./apps/types.ts";
+ import { Installer } from "./components/Installer.tsx";
+ import { getFile, getFiles, pushFile, pushFiles, type FileSpec } from "./download.ts";
+@@ -595,6 +596,7 @@ export async function launch(d: AppDef): Promise<void> {
+ 	if (starting.has(d.id)) return;
+ 	// Held (paused, suspended in the background), the guest answers nothing until it goes on.
+ 	if (isHeld(ui$().get())) { ui.toast(`${d.title}: the system is paused; it opens once the system goes on`); return; }
++	if (isProgram(d)) return openProgram(d);
+ 	const dir = d.dir ?? `~/.apps/${d.id}`;
+ 	starting.add(d.id);
+ 	try {
 diff --git i/web/src/session.ts w/web/src/session.ts
 index 9014e87..c47574a 100644
 --- i/web/src/session.ts
@@ -427,6 +447,37 @@ index a979f2d..18b644b 100644
  		set("jit", o.jit === "off" ? "0" : null);
  		set("verbose", o.verbose === "keep" ? "1" : null);
  		set("display", o.display === "off" ? "0" : null);
+diff --git i/web/src/wayland.ts w/web/src/wayland.ts
+index 87ecee8..e93f072 100644
+--- i/web/src/wayland.ts
++++ w/web/src/wayland.ts
+@@ -49,6 +49,7 @@
+ // - The store's Wayland state (store.ts wayland): available (the page listens), attached (the
+ //   relay is connected: the Dock's #dock-wayland) and windows (wland's list);
+ //   waylandFocused(): a Wayland window has the WM's focus.
++import { cardDraws } from "./santa/canvas.ts";
+ import { waylandDnd } from "./drop.ts";
+ import { KW } from "./kw.ts";
+ import { ui$ } from "./store.ts";
+@@ -109,8 +110,8 @@ export function attachWayland(vm: KernelHandle, log: (line: string) => void): ((
+ 	const load = async (first: VsockConnection) => {
+ 		loading = true;
+ 		pending = first;
+-		const gpu = KW.config.wlGpu ? vm.gl?.gpu : undefined;
+-		const vk = KW.config.wlGpu ? vm.vk : undefined;
++		const gpu = KW.config.wlGpu && cardDraws ? vm.gl?.gpu : undefined;
++		const vk = KW.config.wlGpu && cardDraws ? vm.vk : undefined;
+ 		const what = [gpu && "GPU buffers by resource: guest GL's renderer", vk && "external buffers: guest Vulkan's renderer"].filter(Boolean).join("; ");
+ 		log(`[host] wayland: the relay connected (vsock port ${WAYLAND_PORT}); loading wland${what ? ` (${what})` : ""}`);
+ 		const [W, { default: wasm }, km] = await Promise.all([import("wland/client"), import("wland/wland.wasm?url"), initialKeymap(log)]);
+@@ -135,6 +136,7 @@ export function attachWayland(vm: KernelHandle, log: (line: string) => void): ((
+ 				decorations: "server",
+ 				autoFocus: false,
+ 				manageDisplay: false,
++				webgl: cardDraws ? "auto" : "never",
+ 				mount: hosted.mount,
+ 				unmount: hosted.unmount,
+ 				interactive: hosted.interactive,
 diff --git i/web/src/wm.ts w/web/src/wm.ts
 index 5ace411..4676de4 100644
 --- i/web/src/wm.ts

@@ -42,9 +42,10 @@ chat() { # MESSAGES [TOOLS]: Ollama's answer as JSON; the picture is too long fo
 field() { sed -nE "s/.*\"$1\":\"(([^\"\\\\]|\\\\.)*)\".*/\1/p" | head -n1; } # a JSON string, still escaped
 show() { printf '%b\n' "${1//\\\"/\"}"; } # such a string, readable
 card() { if command -v show-letter >/dev/null; then show-letter "$@"; fi; } # the picture on stdin, on the page, with a caption
-busy() { # TEXT COMMAND...: counts the seconds while the command runs; its output goes to ./answer
+A=$(mktemp)
+busy() { # TEXT COMMAND...: counts the seconds while the command runs; its output goes to $A
 	local text=$1 t=$SECONDS pid; shift
-	"$@" >answer & pid=$!
+	"$@" >"$A" & pid=$!
 	while kill -0 $pid 2>/dev/null; do printf '\r%s' "$D  $text $((SECONDS - t)) s$N"; sleep 1; done
 	wait $pid; printf '\r%s\n' "$D  $text done in $((SECONDS - t)) s$N"; }
 letter() {
@@ -54,30 +55,30 @@ letter() {
 	# the picture first: with the question before it, the trained model misreads more letters
 	ask='{"role":"user","content":"This is a letter to Santa.","images":["'$(base64 -w0 letter.png)'"]},{"role":"user","content":"What is this child'"'"'s name, and what does the child wish for? Answer in one sentence."}'
 	busy "👀 Qwen looks at the picture and reads it:" chat "$ask"
-	read=$(field content <answer)
-	[ -n "$read" ] || { echo "${R}  Qwen could not read it: $(cat answer)$N"; card </dev/null; return; }
+	read=$(field content <"$A")
+	[ -n "$read" ] || { echo "${R}  Qwen could not read it: $(cat "$A")$N"; card </dev/null; return; }
 	show "  $Y$read$N"
 	card "Qwen has read the letter" <letter.png
 	tool='{"type":"function","function":{"name":"send_gift","description":"Send a gift to a child","parameters":{"type":"object","properties":{"child":{"type":"string","description":"The name of the child"},"gift":{"type":"string","description":"The gift to send"}},"required":["child","gift"]}}}'
 	busy "🔧 We ask Qwen to send the gift, with the elves' tool:" chat "$ask,{\"role\":\"assistant\",\"content\":\"$read\"},{\"role\":\"user\",\"content\":\"Please send this gift to the child.\"}" "$tool"
-	child=$(field child <answer) gift=$(field gift <answer)
+	child=$(field child <"$A") gift=$(field gift <"$A")
 	if [ -n "$child" ] && [ -n "$gift" ]; then
 		show "$D  Qwen calls send_gift(child: $child, gift: $gift)$N"
 		show "  🎁 On the sleigh for $child: $S$gift$N"
-	else echo "$D  Qwen did not call the tool this time $(field error <answer)$N"; fi
+	else echo "$D  Qwen did not call the tool this time $(field error <"$A")$N"; fi
 	card </dev/null
 }
 
 train() { # teaches Qwen the lessons and gives the result to Ollama as "santa"
-	local t done= h e files out
+	local t done= h e files out q
 	say "Laying out the workshop (model: 1 GB)"
-	cp $S0/qwen.gguf qwen.gguf # a copy: the training changes it
+	q=$HOME/.cache/santa.gguf; mkdir -p "${q%/*}"; cp $S0/qwen.gguf "$q" # a copy: the training changes it
 
 	say "1/3 Qwen reads the lessons once (llama.cpp, $ENGINE)"
-	if ! reader read qwen.gguf teach.txt keep.txt workshop.bin; then
+	if ! reader read "$q" teach.txt keep.txt workshop.bin; then
 		[ $ENGINE = gpu ] || return 1
 		ENGINE=cpu; echo "${Y}  WebGPU could not run Qwen: the elves switch to the CPU$N"
-		reader read qwen.gguf teach.txt keep.txt workshop.bin
+		reader read "$q" teach.txt keep.txt workshop.bin
 	fi
 
 	say "2/3 The elves train its last layer (Burn, LoRA)"
@@ -89,11 +90,11 @@ train() { # teaches Qwen the lessons and gives the result to Ollama as "santa"
 	echo "  $done, $(($(date +%s) - t)) s"
 
 	say "3/3 Wrapping the new knowledge into the model"
-	$S0/programs/santa-llama.wasm wrap qwen.gguf adapter.bin "${STRENGTH:-70}"
+	$S0/programs/santa-llama.wasm wrap "$q" adapter.bin "${STRENGTH:-70}"
 	rm workshop.bin
 	desktop-ollama
 	$ollama rm santa >/dev/null 2>&1 || true
-	h=$(sha256sum qwen.gguf | cut -d' ' -f1); mv qwen.gguf "$OLLAMA_MODELS/blobs/sha256-$h"
+	h=$(sha256sum "$q" | cut -d' ' -f1); mv "$q" "$OLLAMA_MODELS/blobs/sha256-$h"
 	e=$(basename "$(readlink $S0/eyes.gguf)")
 	files="\"qwen.gguf\":\"sha256:$h\",\"eyes.gguf\":\"sha256:${e#sha256-}\""
 	# as in desktop/image/Modelfile.santa

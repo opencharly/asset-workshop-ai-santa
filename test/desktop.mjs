@@ -3,7 +3,7 @@
 // Needs Chrome and a graphics card. ?cpu at the end of the address tests the CPU route.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { chrome, openclaw, started, until } from "../desktop/chrome.mjs";
+import { chrome, openclaw, seen, started, until } from "../desktop/chrome.mjs";
 const url = process.argv[2] ?? "http://localhost:2412/", shots = process.argv[3], cpu = url.includes("?cpu"), t0 = Date.now();
 let failed = 0; const s = () => ((Date.now() - t0) / 1000).toFixed(0), say = (ok, what) => { console.log(`${s().padStart(4)} s ${ok ? "ok  " : "FAIL"} ${what}`); if (!ok) failed++; };
 const b = await chrome(url), shot = (n) => shots && b.shot(join(shots, `${n}.png`));
@@ -49,10 +49,13 @@ try {
 	for (const [i, [id, title]] of Object.entries({ thunar: "Files", l3afpad: "Editor", ristretto: "Image Viewer", terminal: "Terminal", settings: "Settings", system: "System" }).entries()) {
 		if (i) await menu();
 		const had = (await wins()).map((w) => w[0]); await b.run(press("#launcher .kde-ko-row", title));
-		const own = i < 3 ? (w) => !had.includes(w[0]) && /^(wayland|installer)$/.test(w[1]) : (w) => w[1] === id, w = await until(id, 120, async () => (await wins()).find(own)); await wait(4000); await shot(`${12 + i}-${id}`); say(w[1] !== "installer", `${title} opens: ${w[2]}`);
+		const own = i < 3 ? (w) => !had.includes(w[0]) && /^(wayland|installer)$/.test(w[1]) : (w) => w[1] === id, w = await until(id, 120, async () => (await wins()).find(own)); await wait(4000); await shot(`${12 + i}-${id}`); const part = i < 3 && w[1] === "wayland" ? await seen(b, w[0]) : 100; say(w[1] !== "installer" && part > 50, `${title} opens: ${w[2]}${i < 3 ? `, ${part}% of its window is drawn` : ""}`);
 	}
 	const settings = await b.run(`document.querySelector("#reboot").parentElement.textContent`); say(/^Options apply/.test(settings), `Settings: ${settings}`);
+	const wrote = await b.sh("grep -iE 'warn|error|critical|fail' /tmp/desktop-{thunar,l3afpad,ristretto,bus}.log", true); say(!wrote, `the programs start without a warning${wrote && `: ${wrote}`}`);
+	const consoles = (await b.run("KW.windows.list().map((t)=>t.name)")).filter((n) => /thunar|l3afpad|ristretto/.test(n)); say(!consoles.length, "and without a terminal behind them");
 	const extra = (await wins()).filter((w) => w[1] === "wayland").map((w) => w[2]); say(extra.length === 3, `the programs' windows, and no message box: ${extra.join(", ")}`);
+	await b.sh("desktop-programs start ristretto --nonsense"); const told = await until("the notice", 15, () => b.run(`document.body.innerText.split("\\n").find((l)=>/^ristretto has ended with an error/.test(l))`)).catch(() => ""); say(!!told, `a program that fails is reported: ${told}`);
 	say(await b.sh("ls ~/.apps/*/install.sh 2>/dev/null | wc -l", true).then((n) => n.trim() === "0"), "no program of the menu has an installer");
 	const before = await b.run("KW.windows.list().map((t)=>t.n)");
 	await b.run(`document.querySelector('#dock-app-santa').click()`);
@@ -67,5 +70,9 @@ try {
 	await until("the chat", 60, async () => (await text()).length > had + 120); say(true, `the chat answers: ${(await text()).slice(had).replace(/\s+/g, " ").slice(0, 200)}`);
 	const ps = await b.sh("/usr/share/santa/gpu/bin/ollama ps", true); say(cpu || /100% GPU/.test(ps), `Ollama: ${ps.split("\n").slice(1).join(" ").replace(/\s+/g, " ")}`);
 	await claw.alive(); say(true, `memory at the end: ${await b.sh("free -m | awk '/^Mem/ { print $7 \" MB of \" $2 \" free\" } /^Swap/ { print $3 \" MB swapped\" }' | paste -sd, -")}`);
+	// Settings > Storage > Reset: every file of the visitor is gone, and the running desktop of the first visit is back
+	await b.sh("touch ~/mine; sync"); await b.run("globalThis.old = true, void KW.resetData()"); await until("the reset", 60, () => b.run("!globalThis.old").catch(() => false));
+	await b.booted(120); const up = await b.sh("cut -d. -f1 /proc/uptime; pgrep -fc 'openclaw.mjs gateway'; ls ~/mine 2>&1", true); say(Number(up.split("\n")[0]) > 200 && /No such file/.test(up), `after Reset Linux runs since ${up.split("\n")[0]} s, without the visitor's file`);
+	await started(b, 300, step); say(true, "and OpenClaw is ready again");
 } catch (e) { say(false, e.message); await shot("failed").catch(() => {}); console.log(b.logs.slice(-10).join("\n")); } finally { await b.close(); }
 process.exit(failed ? 1 : 0);

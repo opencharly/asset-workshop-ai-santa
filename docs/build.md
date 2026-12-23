@@ -1,4 +1,4 @@
-# Building and testing
+# The compiled programs
 
 `npm start` downloads the finished desktop. How that is built is in
 [The desktop](desktop.md). This page is about the workshop's own compiled programs, which

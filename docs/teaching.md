@@ -17,9 +17,14 @@ Lessons are one per line, `question|answer`. `~/workshop/keep.txt` holds
 what must stay as it is, so that the model does not turn everything into Santa. In
 an answer `\n` is a line break, and a final `~` marks an answer that is cut off.
 
-To change the lessons for everyone, edit `guest/teach.txt` and `guest/keep.txt`, train, and put the
-result, `~/workshop/adapter.bin`, into `guest/`. The files in `guest/` are part of the desktop's image, so a change there reaches others
-only with a [new image](build.md). Your own copy in `~/workshop` survives a reload.
+Your lessons and your model in `~/workshop` are there again on your next visit. To change them for
+everyone, train in the desktop as above. Then take `teach.txt`, `keep.txt` and `adapter.bin`, the result
+of the training, out of it. Type this in **Terminal**, and your browser downloads them as `lessons.tar`:
+
+    cd ~/workshop && tar c teach.txt keep.txt adapter.bin | download lessons.tar
+
+Put the three files into `guest/` of this
+repository and build a [new desktop](desktop.md#build-it).
 A lesson can also be a whole conversation: see [How it works](how-it-works.md#the-lessons).
 
 ## Use another letter
@@ -42,7 +47,7 @@ Put these at the end of the page's address:
 
 | Option | Does |
 |---|---|
-| `?cpu` | The workshop uses no WebGPU |
+| `?cpu` | The models and the training use the CPU, not WebGPU |
 | `?openclaw=0` | Nothing is loaded, and OpenClaw does not open, until you click it |
 
 ## A class on a network

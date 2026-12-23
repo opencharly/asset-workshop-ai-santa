@@ -51,6 +51,9 @@ try {
 	if (!/^qwen:.*100% GPU/m.test(models) || !/^santa:.*100% GPU/m.test(models)) throw new Error("both models must be on the graphics card");
 	// A graphics card's memory cannot be suspended: Ollama loads both models again when the desktop wakes up
 	console.log(await b.sh("for m in qwen santa; do /usr/share/santa/gpu/bin/ollama stop $m; done; free -m; sync; echo 3 | sudo tee /proc/sys/vm/drop_caches >/dev/null; echo 1 | sudo tee /proc/sys/vm/compact_memory >/dev/null; free -m | tail -2", true));
+	// It must not keep the home folder yet: it would wake up at a visitor's and keep its own files over theirs, before
+	// desktop-start has put those back. That starts it then
+	await b.sh("kill $(cat /tmp/keep-home.pid) && rm /tmp/keep-home.pid");
 	await b.run(`KW.wm.close("openclaw")`); await b.shot(join(dir, "state-suspended.png"));
 	const saved = await until("the suspend", 60, () => b.run("KW.suspend().then((r)=>r,(e)=>{globalThis.no=e.message})"));
 	say(`suspended: ${JSON.stringify(saved)}`);

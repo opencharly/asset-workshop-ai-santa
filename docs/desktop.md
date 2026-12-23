@@ -31,7 +31,14 @@ flowchart LR
 | Files, Editor, Image Viewer and other programs with OpenGL | WebGL, as OpenGL ES 3.0 |
 | Linux and all other program code | the CPU, emulated |
 
-On a computer with two graphics cards, WebGL and WebGPU can use different ones.
+On a computer with two graphics cards, WebGL and WebGPU can use different ones. Chrome on Linux with its
+Vulkan flag, which WebGPU needs there, then loses every canvas drawn on a card: a program's window opens,
+answers clicks and shows nothing. `desktop/page/santa/canvas.ts` draws a test picture when the page starts,
+and if it is lost, the processor draws the windows. `test/programs.mjs` checks what arrives on the screen,
+in a Chrome set up like a visitor's. Chrome without a window does not have the fault.
+
+Every program is a Wayland program. The image has no X11 server and no X11 program; GTK's own libraries
+still bring X11 libraries along, which nothing here uses.
 
 WebGL gives Linux OpenGL ES 3.0, and desktop OpenGL only up to 2.1. GTK 3 asks for desktop OpenGL
 3.2, gets none and then draws on the CPU without a word. `/etc/profile.d/desktop-graphics.sh` makes it
@@ -42,8 +49,30 @@ ask for OpenGL ES. `test/graphics.sh` fails if anything falls back to the CPU.
 The first start of OpenClaw takes minutes on the emulated CPU. The download therefore holds a
 suspended machine: the build starts the desktop, waits until OpenClaw's window is open and has
 answered a question, empties the chat and suspends everything with unkernel's own Suspend. On your
-first visit the page puts that state into the browser's storage and unkernel resumes it. Later
-visits resume your own, if you suspended it in **Settings**.
+first visit the page puts the machine's disk into the browser's storage, and unkernel resumes the
+machine from the server's file.
+
+A suspended machine can wake up only once: from then on it writes to its disk, and the saved state no
+longer fits. Saving it again and again would stop it for 9 seconds and write 1.7 GB each time. So
+three things are kept apart:
+
+| | What it is | How long it lasts |
+|---|---|---|
+| The system | the image, which is read-only | until a new version |
+| Your data | the home folder, kept in the browser beside the machine | until **Reset** |
+| The running machine | memory, open programs, changes to Linux itself | until the tab closes, or as long as you use **Sleep** |
+
+- **Keeping:** `keep-home` in Linux watches the home folder and hands every changed file to the page about
+  a second later. The page stores it in the browser's database `santa-home`
+  (`desktop/page/santa/home.ts`). OpenClaw's databases are copied with SQLite's backup, so each copy is
+  whole. Caches, logs and what belongs to the machine itself are left out.
+- **The next visit** (`desktop/page/santa/seed.ts`): after Sleep, your machine wakes up. After anything
+  else, or with a new version of the desktop, the prepared machine starts, and `keep-home` puts your
+  files into it. OpenClaw is running then, so its chats go into its open database, again with SQLite's
+  backup. If they come from another version of OpenClaw, it starts again, which takes minutes.
+- **Reset** deletes the disk, and with it your data.
+
+`node test/keep.mjs` closes the tab, sleeps and resets, and checks what is there afterwards.
 
 A graphics card's memory cannot be suspended. The window "Getting ready"
 (`/usr/local/bin/desktop-start`) therefore shows at every start how Ollama loads Qwen and then
@@ -53,10 +82,12 @@ fails, the window stays and says why. Ollama keeps both models loaded.
 This is a demo: every copy has the same OpenClaw token and keys. They only open the OpenClaw inside
 that copy, which no other computer can reach.
 
-unkernel refuses to suspend while a window drawn on the graphics card is open, such as the image viewer's.
-OpenClaw's window is part of the page and does not hinder it.
+Waking up cuts the programs in Linux off the screen, which ends Files, the editor and the image viewer.
+`desktop-programs`, which also starts them, notes before Sleep which are open and opens them again. Sleep refuses while a text is
+not saved. OpenClaw's window is part of the page and comes back with its chat.
 
-The long start comes back after Linux restarts, or in a browser that offers fewer than 4 CPUs.
+The long start comes back only when you restart Linux in **Settings**, or in a browser that offers fewer
+than 4 CPUs.
 
 ## OpenClaw
 
@@ -70,10 +101,8 @@ The long start comes back after Linux restarts, or in a browser that offers fewe
 - The gateway and Ollama listen on `127.0.0.1` inside the machine. None of them opens a
   port on your computer.
 - The model is Qwen3.5 0.8B with a context of 32,768 tokens. It is small: it chats, runs a command
-  or writes a file, but fails at most tasks with several steps and gets facts wrong. You can add
-  another provider in OpenClaw's settings.
-- OpenClaw has five tools: `exec`, `read`, `write`, `edit` and `lobster`. For a larger model, remove
-  `tools` and `skills` from `~/.openclaw/openclaw.json`.
+  or writes a file, but fails at most tasks with several steps and gets facts wrong.
+- OpenClaw has five tools: `exec`, `read`, `write`, `edit` and `lobster`.
 - Checks for updates are off.
 
 ### What Qwen is told
@@ -83,8 +112,6 @@ reads files instead of answering. The plugin in `/usr/local/lib/desktop/plugin` 
 `~/.openclaw/workspace/AGENTS.md`, one line for each tool, and the conversation: 660 tokens. It also
 sets the temperature to 0. Asked 40 everyday questions and commands on the test PC, 37 answers were
 right.
-
-It changes only the model of this desktop. Another provider gets OpenClaw's own instructions.
 
 ### Workflows with Lobster
 
@@ -98,8 +125,7 @@ Qwen 0.8B can't be trusted with this. In tests it misspelled the file name, star
 20 times, and said that the bike was on the sleigh when the workflow had only asked. So the
 desktop's plugin does it without Qwen: it starts exactly the file you name, shows the workflow's own
 words, and hands your yes or no back (`node test/plugin.mjs` tests this). It can't pass on other
-answers: a workflow with an `input` step has to run in the Terminal, with `lobster run`. A larger model
-from another provider uses OpenClaw's `lobster` tool in full.
+answers: a workflow with an `input` step has to run in the Terminal, with `lobster run`.
 
 ### How long it takes
 
@@ -143,9 +169,10 @@ release.
 
 ## Build it
 
-It needs Linux on x86-64 with Node, pnpm, git, zstd, Chrome with a graphics card, and podman with arm64
-emulation.
+It needs Linux on x86-64 with Node, pnpm, git, curl, ar (binutils), xz, zstd, Chrome with a graphics
+card, and podman with arm64 emulation.
 
+    npm ci
     desktop/build.sh all                                       # image and page, into desktop/work
     DESKTOP=desktop/work node desktop/suspend.mjs              # the running state
     DESKTOP=desktop/work npm start                             # try it

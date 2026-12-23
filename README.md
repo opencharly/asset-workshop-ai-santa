@@ -40,8 +40,21 @@ everything runs on your computer: the desktop has no network connection to the o
 needs none.
 
 The desktop arrives already running. A window shows how the models are loaded onto your graphics
-card, and OpenClaw opens when everything is ready. What you do in the desktop stays in your
-browser. **Settings** can suspend it or start over.
+card, and OpenClaw opens when everything is ready.
+
+**What stays:** your home folder, with your files, your lessons, the model you trained, and OpenClaw's
+chats and settings. Your browser keeps every change about a second after you make it, on this computer
+only. Just close the tab when you are done. Your next visit starts a fresh desktop and puts all of
+this back.
+
+**Sleep**, in the menu, saves the whole running desktop instead: your next visit goes on where you
+stopped, with the same programs open. Save your text in the editor first; Sleep reminds you.
+
+What you change outside your home folder, in Linux itself, lasts until you close the tab, or as long as
+you use Sleep.
+
+To start over, use **Settings**, **Storage**, **Reset**. It deletes your files and chats and brings
+back the desktop of your first visit. Clearing this site's data in your browser does the same.
 
 It is tested in Chrome on Linux, on an NVIDIA RTX 4080 SUPER. Try it on your own machine before
 class.
@@ -73,6 +86,12 @@ every Chrome window and start Chrome with the flag:
 The flag **Unsafe WebGPU Support** (`#enable-unsafe-webgpu`) is not enough on its own. On
 our test machine it gave only emulated WebGPU, which runs on the CPU. On Wayland, Chrome
 may log that Vulkan is "not compatible"; the workshop ran on the graphics card all the same.
+
+**With two graphics cards** (often one in the processor and one of its own), Chrome on Wayland then
+draws on one card and puts the page together on the other, and loses pictures on the way: 3D pages and
+other drawings stay empty, without an error. This desktop notices it and lets the processor draw its
+windows; the models still run on the graphics card. Other websites can't, so set the flag back to
+**Default** if one of them stays empty.
 
 If it still does not work:
 
@@ -110,7 +129,7 @@ or open <https://webgpucheck.com> and read **GPU Adapter Details**. Only the nam
 |---|---|---|
 | 1/3 Reading the lessons | `on kwvk (WebGPU)`, or with the card's name | no `kwvk` line |
 | 2/3 Training | `on WebGPU: nvidia lovelace` | `CPU wasm` after the last step |
-| The answer after the lesson | `answered on WebGPU (1087 MB of the model there)` | `answered on the CPU` |
+| The answer after the lesson | `answered on WebGPU (1209 MB of the model there)` | `answered on the CPU` |
 
 If it says "the elves switch to the CPU", the graphics card failed on the way.
 
@@ -121,8 +140,8 @@ If it says "the elves switch to the CPU", the graphics card failed on the way.
 `PROCESSOR` must say `100% GPU` for `qwen`, which OpenClaw uses, and for `santa`.
 
 **4. Watch the card.** In a terminal of your own computer, not the one in the page, run
-`nvidia-smi -l 1` (NVIDIA), or open the system's task manager. Then start the workshop. While
-the lessons are read, the graphics card is busy and holds 1 to 3 GB more memory.
+`nvidia-smi -l 1` (NVIDIA), or open the system's task manager. Then start the workshop and answer `y` to
+the training. While the lessons are read, the graphics card is busy and holds 1 to 3 GB more memory.
 
 These always run on the CPU: Linux and its programs, and step 3/3, which merges the training
 into the model file. The windows of Files, Editor and Image Viewer are drawn with WebGL, which can be
