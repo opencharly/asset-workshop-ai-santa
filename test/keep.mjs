@@ -14,6 +14,8 @@ const model = () => b.sh("basename $(readlink ~/.ollama/models/manifests-v2/olla
 /** What the browser keeps of a file: "kept", "deleted" or nothing. */
 const kept = (f) => b.run(`new Promise((a,x)=>{const o=indexedDB.open("santa-home",1);o.onerror=()=>x(o.error);o.onsuccess=()=>{const r=o.result.transaction("files").objectStore("files").get(${JSON.stringify(f)});r.onsuccess=()=>{o.result.close();a(r.result?"kept":r.result===null?"deleted":"")}}})`);
 const press = async (key, code, n, modifiers = 0) => { for (const type of ["rawKeyDown", "keyUp"]) await b.send("Input.dispatchKeyEvent", { type, key, code, windowsVirtualKeyCode: n, modifiers }); };
+/** The program that hands the changes over still runs, has had no error, and closes what it opens. */
+const keeps = async (when) => { const said = flat(await b.sh("p=$(cat /tmp/keep-home.pid); kill -0 $p && ls /proc/$p/fd | wc -l; grep -A20 Traceback /tmp/keep-home.log", true)); say(/^\d+$/.test(said) && Number(said) < 20, `in ${when} the program that keeps the files runs, with ${said} open files`); };
 try {
 	const nothing = (when) => say(!steps.some((l) => /Your files/.test(l)), `${when} has nothing to put back`); // else the prepared machine has kept files of its own, over the visitor's
 	say(true, `first visit: ready after ${await visit()} s`); nothing("the first visit"); const shipped = await model();
@@ -31,11 +33,11 @@ try {
 	say(true, `the last change is in the browser after ${since(t1)} s; it keeps ${await b.run("navigator.storage.estimate().then((e)=>Math.round(e.usage/1e6))")} MB`); await b.close();
 
 	say(true, `closed without Sleep. Next visit: ready after ${await visit()} s`); await wait(1000); await shot("after-closing");
-	const files = await b.sh("cd ~/workshop; tail -n 1 teach.txt; cat 'my things/note.txt'; ls keep.txt 2>&1; cut -d. -f1 /proc/uptime; cat /tmp/keep-home.log"); say(files.includes(lesson) && /hello/.test(files) && /No such file/.test(files), `the files are as they were: ${flat(files)}`);
+	const files = await b.sh("cd ~/workshop; tail -n 1 teach.txt; cat 'my things/note.txt'; ls keep.txt 2>&1; cut -d. -f1 /proc/uptime; cat /tmp/keep-home.log"); say(files.includes(lesson) && /hello/.test(files) && /No such file/.test(files), `the files are as they were: ${flat(files)}`); await keeps("the next visit");
 	say(await model() === own, "the own Santa model is there");
 	say(/1/.test(await setting("select value_json from user_preferences where pref_key = char(107)")), "a setting in OpenClaw's database is there");
 	const chat = await claw.messages(); say(chat.some((m) => /Mitzi/.test(m.text)), `the chat is there: ${chat.length} messages`);
-	[said, took] = await ask("What is the name of my cat?"); say(/Mitzi/i.test(said), `and goes on, ${took} s: ${said}`);
+	[said, took] = await ask("What is the name of my cat?"); say(/Mitzi/i.test(said), `and goes on, ${took} s: ${said}`); const last = said; // the page draws only what fits on the screen
 	say(await b.run(`/Qwen of Mitzi/.test(document.querySelector("#openclaw-page iframe").contentDocument.body.innerText)`), "OpenClaw's changed setting applies"); await shot("chat-goes-on");
 	await claw.session("Grinch"); await until("Grinch's chat", 60, async () => (await claw.messages()).length); say((await claw.messages()).some((m) => /Rex/.test(m.text)), "Grinch's chat is there");
 	[said, took] = await ask("Run the command cat rex.txt and tell me the result"); const rex = await b.sh("openshell sandbox exec -n $(openshell sandbox list --names) --no-tty -- cat /sandbox/rex.txt", true); say(/Rex is my dog/.test(said) && /Rex is my dog/.test(rex), `and Grinch's room has its file, ${took} s: ${said}`); await shot("grinch-goes-on"); await claw.session("Elf");
@@ -51,7 +53,7 @@ try {
 	await until("the saved text", 10, async () => (await programs()).includes("teach.txt")); said = await sleep(); say(said.startsWith("asleep"), said); await b.close();
 	say(true, `after Sleep: ready after ${await visit()} s`);
 	const again = await until("the programs", 30, async () => { const p = await programs(); return p.length === open.length && p; }).catch(programs); say(`${again}` === `${open}`, `the programs are open again: ${again.join(", ")}`); await wait(3000); await shot("after-sleep");
-	say((await claw.messages()).length > chat.length, "with the chat as it was"); [said, took] = await ask("What is 2 plus 3?"); say(/5|five/i.test(said), `OpenClaw, ${took} s: ${said}`);
+	say((await claw.messages()).some((m) => m.who === "assistant" && flat(m.text).includes(last)), `with the chat as it was: ${last}`); await keeps("Sleep"); [said, took] = await ask("What is 2 plus 3?"); say(/5|five/i.test(said), `OpenClaw, ${took} s: ${said}`);
 
 	await b.run("globalThis.old = true, void KW.resetData()"); await until("the reset", 60, () => b.run("!globalThis.old").catch(() => false)); const r = Date.now(); steps.length = 0; await b.booted(120); await started(b, 300, step); nothing("Reset");
 	say((await model()) === shipped && /keep.txt/.test(await b.sh("ls ~/workshop")) && (await claw.messages()).length === 1, `after Reset: ready after ${since(r)} s, with the shipped model and files and only Elf's greeting`); await shot("after-reset");
