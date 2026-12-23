@@ -1,0 +1,8 @@
+.venv/
+build/
+__pycache__/
+.pytest_cache/
+tests/tracks/
+*.mp3
+*.wav
+!demo/music.mp3

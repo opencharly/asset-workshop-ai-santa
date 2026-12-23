@@ -1,0 +1,23 @@
+/* Brand colours, font and sizes. Change them here and nowhere else. */
+@font-face { font-family: Main; font-weight: 600; src: url(fonts/Inter-SemiBold.otf); }
+@font-face { font-family: Main; font-weight: 700; src: url(fonts/Inter-Bold.otf); }
+:root {
+  --bg: #0F172A;
+  --surface: #1E293B;
+  --text: #F8FAFC;
+  --muted: #94A3B8;
+  --accent: #38BDF8;
+  --title: 104px;
+  --statement: 88px;
+  --caption-desktop: 52px;
+  --caption-phone: 60px;
+  --label: 40px;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: transparent; }
+body { font-family: Main; font-weight: 600; color: var(--text); letter-spacing: -.015em; }
+.abs { position: absolute; }
+.center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.big { max-width: 1400px; font-weight: 700; line-height: 1.12; text-wrap: balance; letter-spacing: -.025em; }
+.sub { max-width: 1400px; margin-top: 36px; font-size: var(--label); color: var(--muted); line-height: 1.3; text-wrap: balance; }
+.logo { max-height: 150px; max-width: 420px; margin-bottom: 48px; }

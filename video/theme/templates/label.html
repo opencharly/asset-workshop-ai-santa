@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="{{ css }}">
+{% set c = layouts[layout].column %}{% set right = c[0] + c[2] %}{% set y = [[target[1] + target[3] / 2, c[1] + 60] | max, c[1] + c[3] - 60] | min %}
+{% set x2 = target[0] - 8 %}{% set y2 = target[1] + target[3] / 2 %}
+<div class="abs" style="right:{{ 1920 - right }}px;top:{{ y }}px;transform:translateY(-50%);max-width:{{ c[2] }}px" data-layer="box" ><div data-fit style="font-size:var(--label);line-height:1.2;padding:22px 30px;background:var(--surface);border-radius:16px;border:3px solid var(--accent)">{{ text }}</div></div>
+<svg class="abs" width="1920" height="1080" data-layer="line" style="left:0;top:0"><line x1="{{ right }}" y1="{{ y }}" x2="{{ x2 }}" y2="{{ y2 }}" stroke="var(--accent)" stroke-width="4" stroke-linecap="round"/></svg>
+<div class="abs" data-layer="mark" style="left:{{ target[0] - 8 }}px;top:{{ target[1] - 8 }}px;width:{{ target[2] + 16 }}px;height:{{ target[3] + 16 }}px;border:4px solid var(--accent);border-radius:14px"></div>

@@ -21,3 +21,9 @@
 | image | [llama.cpp](https://github.com/ggml-org/llama.cpp)'s Vulkan release | MIT ([text](licenses/llama.cpp.txt)) |
 | image | [Qwen3.5 0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B), model and image reader as GGUF by [Unsloth](https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF) | Apache-2.0 |
 | image | the programs in the first table | as there |
+
+**In `video/`**
+
+| Where | What | License |
+|---|---|---|
+| `video/theme/fonts` | [Inter](https://github.com/rsms/inter) | OFL-1.1 ([text](video/theme/fonts/LICENSE.txt)) |
