@@ -8,7 +8,7 @@ from contextlib import closing  # "with" alone does not close a database
 from tempfile import TemporaryDirectory
 
 HOME = os.environ["HOME"]; PID = "/tmp/keep-home.pid"
-room = lambda: TemporaryDirectory(prefix="keep-home-", dir=f"{HOME}/.cache")
+room = lambda: TemporaryDirectory(prefix="keep-home-", dir="/tmp")  # not in HOME, an overlay: its folders change their number when Linux tidies up, and Python then refuses to delete them
 SKIP = {".cache", ".npm", ".apps", ".ollama/id_ed25519", ".ollama/id_ed25519.pub", ".sudo_as_admin_successful",
         ".config/openshell", ".config/containers", ".local/state/openshell", ".local/share/containers",  # belong to this machine's sandbox
         *(f".openclaw/{x}" for x in ("tmp", "logs", "client", "control", "openclaw.json.last-good", "config-journal-fingerprint.key", "state/openclaw-quarantine.sqlite"))}

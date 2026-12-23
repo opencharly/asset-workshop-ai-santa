@@ -1,10 +1,12 @@
 // A visit as over the internet: what the browser fetches, and what the visitor waits for. Every answer comes DELAY ms later,
 // all of them share a line of RATE MB per second, and the sleeping machine travels as zstd, as on the website.
 //   DESKTOP=desktop/work node test/speed.mjs [end of the address]     RATE=12 DELAY=130 are the defaults; RATE=0 DELAY=0: this computer alone
+//   BREAK=1     and the connection breaks in the middle of every fifth file of the sleeping machine
+// PICTURES=<dir> gets what the visitor sees every 10 seconds until everything is ready.
 // Needs Chrome and a graphics card.
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
-import { createReadStream, existsSync, mkdirSync, readdirSync, statSync } from "node:fs";
+import { createReadStream, existsSync, mkdirSync, readdirSync, renameSync, statSync } from "node:fs";
 import http from "node:http";
 import { dirname, join, relative } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
@@ -18,8 +20,8 @@ const packed = new Map(), zst = join(dir, "speed"), state = join(dir, "state"); 
 for (const e of readdirSync(state, { withFileTypes: true, recursive: true })) {
 	const file = join(e.parentPath, e.name); if (!e.isFile() || statSync(file).size <= 1e6) continue;
 	const to = join(zst, `${e.name}-${Math.round(statSync(file).mtimeMs)}.zst`);
-	if (!existsSync(to) && spawnSync("zstd", ["-q", "-f", "-15", "-T0", "-o", to, file]).status) throw new Error(`zstd ${file}`);
-	packed.set(`/state/${relative(state, file)}`, [to, statSync(file).size]);
+	if (!existsSync(to)) { const t = `${to}.${process.pid}`; if (spawnSync("zstd", ["-q", "-15", "-T0", "-o", t, file]).status) throw new Error(`zstd ${file}`); renameSync(t, to); } // two visits at once use the same
+	packed.set(`/state/${relative(state, file)}`, to);
 }
 const server = spawn(process.execPath, [join(root, "serve.mjs")], { env: { ...process.env, DESKTOP: dir, PORT: port }, stdio: ["ignore", "pipe", "inherit"] }); process.once("exit", () => server.kill());
 await once(server.stdout, "data");
@@ -30,23 +32,34 @@ const send = async (one, from, to) => { // everything goes over the one line
 	for await (const c of from) {
 		one.bytes += c.length; if (to.destroyed) return;
 		if (rate) { line = Math.max(line, Date.now()) + (c.length / rate) * 1000; if (line - Date.now() > 5) await wait(line - Date.now()); }
-		if (!to.write(c)) await Promise.race([once(to, "drain"), once(to, "close")]);
+		if (one.cut && one.bytes > one.cut) { say(`the connection of ${one.path} breaks after ${one.bytes} bytes`); return to.destroy(); }
+		if (!to.write(c)) await new Promise((go) => { const on = () => { to.off("drain", on).off("close", on); go(); }; to.on("drain", on).on("close", on); });
 	}
 	one.end = now(); to.end();
 };
 const proxy = http.createServer(async (q, a) => {
-	const path = q.url.split("?")[0], one = { path, at: now(), bytes: 0 }; asked.push(one); a.on("error", () => {});
+	const path = q.url.split("?")[0], one = { path, at: now(), bytes: 0 }; if (process.env.BREAK && /^\/state\/session\/\d*[05]$/.test(path) && !asked.some((o) => o.path === path)) one.cut = statSync(packed.get(path)).size / 2; asked.push(one); a.on("error", () => {});
 	await wait(delay);
 	const whole = packed.get(path), up = http.request({ port, host: "127.0.0.1", path: q.url, method: whole ? "HEAD" : q.method, headers: q.headers });
 	up.on("error", () => a.destroy()); a.on("close", () => up.destroy()); q.pipe(up); const [r] = await once(up, "response").catch(() => []); if (!r) return;
-	if (whole) { a.writeHead(200, { ...r.headers, "content-encoding": "zstd", "content-length": statSync(whole[0]).size, "x-length": whole[1] }); await send(one, createReadStream(whole[0]), a); }
+	if (whole) { a.writeHead(200, { ...r.headers, "content-encoding": "zstd", "content-length": statSync(whole).size }); await send(one, createReadStream(whole), a); }
 	else { a.writeHead(r.statusCode, r.headers); await send(one, r, a).catch(() => a.destroy()); }
 }).listen(port + 1, "127.0.0.1");
 
-const kind = (p) => (p.startsWith("/distros/") ? "the image" : p === "/state/session.bin" ? "the sleeping machine" : p.startsWith("/state/") ? "its disk" : "the page"), mb = (n) => `${(n / 1e6).toFixed(0)} MB`;
+const kind = (p) => (p.startsWith("/distros/") ? "the image" : p.startsWith("/state/session/") ? "the sleeping machine" : p.startsWith("/state/") ? "its disk" : "the page"), mb = (n) => `${(n / 1e6).toFixed(0)} MB`;
 let b, failed = 0;
 try {
-	b = await chrome(`http://localhost:${port + 1}/${process.argv[2] ?? ""}`, { size: "1400,900" }); await b.booted(600); say("Linux runs");
+	b = await chrome(`http://localhost:${port + 1}/${process.argv[2] ?? ""}`, { size: "1400,900" });
+	// a machine that does not wake up asks whether it shall, or starts anew: both take minutes
+	const text = () => b.run("document.body.innerText").catch(() => ""), shots = process.env.PICTURES; let shown = -10, seen = "";
+	if (shots) mkdirSync(shots, { recursive: true });
+	const look = async () => {
+		const t = await text(), wake = await b.run(`getComputedStyle(document.documentElement).getPropertyValue("--wake")`).catch(() => "");
+		if (/Boot fresh|Boot on 1 CPU|Could not (read|resume)/.test(t)) throw new Error(`it does not wake up: ${t.replace(/\s+/g, " ").slice(0, 600)}`);
+		if (wake !== seen && now() - shown >= 10) { say(`the visitor reads: ${wake.replace("\\a ", " ")}`); seen = wake; }
+		if (now() - shown >= 10) { shown = now(); if (shots) await b.shot(join(shots, `${String(Math.round(shown)).padStart(4, "0")}.png`)); }
+	};
+	let up; const booted = b.booted(1800).then(() => { up = true; }); while (!up) { await look(); await Promise.race([booted, wait(1000)]); } say("Linux runs");
 	await started(b, 1800, say); say("ready"); const ready = now();
 	const claw = openclaw(b), q = "Name three colours"; await claw.write(q); await b.type("\r"); say(`the first answer: ${(await claw.answered(q)).replace(/\s+/g, " ")}`);
 	for (const [what, of] of [["until it was ready", asked.filter((o) => o.at < ready)], ["for the first answer", asked.filter((o) => o.at >= ready)]]) {

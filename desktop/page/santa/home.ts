@@ -28,11 +28,14 @@ export const keeping = (fresh: boolean): void => { mine = true; restore = fresh;
 /** The prepared machine has just started, and there are files of the visitor's to put back into it. */
 export const toRestore = async (): Promise<boolean> => restore && await files("readonly", (s) => done(s.count())) > 0;
 
+class Early extends Error {}
+let early = 0;
 interface List { gone: string[]; files: string[] }
 /** Linux to the browser: a line with the names, then the files as tar entries in that order. All of it is kept, or nothing. */
 export async function save(stdin: ReadableStream<Uint8Array>): Promise<void> {
 	if (!mine) return;
-	try { await keep(stdin); } catch (e) { KW.ui?.toast(`Your latest changes are not kept in the browser: ${(e as Error).message}`); throw e; }
+	// a file that changes while it is read ends the list: Linux sends it again 10 seconds later, so only a second time is worth a word
+	try { await keep(stdin); early = 0; } catch (e) { if (!(e instanceof Early) || early++) KW.ui?.toast(`Your latest changes are not kept in the browser: ${(e as Error).message}`); throw e; }
 }
 async function keep(stdin: ReadableStream<Uint8Array>): Promise<void> {
 	const from = new Pieces(stdin), list = JSON.parse(await from.line()) as List, entries: Blob[] = [];
@@ -62,7 +65,7 @@ export async function saved(stdout: WritableStream<Uint8Array>): Promise<void> {
 class Pieces {
 	#r; #have: Uint8Array = new Uint8Array(0);
 	constructor(s: ReadableStream<Uint8Array>) { this.#r = s.getReader(); }
-	async #more(): Promise<Uint8Array> { const { done, value } = await this.#r.read(); if (done) throw new Error("the list of files ends too early"); return value; }
+	async #more(): Promise<Uint8Array> { const { done, value } = await this.#r.read(); if (done) throw new Early("the list of files ends too early"); return value; }
 	async take(n: number): Promise<Uint8Array<ArrayBuffer>> {
 		const out = new Uint8Array(n);
 		for (let at = 0; at < n;) {

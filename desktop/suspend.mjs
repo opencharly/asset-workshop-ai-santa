@@ -99,13 +99,18 @@ try {
 		await walk(await (await navigator.storage.getDirectory()).getDirectoryHandle("kwdisk"),"kwdisk/");
 		globalThis.part=async(f,at)=>{const u=new FileReader();const e=new Promise((r)=>{u.onload=()=>r(u.result)});u.readAsDataURL(files[f].slice(at,at+(12<<20)));return (await e).split(",")[1]??""};
 		return Object.entries(files).map(([n,f])=>[n,f.size])})()`);
+	const part = 5 * (12 << 20); // the session goes into files of this size, which a visitor's browser fetches one by one (page/santa/seed.ts)
 	for (const [name, size] of disk) {
-		const file = name.startsWith("kwdisk/") ? join(out, "disk", name) : join(out, name);
-		mkdirSync(dirname(file), { recursive: true });
-		const fd = openSync(file, "w");
-		for (let at = 0; at < size; at += 12 << 20) writeSync(fd, Buffer.from(await b.run(`part(${JSON.stringify(name)},${at})`), "base64"));
+		let fd;
+		for (let at = 0; at < size || !at; at += 12 << 20) {
+			if (!at || (name === "session.bin" && at % part === 0)) {
+				if (fd) closeSync(fd);
+				const file = name === "session.bin" ? join(out, "session", `${at / part}`) : join(out, "disk", name); mkdirSync(dirname(file), { recursive: true }); fd = openSync(file, "w");
+			}
+			writeSync(fd, Buffer.from(await b.run(`part(${JSON.stringify(name)},${at})`), "base64"));
+		}
 		closeSync(fd);
 	}
-	writeFileSync(join(out, "state.json"), JSON.stringify({ meta: await b.run("meta"), disk: disk.map(([n]) => n).filter((n) => n.startsWith("kwdisk/")) }));
+	writeFileSync(join(out, "state.json"), JSON.stringify({ meta: await b.run("meta"), part, disk: disk.map(([n]) => n).filter((n) => n.startsWith("kwdisk/")) }));
 	say(`saved ${disk.map(([n, s]) => `${n} ${(s / 1e6).toFixed(1)} MB`).filter((l) => !/ 0\.0 MB$/.test(l)).join(", ")}`);
 } catch (e) { console.error(b?.logs.slice(-15).join("\n")); throw e; } finally { await b?.close(); server.kill(); }

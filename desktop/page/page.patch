@@ -1,5 +1,5 @@
 diff --git i/web/index.html w/web/index.html
-index 6ff6bcb..0150f69 100644
+index 6ff6bcb..f3f724c 100644
 --- i/web/index.html
 +++ w/web/index.html
 @@ -13,7 +13,7 @@
@@ -11,6 +11,15 @@ index 6ff6bcb..0150f69 100644
  <meta name="description" content="A real Linux kernel, compiled to WebAssembly. It boots to a shell in less than a second.">
  <meta property="og:type" content="website">
  <meta property="og:site_name" content="unkernel">
+@@ -69,7 +69,7 @@
+ }
+ @media (max-width: 599.98px) { #app[data-blank] #win-terminal-1 > .wm-body::after { top: 4px; left: 8px; font-size: 12px; } }
+ #app[data-blank="start"] #win-terminal-1 > .wm-body::after { content: "Starting…"; }
+-#app[data-blank="resume"] #win-terminal-1 > .wm-body::after { content: "Resuming…"; }
++#app[data-blank="resume"] #win-terminal-1 > .wm-body::after { content: var(--wake, "Resuming…"); white-space: pre-wrap; font-size: 15px; color: inherit; opacity: 1; }
+ 
+ .tb-boot { display: flex; flex: 0 1 auto; min-width: 0; height: 100%; align-items: center; transition: opacity .18s ease-out; }
+ .tb-boot[data-hide] { opacity: 0; pointer-events: none; }
 diff --git i/web/public/vm-sw.js w/web/public/vm-sw.js
 index 48d56ae..dc7b279 100644
 --- i/web/public/vm-sw.js
@@ -83,7 +92,7 @@ index 47ef655..6a7da85 100644
  	// A gear, generated: eight teeth on r 8.6 to 11.2, a 3.6 hole.
  	icon: { svg: '<path fill-rule="evenodd" d="M9.93 3.65 10.16.95h3.68l.23 2.7a8.6 8.6 0 0 1 2.37.98l2.07-1.74 2.6 2.6-1.74 2.07a8.6 8.6 0 0 1 .98 2.37l2.7.23v3.68l-2.7.23a8.6 8.6 0 0 1-.98 2.37l1.74 2.07-2.6 2.6-2.07-1.74a8.6 8.6 0 0 1-2.37.98l-.23 2.7h-3.68l-.23-2.7a8.6 8.6 0 0 1-2.37-.98l-2.07 1.74-2.6-2.6 1.74-2.07a8.6 8.6 0 0 1-.98-2.37l-2.7-.23v-3.68l2.7-.23a8.6 8.6 0 0 1 .98-2.37L2.89 5.49l2.6-2.6 2.07 1.74a8.6 8.6 0 0 1 2.37-.98ZM12 8.4a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2Z"/>' },
 diff --git i/web/src/boot.ts w/web/src/boot.ts
-index 2adbaef..73cab59 100644
+index 2adbaef..3da3cf8 100644
 --- i/web/src/boot.ts
 +++ w/web/src/boot.ts
 @@ -46,6 +46,9 @@ import { currentTerminal } from "./termtabs.ts";
@@ -150,7 +159,33 @@ index 2adbaef..73cab59 100644
  		const session = sessionInfo();
  		session.catch(() => {});
  		if (resumeRequest === null && quietResume) {
-@@ -1989,9 +1996,10 @@ export function start(): void {
+@@ -1890,7 +1897,7 @@ export function start(): void {
+ 		};
+ 		// Worker mode: a worker that never reports back must not leave the page waiting.
+ 		let workerWatchdog: ReturnType<typeof setTimeout> | undefined;
+-		if (cfg.worker) {
++		const watchWorker = () => {
+ 			setLive(" .... ", "Starting the kernel worker");
+ 			workerWatchdog = setTimeout(() => {
+ 				// A default worker: the page's thread once instead (an asked one is reported).
+@@ -1899,7 +1906,7 @@ export function start(): void {
+ 				ui.fail("worker", "The kernel worker did not report back within 20 s (it may have failed to load; the browser console may say why)", "",
+ 					{ title: "Worker mode failed" });
+ 			}, 20000);
+-		}
++		};
+ 		const onProgress = (p: BootProgress) => {
+ 			if (p.stage === "worker") {
+ 				// Worker mode: the worker runs. JSPI in a worker is checked by nobody but this.
+@@ -1980,6 +1987,7 @@ export function start(): void {
+ 		const resume = await offerResume(session, dataDisks);
+ 		if (!resume) unquiet(); // a fresh boot
+ 		kernelStarting = true;
++		if (cfg.worker) watchWorker(); // from here on: a suspended session may be a long download
+ 		try {
+ 			const create = (restore?: KernelSnapshot) => {
+ 				// Worker mode: the SDK posts the Module compiled above to the worker. An engine
+@@ -1989,9 +1997,10 @@ export function start(): void {
  				const inWorker = (kernel: WebAssembly.Module | string) => createKernel({
  					...common, ...glDevices(), worker: true, kernel, compileInWorker: typeof kernel === "string", kernelFetch: { cache: "default" },
  					cpus: smp ? cfg.cpus : undefined, // the worker starts the other CPUs (js/web/cpu.ts)
@@ -162,7 +197,7 @@ index 2adbaef..73cab59 100644
  					net: netSpec(), // Wisp, in the worker (net.ts)
  					restore, transferRestore: true, // the snapshot is read for this boot only
  				});
-@@ -2100,6 +2108,7 @@ export function start(): void {
+@@ -2100,6 +2109,7 @@ export function start(): void {
  		});
  		for (const name of ["open", "xdg-open"])
  			vm.addCommand(name, openUrl, { timeout: 120000 }).catch((e: Error) => ui.hostLog(`[host] the guest's ${name}: ${e.message}`));
@@ -428,30 +463,28 @@ index 76f8ef7..5b81ddf 100644
  	starting.add(d.id);
  	try {
 diff --git i/web/src/session.ts w/web/src/session.ts
-index 9014e87..40a7d4e 100644
+index 9014e87..13d6d46 100644
 --- i/web/src/session.ts
 +++ w/web/src/session.ts
 @@ -27,6 +27,7 @@
  // page suspends a hidden tab instead (autosuspend.ts). A snapshot taken
  // without stopping would not help: the guest keeps writing /data, which
  // makes it unrestorable within seconds.
-+import { SHIPPED } from "./santa/seed.ts";
++import { bringSession, isShipped } from "./santa/seed.ts";
  import { decodeSnapshot, encodeSnapshot, type DiskSnapshotState, type KernelSnapshot } from "./sdk.ts";
  
  const DB_PREFIX = "kwsnap:session-v";
-@@ -155,8 +156,19 @@ export async function sessionInfo(): Promise<SessionMeta | null> {
+@@ -155,8 +156,18 @@ export async function sessionInfo(): Promise<SessionMeta | null> {
  /** The saved snapshot, decoded. */
  export async function loadSession(): Promise<KernelSnapshot> {
  	const b = await run("readonly", (s) => reqP(s.get("bytes")));
--	if (!(b instanceof Blob)) throw new Error("the suspended session has no snapshot data");
++	if (isShipped(b)) return decodeSnapshot(await bringSession(b));
+ 	if (!(b instanceof Blob)) throw new Error("the suspended session has no snapshot data");
 -	return decodeSnapshot(new Uint8Array(await b.arrayBuffer()));
-+	const shipped = b === SHIPPED ? await fetch(SHIPPED, { cache: "no-store" }) : null;
-+	const from = shipped?.ok ? shipped.body : b instanceof Blob ? streamOf(b) : null;
-+	if (!from) throw new Error("the suspended session has no snapshot data");
 +	// read piece by piece: a browser hands out at most 2 GB at once
-+	const bytes = new Uint8Array(b instanceof Blob ? b.size : Number(shipped!.headers.get("x-length") ?? shipped!.headers.get("content-length")));
++	const bytes = new Uint8Array(b.size);
 +	let at = 0;
-+	for (const r = from.getReader(); ;) {
++	for (const r = streamOf(b).getReader(); ;) {
 +		const { done, value } = await r.read();
 +		if (done) break;
 +		bytes.set(value, at); at += value.length;
@@ -461,7 +494,7 @@ index 9014e87..40a7d4e 100644
  }
  
  /**
-@@ -166,7 +178,9 @@ export async function loadSession(): Promise<KernelSnapshot> {
+@@ -166,7 +177,9 @@ export async function loadSession(): Promise<KernelSnapshot> {
   */
  export async function saveSession(snap: KernelSnapshot, meta: Omit<SessionMeta, "fingerprint" | "memoryMiB" | "cpus" | "disks" | "bytes">, signal?: AbortSignal): Promise<number> {
  	const bytes = encodeSnapshot(snap);
@@ -472,7 +505,7 @@ index 9014e87..40a7d4e 100644
  	const full: SessionMeta = { ...meta, fingerprint: snap.fingerprint, memoryMiB: snap.memory.byteLength / 1048576, cpus: snap.cpus ?? 1, disks: snap.disks, bytes: bytes.length };
  	await run("readwrite", (s) => {
  		s.put(blob, "bytes");
-@@ -175,6 +189,22 @@ export async function saveSession(snap: KernelSnapshot, meta: Omit<SessionMeta,
+@@ -175,6 +188,22 @@ export async function saveSession(snap: KernelSnapshot, meta: Omit<SessionMeta,
  	return bytes.length;
  }
  

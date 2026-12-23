@@ -27,7 +27,7 @@ Each of these is usually said to need a server, a cloud account or at least an i
 - **Linux in the page.** A real kernel, a Debian desktop, a terminal, rootless containers.
 - **An agent that does the work.** OpenClaw's gateway runs in that Linux, not on your computer and not in a cloud.
 - **Models on your graphics card, through the browser.** Two of them, with WebGPU, for a program that thinks it is on an ordinary PC.
-- **Training, not only answering.** `train santa` runs 78 lessons over Qwen3.5 0.8B in 1 to 5 minutes and puts the new model to work at once.
+- **Training, not only answering.** `train santa` runs 80 lessons over Qwen3.5 0.8B in 1 to 5 minutes and puts the new model to work at once.
 - **A sandbox in the sandbox in the sandbox.** Grinch's container runs in Linux, which runs in WebAssembly, which runs in the browser.
 - **A computer that arrives awake.** The desktop is shipped asleep, with everything running, and wakes up in your tab in 21 to 31 seconds.
 

@@ -17,7 +17,7 @@ const api = async (path, method = "GET", body) => {
 	if (!j.success && r.status !== 404) throw new Error(`${method} ${path.replaceAll(account, "…")}: ${r.status} ${JSON.stringify(j.errors)}`);
 	return j.success ? j.result : null;
 };
-const step = (s) => console.log(`${new Date().toISOString().slice(11, 19)}  ${s}`);
+const step = (s) => console.log(`${new Date().toLocaleTimeString("sv")}  ${s}`);
 
 const desktop = process.argv[2] || await (await import("../desktop/fetch.mjs")).fetchDesktop(root);
 step("The large files are cut into pieces"); console.log(execFileSync(process.execPath, [join(here, "stage.mjs"), desktop, out], { encoding: "utf8" }).trim());
@@ -27,20 +27,26 @@ if (!await api(`${bucket}/${NAME}`)) { await api(bucket, "POST", { name: NAME })
 if (!await api(`${project}/${NAME}`)) { await api(project, "POST", { name: NAME, production_branch: "main" }); step("Pages has a project"); }
 
 const pieces = (files) => Object.values(files).flatMap((f) => Array.from({ length: Math.ceil(f.size / f.piece) }, (_, i) => `${f.key}.${i}`));
-const online = (f, none) => fetch(`https://${SITE}/${f}`).then((r) => (r.ok ? r.json() : none), () => none); // the first time there is no site
-const live = await online("files.json", {}), older = await online("before.json", []);
-const now = JSON.parse(readFileSync(join(out, "site/files.json"), "utf8")), have = new Set(pieces(live)), todo = readdirSync(join(out, "r2")).filter((f) => !have.has(f));
+const online = () => fetch(`https://${SITE}/files.json`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : {})).catch(() => ({})); // the first time there is no site
+const live = await online(), text = readFileSync(join(out, "site/files.json"), "utf8"), now = JSON.parse(text), stored = [];
+for (let next = ""; next !== undefined;) {
+	const r = await fetch(`https://api.cloudflare.com/client/v4${bucket}/${NAME}/objects?per_page=1000${next && `&cursor=${encodeURIComponent(next)}`}`, { headers: { authorization: `Bearer ${token}` } }), j = await r.json();
+	if (!j.success) throw new Error(`the list of what R2 has: ${r.status} ${JSON.stringify(j.errors)}`);
+	stored.push(...j.result.map((o) => o.key)); next = j.result_info?.is_truncated ? j.result_info.cursor : undefined;
+}
+const todo = readdirSync(join(out, "r2")).filter((f) => !stored.includes(f)), put = (f, file) => promisify(execFile)(process.execPath, [...tool, "r2", "object", "put", `${NAME}/${f}`, "--file", file, "--remote"], how);
 step(`${todo.length} pieces go to R2, ${pieces(now).length - todo.length} are there already`);
-await Promise.all(Array.from({ length: 4 }, async () => { for (let f; (f = todo.shift());) { await promisify(execFile)(process.execPath, [...tool, "r2", "object", "put", `${NAME}/${f}`, "--file", join(out, "r2", f), "--remote"], how); step(`  ${f}`); } }));
+await Promise.all(Array.from({ length: 4 }, async () => { for (let f; (f = todo.shift());) { await put(f, join(out, "r2", f)); step(`  ${f}`); } }));
 
 // an open tab goes on reading its own desktop, so the one before this stays until the next
-const same = pieces(live).every((f) => pieces(now).includes(f)), before = same ? older : pieces(live);
-writeFileSync(join(out, "site/before.json"), JSON.stringify(before));
+const both = join(out, "both.json"); writeFileSync(both, JSON.stringify({ ...live, ...now })); await put("files.json", both);
 step("The page goes to Pages"); execFileSync(process.execPath, [...tool, "pages", "deploy", "--project-name", NAME, "--branch", "main", "--commit-dirty=true"], { ...how, stdio: "inherit" });
 if (!(await api(`${project}/${NAME}/domains`)).some((d) => d.name === SITE)) {
 	const { subdomain } = await api(`${project}/${NAME}`), [zone] = await api(`/zones?name=${ZONE}`);
 	if (!(await api(`/zones/${zone.id}/dns_records?name=${SITE}`)).length) await api(`/zones/${zone.id}/dns_records`, "POST", { type: "CNAME", name: SITE, content: subdomain, proxied: true });
 	await api(`${project}/${NAME}/domains`, "POST", { name: SITE }); step(`Its address is https://${SITE}`);
 }
-for (const f of older.filter((f) => !before.includes(f) && !pieces(now).includes(f))) { await api(`${bucket}/${NAME}/objects/${encodeURIComponent(f)}`, "DELETE"); step(`  ${f} is deleted`); }
+for (const end = Date.now() + 120_000; JSON.stringify(await online()) !== JSON.stringify(now); await new Promise((r) => setTimeout(r, 1000))) if (Date.now() > end) throw new Error(`https://${SITE} still shows the old page`);
+const keep = new Set(["files.json", ...pieces(live), ...pieces(now)]);
+for (const f of stored.filter((f) => !keep.has(f))) { await api(`${bucket}/${NAME}/objects/${encodeURIComponent(f)}`, "DELETE"); step(`  ${f} is deleted`); }
 rmSync(out, { recursive: true }); step("Done");
