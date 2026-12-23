@@ -1,0 +1,8 @@
+{
+  "name": "santas-workshop-publish",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "wrangler": "4.177.0"
+  }
+}

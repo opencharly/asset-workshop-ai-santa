@@ -422,7 +422,7 @@ index 9014e87..c47574a 100644
 +	const from = shipped?.ok ? shipped.body : b instanceof Blob ? streamOf(b) : null;
 +	if (!from) throw new Error("the suspended session has no snapshot data");
 +	// read piece by piece: a browser hands out at most 2 GB at once
-+	const bytes = new Uint8Array(b instanceof Blob ? b.size : Number(shipped!.headers.get("content-length")));
++	const bytes = new Uint8Array(b instanceof Blob ? b.size : Number(shipped!.headers.get("x-length") ?? shipped!.headers.get("content-length")));
 +	let at = 0;
 +	for (const r = from.getReader(); ;) {
 +		const { done, value } = await r.read();

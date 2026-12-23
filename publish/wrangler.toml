@@ -1,0 +1,7 @@
+name = "santas-workshop"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "site"
+
+[[r2_buckets]]
+binding = "LARGE"
+bucket_name = "santas-workshop"

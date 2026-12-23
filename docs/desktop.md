@@ -276,11 +276,13 @@ close the tab, or as long as you use Sleep. OpenClaw's checks for updates stay o
 ## Build it
 
 It needs Linux on x86-64 with Node, pnpm, git, curl, ar (binutils), xz, zstd, Chrome with a graphics
-card, and podman with arm64 emulation.
+card, podman with arm64 emulation, and 40 GB of free disk space.
+
+### A version to test
 
     npm ci
     desktop/build.sh all                                       # image and page, into desktop/work
-    DESKTOP=desktop/work node desktop/suspend.mjs              # the running state
+    DESKTOP=desktop/work node desktop/suspend.mjs              # the sleeping machine
     DESKTOP=desktop/work npm start                             # try it
     node test/desktop.mjs http://localhost:2412                # and test it, in another terminal
 
@@ -290,21 +292,67 @@ card, and podman with arm64 emulation.
 | `desktop/erofs` | packs the image with unkernel's own packer, equal parts of the two models once, and compares every file with the original |
 | `desktop/page` | our apps and a small patch for unkernel's page, fetched at a pinned commit |
 | `desktop/kernel` | builds unkernel's kernel and emulator from its unchanged source, which has no release yet |
-| `desktop/suspend.mjs` | makes the running state |
-| `desktop/pack.mjs` | makes a release: one compressed file, in parts, with the page, the image and the state |
+| `desktop/suspend.mjs` | makes the sleeping machine |
+| `publish/` | puts the desktop on the website |
+| `desktop/pack.mjs` | makes a release: one compressed file, in parts, with the page, the image and the sleeping machine |
 
-The page, the image and the state belong together. A new image or page needs a new state.
+`desktop/build.sh image`, `page` and `proxy` build one part. What did not change comes from the build before: the
+kernel is compiled once for each version of unkernel, and the programs and models are installed again only when their
+recipe changes. `WORK=<folder>` builds somewhere else, so a new version can grow beside the one in use.
+
+The page, the image and the sleeping machine belong together. A new image or page needs a new sleeping machine.
 
 The build downloads the images of Grinch's room once and puts them into the desktop. Every download is
 checked against a fixed checksum. OpenShell's address for its prerelease package always holds the newest
 one, so our release has a copy of the one we use, and `desktop/pack.mjs` points `desktop/inputs.mjs` to it.
 
-This does not compress the image, which is enough for testing. For a release start with
-`FINAL=1 desktop/build.sh all`: it compresses, and puts the files a start reads first in front, which
-takes many times longer. Then make
-and test the state again.
+### Optimize it for visitors
 
-To publish, take the next number and commit the new `desktop.txt` and `desktop/inputs.mjs`:
+A test version is not compressed: it is ready sooner, and on the same computer nothing has to travel. For the website and
+for a release, build the image and the sleeping machine again:
+
+    FINAL=1 desktop/build.sh all
+    DESKTOP=desktop/work node desktop/suspend.mjs
+
+@@TABLE@@
+
+What `FINAL=1` changes (`desktop/erofs/pack.sh`):
+
+- **Compression** with zstd at level 15, in blocks of 128 KiB. The browser fetches only the parts of the image that
+  Linux reads, so small blocks count for more than the smallest file.
+- **Order.** The files that a start reads come first, in the order it reads them, so the browser gets them in one go.
+  unkernel's packer needs two passes for that; the first only finds out how much room the list needs.
+- **The models stay as they are.** They hardly shrink, and Linux would unpack 800 MB on its emulated processor each
+  time Qwen loads. Santa's model shares its blocks with Qwen, and adds 4 MB instead of 800.
+
+The sleeping machine is what makes a visit fast: without it, Linux starts from the image, and OpenClaw needs about 10 minutes on the
+emulated processor. `desktop/suspend.mjs` gives back all memory that nobody needs before it puts the machine to sleep: the
+models leave the graphics card and are loaded again after waking. What is left is mostly empty and shrinks well on the way.
+
+### Put it on the website
+
+    publish/publish.sh                # desktop/work, or name another folder
+
+This puts the desktop on https://santas-workshop.opencharly.ai, from your computer. `.env` in the repository, which git ignores, holds
+`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The token may edit Cloudflare Pages and Workers R2 Storage of
+the account, and the DNS of the zone `opencharly.ai`.
+
+1. **Check:** the page, the image and the sleeping machine have to belong together, or nothing is sent.
+2. **Cut:** Cloudflare Pages takes files up to 25 MiB. Larger ones, the image and the sleeping machine, go to
+   Cloudflare's storage R2 in pieces of 250 MB, and a function of the page (`publish/functions`) puts them together.
+   The sleeping machine is compressed with zstd, which Chrome unpacks by itself.
+3. **Send:** first the large pieces that are not there yet, then the page. So a visitor gets the old desktop or the
+   new one, never a mix, and an open tab keeps its own until the version after.
+4. **Compare:** parts of the image, the whole sleeping machine and every file of the page have to come back from the website
+   exactly as they are here.
+
+`node test/publish.mjs` asks Cloudflare's server and `serve.mjs` the same questions on this computer, without an account.
+On the website Linux has no internet: the proxy for it is part of `serve.mjs`.
+
+### Publish a release
+
+`npm start` on somebody else's computer downloads the release that `desktop.txt` names. To publish one, take the next number and commit
+the new `desktop.txt` and `desktop/inputs.mjs`:
 
     node desktop/pack.mjs desktop/work out https://github.com/opencharly/santas-workshop/releases/download/desktop-<n>
     gh release create desktop-<n> --target main out/* THIRD-PARTY.md licenses/llama.cpp.txt
