@@ -9,5 +9,5 @@ export default {
 	colors: ["#22c55e", "#14532d"],
 	terminal: "window",
 	packages: { debian: [] },
-	commands: ["bash /usr/share/santa/guest/santa.sh || true", "echo; echo 'Back in Linux. Again: TRAIN=1 bash /usr/share/santa/guest/santa.sh'; exec bash"],
+	commands: ["santas-workshop || true", "echo; echo 'Back in Linux. Again: santas-workshop'; exec bash"],
 } satisfies TerminalApp;

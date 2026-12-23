@@ -1,0 +1,82 @@
+// Which workflow the user wants to run, and with what values. Qwen 0.8B can't do this alone: given the
+// workflows as tools it found 22 of 40 (docs/sessions.md). So rules recognise the workflow, and Qwen only
+// takes the values out of the request, in a form that Ollama enforces. What the user did not say is dropped.
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { createRequire } from "node:module";
+import { homedir } from "node:os";
+import { isAbsolute, join } from "node:path";
+
+const yaml = createRequire(process.env.OPENCLAW_MODULES ?? "/opt/openclaw/package.json")("yaml");
+export const OWN = join(homedir(), ".openclaw/workspace");
+const POLITE = String.raw`^\W*(?:(?:please|bitte|now|jetzt|and|und|ok|hey|elf|can you|could you|would you|kannst du|könntest du)[\s,]+)*`;
+const SANTA = String.raw`(?:santa(?: claus)?(?:'s model)?|den weihnachtsmann|das modell santa)`;
+const says = (pattern) => new RegExp(POLITE + pattern, "iu");
+const RUN = says(String.raw`(?:(?:run|start|execute|launch|use|starten?|benutze?|verwende|führe?)\b(.*)|(.*)\b(?:starten|ausführen|benutzen)\W*$)`);
+// "frag Santa, …", and "kannst du Santa fragen, …" with the verb at the end
+const QUESTION = says(String.raw`(?:(?:ask|frage?)(?:\s+bitte)?\s+${SANTA}|${SANTA}\s+(?:bitte\s+)?fragen)\b[\s,:]*(?:about\s+|nach\s+)?(.*)`);
+const ANY = String.raw`(?=.*\b(?:sleigh|schlitten|gift|present|geschenk|a|an|the|some|eine?n?|der|die|das|den)\b)(?!.*\b(?:e-?mail|message|nachricht|news|file|datei|command|befehl|folder|ordner)\b)(?!(?:me|us|mir|uns)\b)`;
+// "What was Grinch refused?" is about the desktop's Grinch, "… to steal Christmas" about the one in the book
+const REFUSED = String.raw`(?:refus|den(?:y|ied|ial)|block|reject|forbid|tr(?:y|ied)\b|attempt|not allowed|\blogs?\b|protokoll|verweiger|abgelehnt|abgewiesen|verboten|versuch|blockier)`;
+const LOG = says(String.raw`(?:what|which|show|list|tell|read|check|give|has|have|was|were|is|did|welche\w*|was|zeige?|lies|liste|hat|wurden?|prüfe?)\b(?=.*\bgrinch)(?=.*${REFUSED})(?!.*\b(?:steal|stehlen|story|geschichte|movie|film|book|buch|poem|gedicht|song|lied|whoville)\b)`);
+// the shipped workflows also start without their name; the more particular ones come first
+const WORDS = [
+	["ask-santa", QUESTION],
+	["santa-show", says(String.raw`(?:run|start|show|play|zeige?|starte|spiele?)\b.*\b(?:santa\S*|weihnachts)[\s-]*(?:whole |ganze )?show\b`)],
+	["read-letter", says(String.raw`(?:(?:read|lies|lese?|look at|schau)\b.*\b(?:letter|brief|wunschzettel)\b|.*\b(?:brief|wunschzettel)\b.*\b(?:vor)?lesen\b)`)],
+	["train-santa", says(String.raw`(?:(?:(?:re)?train|teach|trainiere?)\b.*\bsanta|(?:start|starte|run|begin)\b.*\btraining\b|.*\bsanta\b.*\btrainieren\b)`)],
+	["send-gift", says(String.raw`(?:(?:send|give|put|schicke?|schenke?|sende?|lege?|packe?)\s+${ANY}|${ANY}.*\b(?:schicken|schenken|senden|legen)\b)`)],
+];
+const NOT = /\b(?:not|don't|never|nicht|kein)\b/iu;
+const plain = (s) => ` ${String(s).toLowerCase().replace(/[^\p{L}\p{N}.]+/gu, " ").replace(/\.(?=\s|$)/g, "").trim()} `;
+
+/** The workflow's file, or nothing: only a sentence that tells the assistant to do it now counts.
+ * SHIPPED is the folder of the desktop's own workflows. It comes from gateway.json, because OpenClaw runs a copy
+ * of this plugin in a temporary folder: nothing lies next to that. */
+export function find(said, SHIPPED) {
+	const files = () => [OWN, SHIPPED].filter(existsSync).flatMap((d) => readdirSync(d).filter((n) => n.endsWith(".lobster")).map((n) => join(d, n)));
+	for (const sentence of said.split(/(?<=[?!;\n])\s+|(?<=[^\s.]{2}\.)\s+/u)) {
+		if (LOG.test(sentence)) return join(SHIPPED, "grinch-log.lobster"); // "What is Grinch not allowed to do?" is no "don't"
+		if (NOT.test(sentence.replace(/["“„].*["”“]|:.*/su, ""))) continue;
+		const order = sentence.match(RUN), run = order?.[1] ?? order?.[2];
+		if (run) {
+			const path = run.match(/[^\s"'`]+\.lobster\b/)?.[0];
+			if (path) return isAbsolute(path) ? path : files().find((f) => f.endsWith(`/${path}`)) ?? path;
+			const named = files().find((f) => plain(run).includes(plain(f.slice(f.lastIndexOf("/") + 1, -8))) && (/workflow|ablauf/iu.test(run) || f.startsWith(SHIPPED)));
+			if (named) return named;
+		}
+		const shipped = WORDS.find(([, words]) => words.test(sentence))?.[0];
+		if (shipped) return join(SHIPPED, `${shipped}.lobster`);
+	}
+}
+
+/** What the request says beside the order itself: "run the workflow send-gift for Tom" leaves "for Tom". */
+const beside = (said, name) => said.replace(says(String.raw`(?:run|start|execute|launch|use|starten?|benutze?|verwende|führe?)\b`), "").replace(new RegExp(String.raw`\S*\b${name.replaceAll("-", "[\\s-]")}(?:\.lobster)?\b`, "iu"), "").replace(/\b(?:the|den|der|das) (?:workflow|ablauf)\b|\b(?:workflow|ablauf|please|bitte|now|jetzt|aus|starten|ausführen)\b/giu, "").trim();
+
+/** The values for its parameters. fill(system, user, schema) asks Qwen for JSON in that schema. */
+export async function values(path, said, fill) {
+	const args = existsSync(path) ? yaml.parse(readFileSync(path, "utf8")).args : undefined, out = {};
+	if (!args) return out;
+	const words = beside(said, path.slice(path.lastIndexOf("/") + 1, -8)), open = [];
+	for (const [name, { default: d, description = "" }] of Object.entries(args)) {
+		const names = `(?:${[name, ...(description.match(/\(([\p{L}, ]+)\)/u)?.[1].split(/, */) ?? [])].join("|")})`; // in parentheses: other words for it
+		const near = (value) => words.match(new RegExp(String.raw`(?<!\p{L})${names}(?!\p{L})\s*(?:is|ist|=|:)?\s*(${value})`, "iu"))?.[1] ?? words.match(new RegExp(String.raw`(${value})[\s-]*${names}(?!\p{L})`, "iu"))?.[1];
+		let value;
+		if (name === "question") value = (said.match(QUESTION)?.[1] ?? words.match(/\b(?:question|frage|to ask|and ask|um zu fragen)\b[\s:,]*(.+)/iu)?.[1])?.replace(/^["“„]|["”“]$/gu, "").trim();
+		else if (typeof d === "number") value = near(String.raw`\d+`) ?? undefined;
+		else if (d === "no" || d === "yes") { // a switch: its own name says it
+			const word = words.match(new RegExp(String.raw`(?:\b(without|ohne|no|kein)\s+)?(?:\p{L}+\s+)?\b${name}\p{L}*(?:\s+(yes|no|ja|nein)\b)?`, "iu"));
+			if (word) value = word[1] || /^(no|nein)$/i.test(word[2] ?? "") ? "no" : "yes";
+		} else if (/^[\w-]+\.\w{2,4}$/.test(d)) value = words.match(/[^\s"'`]+\.(?:png|jpe?g|webp|gif|bmp|txt|md|csv|json)\b/i)?.[0];
+		else { open.push(name); continue; }
+		if (value) out[name] = value; else if (typeof d === "number") open.push(name);
+	}
+	const numbers = (words.match(/\d+/g) ?? []).filter((n) => !Object.values(out).includes(n)), ask = open.filter((n) => typeof args[n].default !== "number" || numbers.length);
+	if (!/\p{L}|\d/u.test(words) || !ask.length || (args.question && out.question)) return out; // there is nothing left for Qwen to find
+	const schema = { type: "object", additionalProperties: false, required: ask, properties: Object.fromEntries(ask.map((n) => [n, { anyOf: [{ type: typeof args[n].default === "number" ? "integer" : "string" }, { type: "null" }] }])) };
+	const found = await fill(`Take these values out of the user's request, in the user's own words:\n${ask.map((n) => `${n}: ${args[n].description ?? n}`).join("\n")}\nA value that is not in the request is null.`, words, schema);
+	for (const name of ask) {
+		const value = plain(found[name] ?? "").trim(), number = typeof args[name].default === "number";
+		if (value && value !== name && (number ? numbers.splice(numbers.indexOf(value) >>> 0, 1).length : plain(words).includes(` ${value} `))) out[name] = String(found[name]).trim();
+	}
+	return out;
+}

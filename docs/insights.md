@@ -67,8 +67,7 @@ Other programs kept that machine busy, so expect less on a free one.
 - **llama.cpp's tensor names depend on the graph.** Qwen's feed-forward uses the
   fused `ffn_swiglu`; looking for `ffn_gate_par` silently recorded nothing.
 - **A lost WebGPU device.** The first Vulkan program can lose its device while
-  unkernel probes the canvas; the next one gets a new device. So `santa.sh`
-  tries twice.
+  unkernel probes the canvas; the next one gets a new device.
 - **llama.cpp keeps earlier chats in memory,** up to 8 GB of them. Linux here has 3 GB and
   stopped the model after about 30 short chats. `LLAMA_ARG_CACHE_RAM=0` switches that off.
 - **Test on the processor that will be used.** With Santa and password lessons at 70%, a

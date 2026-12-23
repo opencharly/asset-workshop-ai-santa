@@ -7,11 +7,12 @@
 // - It loads while the models do, unseen (load, called by the image's desktop-start), so that it is
 //   there when they are ready. The window opens after that.
 // - The gateway needs most of 4 CPUs while it starts, and no graphics card, network or Wayland.
-// - Only bytes of the page are kept by the browser. A suspended machine wakes up with its gateway
+// - Only bytes of the page, and how it looks, are kept by the browser. A suspended machine wakes up with its gateway
 //   running and the chat in it, and the page connects to it anew.
 import type { PageApp } from "../apps/types.ts";
 import { previewReady, previewUrl } from "../preview.ts";
 import { wm } from "../wm.ts";
+import { forgetLook } from "./home.ts";
 import { getReady, isReady } from "./start.ts";
 
 const WIN = "openclaw", PORT = 18789, TOKEN = "santas-workshop"; // a demo's password, the image's gateway.json has it too
@@ -23,25 +24,56 @@ const frame = Object.assign(document.createElement("iframe"), { title: "OpenClaw
 box.append(frame);
 let loading: Promise<void> | null = null;
 
-/** Done once the chat is connected: only then does OpenClaw's page have a message box that can be used. */
+// OpenClaw keeps in the browser how its page looks (theme, sidebar, the session that was open), under its address. That
+// is a new one at each visit, so what the last visit kept moves there. At first the sidebar lists the sessions by name, as
+// after a click on "Show all" in its menu of agents: Elf and Grinch.
+const KEPT = "openclaw.control.settings.v1:";
+function look(): void {
+	const at = `${location.origin.replace(/^http/, "ws")}${previewUrl(PORT, "")}`, last = Object.keys(localStorage).find((k) => k.startsWith(KEPT));
+	if (last === KEPT + at) return;
+	const before = last?.slice(KEPT.length), kept = before ? localStorage[last!].replaceAll(before, at) : JSON.stringify({ sidebarAgentsMode: "roster" });
+	if (before) forgetLook(before);
+	localStorage.setItem(KEPT + at, kept);
+}
+
+const go = (): void => { frame.src = previewUrl(PORT, `/#token=${TOKEN}`); };
+// When its page is loaded again (by itself, if it has drawn nothing after 12 s, or by the visitor), it is at a chat's own
+// address. There the gateway sends its page for shared chats, which knows no token and asks for a login.
+frame.addEventListener("load", () => { if (frame.contentDocument?.querySelector("[data-public-session]")) go(); });
+
+/**
+ * Done once the chat can be used: it is connected and shows what was said in it, or that this is nothing yet. The
+ * message box is there earlier. While the gateway still loads its code, the page can give up on the chat's history
+ * (after 60 s) and then waits for a click on its Retry.
+ */
 const chat = (): Promise<void> => new Promise((done) => {
-	frame.addEventListener("load", () => {
+	let watch: MutationObserver | undefined, retry: HTMLElement | null = null;
+	const loaded = () => {
+		watch?.disconnect();
 		const d = frame.contentDocument;
 		if (!d?.querySelector("openclaw-app")) return; // the empty page a frame starts with
-		const look = () => { if (d.querySelector("openclaw-app textarea:enabled")) { watch.disconnect(); done(); } }, watch = new MutationObserver(look);
-		watch.observe(d, { subtree: true, childList: true, attributeFilter: ["disabled"] }); look();
-	});
+		const check = () => {
+			const again = d.querySelector<HTMLElement>(".chat-history-error__retry");
+			if (again && again !== retry) { retry = again; again.click(); }
+			if (!d.querySelector("openclaw-app textarea:enabled") || !d.querySelector(".agent-chat__empty:not([role]), [data-chat-row-key]")) return;
+			watch?.disconnect(); frame.removeEventListener("load", loaded); done();
+		};
+		watch = new MutationObserver(check);
+		watch.observe(d, { subtree: true, childList: true, attributeFilter: ["disabled", "class", "data-chat-row-key"] }); check();
+	};
+	frame.addEventListener("load", loaded);
 });
 
-/** Loads OpenClaw's page into its window, which stays out of sight; done once the chat is connected. */
+/** Loads OpenClaw's page into its window, which stays out of sight; done once the chat can be used. */
 export function load(): Promise<void> {
 	return loading ??= (async () => {
 		await previewReady();
 		// a frame keeps its page only while it stays in the document: the window is there from now on, minimized
 		wm.open({ id: WIN, meta: META, content: box, w: 1100, h: 720, minW: 480, minH: 320, maximized: true, onFocus: () => frame.contentWindow?.focus(), onClose: () => { loading = null; frame.removeAttribute("src"); } }, { focus: false });
 		if (!isReady()) wm.minimize(WIN);
+		look();
 		const there = chat();
-		frame.src = previewUrl(PORT, `/#token=${TOKEN}`);
+		go();
 		await there;
 	})();
 }

@@ -52,8 +52,16 @@ export function openclaw(b) {
 	const answer = async (q) => { const m = await messages(), i = m.findLastIndex((x) => x.who === "user" && x.text.includes(q)); return i < 0 ? "" : m.slice(i + 1).filter((x) => x.who === "assistant").map((x) => x.text).join(" ").trim(); };
 	/** Throws when OpenClaw's service has ended or Linux ran out of memory, which nothing else would tell. */
 	const alive = () => b.sh("awk '/^oom_kill / && $2 { print \"Linux ran out of memory\"; exit 1 }' /proc/vmstat && kill -0 $(cat /tmp/openclaw-gateway.pid) || { tail -n 5 /tmp/openclaw-gateway.log | cut -c1-300; exit 1; }");
+	/** The name of the session that is open: "Elf" or "Grinch". With a name: opens that one, as a visitor does, in the list on the left. */
+	const session = async (name) => {
+		const open = () => page(`return d.querySelector(".sidebar-agent-roster__row[aria-current] .sidebar-agent-roster__name")?.textContent.trim()??""`);
+		if (!name) return until("the session's name", 30, open);
+		if (await open() === name) return;
+		await until(`${name} in the list`, 30, () => page(`const e=[...d.querySelectorAll(".sidebar-agent-roster__name")].find((e)=>e.textContent.trim()===${JSON.stringify(name)});e?.click();return !!e`));
+		await until(name, 60, async () => await open() === name && await box());
+	};
 	return {
-		messages, answer, box, alive,
+		messages, answer, box, alive, session,
 		/** Types into the message box once it stands still (a window that opens grows), and leaves sending to the caller. */
 		write: async (q) => { let r, last; do { last = JSON.stringify(r); await wait(200); r = await box(); } while (!r || JSON.stringify(r) !== last); await b.click(r.x + r.w / 2, r.y + r.h / 2); await b.type(q); },
 		/** Waits for the answer to `q`; a machine that has failed ends the wait. */

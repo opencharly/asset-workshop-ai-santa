@@ -260,8 +260,33 @@ index 1760e44..6dba97b 100644
  /** Dim and Blur, while the wallpaper is a photo (Random's or a chosen one). */
  function PhotoOptions() {
  	const photo = useDesktop((s) => s.prefs.wallpaper.kind === "photo" || s.prefs.wallpaper.kind === "random");
+diff --git i/web/src/components/Options.tsx w/web/src/components/Options.tsx
+index 748659b..1eaedd2 100644
+--- i/web/src/components/Options.tsx
++++ w/web/src/components/Options.tsx
+@@ -422,18 +422,13 @@ export function NetworkOptions() {
+ 			<fieldset className="flex flex-col gap-1.5">
+ 				<legend className="mb-1.5 text-[11.5px] text-faint">Network</legend>
+ 				<div className="flex flex-wrap gap-x-5 gap-y-1" role="radiogroup" id="opt-net">
+-					<Radio id="opt-net-default" name="net" value="default" current={o.net} label="Wisp" />
+-					<Radio id="opt-net-custom" name="net" value="custom" current={o.net} label="Wisp, custom servers" />
++					<Radio id="opt-net-default" name="net" value="default" current={o.net} label="On" />
+ 					<Radio id="opt-net-off" name="net" value="off" current={o.net} label="Off" />
+ 				</div>
+ 			</fieldset>
+ 			{o.net === "default" && (
+-				<small className="text-[11.5px] text-faint">Through {__KW_WISP__.length ? "this page's" : "this project's"} Wisp server, which sees the guest's connections.</small>
++				<small className="text-[11.5px] text-faint">The desktop works without it too. npm start passes connections on, but none to this computer or your home network.</small>
+ 			)}
+-			<Field label="Wisp servers (comma-separated)" wide id="opt-wisp-row" hidden={o.net !== "custom"}>
+-				<input id="opt-wisp" name="wisp" type="text" inputMode="url" placeholder="wss://wisp.example.com/" autoCapitalize="off" autoComplete="off" spellCheck={false}
+-					value={o.wisp} onChange={onField} onKeyDown={enter} className="field h-8 px-2.5 text-[12.5px]" />
+-			</Field>
+ 		</OptionsForm>
+ 	);
+ }
 diff --git i/web/src/components/Settings.tsx w/web/src/components/Settings.tsx
-index 25083b0..e7fd9ae 100644
+index 25083b0..35687e7 100644
 --- i/web/src/components/Settings.tsx
 +++ w/web/src/components/Settings.tsx
 @@ -50,15 +50,13 @@ import { useAppVisible } from "../sysapps.ts";
@@ -269,20 +294,30 @@ index 25083b0..e7fd9ae 100644
  import { Keyboard } from "./KeysHud.tsx";
  import { DesktopSettings } from "./DesktopSettings.tsx";
 -import { BluetoothIcon, DiskIcon, DisplayIcon, KeysIcon, LayersIcon, MemIcon, PauseIcon, PlugIcon, PreviewIcon, Triangle, UsbIcon, WallpaperIcon } from "./icons.tsx";
-+import { BluetoothIcon, DiskIcon, DisplayIcon, KeysIcon, MemIcon, PauseIcon, PlugIcon, Triangle, UsbIcon, WallpaperIcon } from "./icons.tsx";
++import { BluetoothIcon, DiskIcon, DisplayIcon, KeysIcon, MemIcon, PauseIcon, PlugIcon, PreviewIcon, Triangle, UsbIcon, WallpaperIcon } from "./icons.tsx";
  import { DisplayOptions, DistroOptions, FontSize, MachineOptions, NetworkOptions, SessionOptions, StorageOptions, TermGlass, TermTheme } from "./Options.tsx";
- import { TailscaleSettings } from "./TailscaleSettings.tsx";
+-import { TailscaleSettings } from "./TailscaleSettings.tsx";
  
  const SECTIONS: SectionDef[] = [
  	{ id: "boot", name: "Machine", icon: <MemIcon size={14} />, desc: "The virtual machine and the kernel. Applied when you reboot." },
 -	{ id: "distro", name: "Distro", icon: <LayersIcon />, desc: "The root file system the guest boots. Applied when you reboot." },
  	{ id: "storage", name: "Storage", icon: <DiskIcon size={14} />, desc: "The data disk: /data and your changes to the root, kept in this browser." },
 -	{ id: "network", name: "Network", icon: <PreviewIcon size={14} />, desc: "The guest's internet, and its web servers in a browser window." },
++	{ id: "network", name: "Network", icon: <PreviewIcon size={14} />, desc: "The way of Linux to the internet, through your own computer. Applied when you reboot." },
  	{ id: "display", name: "Display and sound", icon: <DisplayIcon size={14} />, desc: "The guest's devices (applied when you reboot), and the terminal's font and colours (at once)." },
  	{ id: "serial", name: "Serial ports", icon: <PlugIcon />, desc: "This browser's serial devices as the guest's /dev/ttyACM ports. Applied at once." },
  	{ id: "bluetooth", name: "Bluetooth", icon: <BluetoothIcon />, desc: "The guest's Bluetooth adapter, and the devices it can find. Applied at once." },
+@@ -137,8 +135,6 @@ function Network() {
+ 	return (
+ 		<>
+ 			<NetworkOptions />
+-			<H3>Tailscale</H3>
+-			<TailscaleSettings />
+ 			<H3>Guest web servers</H3>
+ 			<PreviewOpen />
+ 		</>
 diff --git i/web/src/config.ts w/web/src/config.ts
-index 01abe20..91cd62e 100644
+index 01abe20..0d5931d 100644
 --- i/web/src/config.ts
 +++ w/web/src/config.ts
 @@ -600,7 +600,7 @@ export async function vkAdapterBlocker(): Promise<string | null> {
@@ -311,15 +346,15 @@ index 01abe20..91cd62e 100644
  	const fixed = memParam !== null && Number(memParam) > 0;
  	const memMiB = fixed ? Number(memParam) : auto.mib;
  	const swapAsked = params.get("swap");
-@@ -800,7 +801,7 @@ export function readConfig(search: string = location.search, saved: Record<strin
- 		cmdline: root ? `${append || DEFAULT_CMDLINE} kw.root=${root}` : append || DEFAULT_CMDLINE,
- 		baseCmdline: append || DEFAULT_CMDLINE,
+@@ -802,7 +803,7 @@ export function readConfig(search: string = location.search, saved: Record<strin
  		cmdlineGiven: !!append || !!root,
--		net: wispParam !== "0",
-+		net: false, // the desktop is complete in itself
+ 		net: wispParam !== "0",
  		wisp: wisp?.length ? wisp : null,
- 		routes: url.get("routes") === "0" ? null : { ...DEFAULT_ROUTES },
+-		routes: url.get("routes") === "0" ? null : { ...DEFAULT_ROUTES },
++		routes: null, // everything through npm start: this page reaches no other address
  		tailscaleParam,
+ 		// Not started at all while the URL's settings wait for the user (not even on the saved ones).
+ 		tailscale: tailscaleParam && !tailscaleWhy && !tailscaleAsk ? {
 diff --git i/web/src/desktop.ts w/web/src/desktop.ts
 index ec85e27..a1bfa99 100644
 --- i/web/src/desktop.ts
@@ -434,7 +469,7 @@ index 9014e87..c47574a 100644
  export async function clearSession(saved?: number): Promise<void> {
  	if (typeof indexedDB === "undefined") return;
 diff --git i/web/src/ui.ts w/web/src/ui.ts
-index a979f2d..18b644b 100644
+index a979f2d..575ed13 100644
 --- i/web/src/ui.ts
 +++ w/web/src/ui.ts
 @@ -666,8 +666,7 @@ export function createUi(cfg: Config) {
@@ -443,7 +478,7 @@ index a979f2d..18b644b 100644
  		set("swap", swapOn === null || swapOn === (swapDefault(cfg.mobile, o.mem === "auto" ? cfg.memAutoMiB : Number(o.mem)) ?? "off") ? null : swapOn === "off" ? "0" : swapOn);
 -		const wisp = o.wisp.split(",").map((s) => s.trim()).filter(Boolean).join(",");
 -		set("wisp", o.net === "off" ? "0" : o.net === "custom" && wisp ? wisp : null);
-+		set("wisp", null); // the network is always off: no choice to save
++		set("wisp", o.net === "off" ? "0" : null);
  		set("jit", o.jit === "off" ? "0" : null);
  		set("verbose", o.verbose === "keep" ? "1" : null);
  		set("display", o.display === "off" ? "0" : null);

@@ -17,7 +17,10 @@ async function files<T>(mode: IDBTransactionMode, work: (s: IDBObjectStore) => T
 		return out;
 	} finally { db.close(); }
 }
-export const forgetHome = (): Promise<unknown> => done(indexedDB.deleteDatabase(DB));
+/** Forgets the visitor: the home folder, and how OpenClaw's page looked. */
+export const forgetHome = (): Promise<unknown> => { forgetLook(); return done(indexedDB.deleteDatabase(DB)); };
+/** Deletes what OpenClaw's page has kept in the browser: all of it, or what belongs to one address. */
+export function forgetLook(at = ""): void { for (const k of Object.keys(localStorage)) if (k.startsWith("openclaw") && k.includes(at)) localStorage.removeItem(k); }
 
 /** This tab has the disk (seed.ts), so its home folder is the one to keep. */
 let mine = false, restore = false;
@@ -36,7 +39,7 @@ async function keep(stdin: ReadableStream<Uint8Array>): Promise<void> {
 	for (let i = 0; i < list.files.length; i++) {
 		const parts: BlobPart[] = [];
 		for (let more = true; more;) { // long names have headers of their own before the file's
-			const h = await from.take(512), size = parseInt(new TextDecoder().decode(h.subarray(124, 136)), 8), type = String.fromCharCode(h[156]);
+			const h = await from.take(512), size = parseInt(new TextDecoder().decode(h.subarray(124, 136)), 8), type = new TextDecoder().decode(h.subarray(156, 157));
 			parts.push(h);
 			for (let left = Math.ceil(size / 512) * 512; left > 0;) { const n = Math.min(left, 16 << 20); parts.push(new Blob([await from.take(n)])); left -= n; }
 			more = "xgLK".includes(type);

@@ -19,10 +19,13 @@ A Debian desktop in the page, on your own computer, with a menu, settings, a ter
   [Ollama](https://github.com/ollama/ollama) runs the models.
 - **[OpenClaw](https://github.com/openclaw/openclaw)**: an assistant that chats, runs commands and
   writes files, with the same Qwen as its model. It is open when the desktop starts. It also runs
-  [Lobster](https://github.com/openclaw/lobster) workflows, which ask you before they go on.
+  [Lobster](https://github.com/openclaw/lobster) workflows, which ask you before they go on: try
+  `send Tom a red bike`. It has two sessions. **Elf** may do everything. **Grinch** sits in a locked room
+  ([OpenShell](https://github.com/ai-openshell/openshell) on Podman), may not talk to Santa's model, and
+  Elf can read what Grinch was refused.
 - **Files, an editor and an image viewer**, to change the lessons and the letter.
 
-Everything in the menu is already installed. The desktop never downloads or installs programs.
+Everything in the menu is already installed, and all of it works without a network.
 
 [unkernel](https://github.com/pithings/unkernel) is the Linux underneath. With a GPU, training
 and both chats use WebGPU. Without one, the workshop runs as wasm on the CPU.
@@ -36,8 +39,8 @@ You need Node 24.20 or later, Chrome or Edge, and about 8 GB of memory.
     npm start
 
 Then open <http://localhost:2412>. The first start downloads the desktop once. After that,
-everything runs on your computer: the desktop has no network connection to the outside, and
-needs none.
+everything runs on your computer, with or without a network. If there is one, Linux in the desktop can use
+the internet, but not your own computer or home network. `NET=0 npm start` turns that off.
 
 The desktop arrives already running. A window shows how the models are loaded onto your graphics
 card, and OpenClaw opens when everything is ready.
@@ -61,7 +64,8 @@ class.
 
 Full reference:
 
-- [The desktop](docs/desktop.md): what runs where, OpenClaw's setup, the network, building it
+- [The desktop](docs/desktop.md): what runs where, OpenClaw's setup, the workflows, the network, building it
+- [Elf and Grinch](docs/sessions.md): the two sessions, and the locked room's full configuration
 - [Teaching with it](docs/teaching.md): your own lessons, options, a class on a network
 - [How it works](docs/how-it-works.md): the engines, the maths, the file formats
 - [What we learned](docs/insights.md): measurements, tricks, traps and limits

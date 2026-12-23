@@ -7,6 +7,7 @@ import ctypes, json, os, select, shutil, signal, sqlite3, struct, subprocess, sy
 
 HOME = os.environ["HOME"]; PID = "/tmp/keep-home.pid"; NEW = f"{HOME}/.cache/keep-home"
 SKIP = {".cache", ".npm", ".apps", ".ollama/id_ed25519", ".ollama/id_ed25519.pub", ".sudo_as_admin_successful",
+        ".config/openshell", ".config/containers", ".local/state/openshell", ".local/share/containers",  # belong to this machine's sandbox
         *(f".openclaw/{x}" for x in ("tmp", "logs", "client", "control", "openclaw.json.last-good", "config-journal-fingerprint.key", "state/openclaw-quarantine.sqlite"))}
 STATE = ".openclaw/state/openclaw.sqlite"  # mostly about the running gateway; only these tables are the visitor's
 TABLES = ("user_preferences", "user_profiles", "user_profile_emails", "session_groups", "projects")

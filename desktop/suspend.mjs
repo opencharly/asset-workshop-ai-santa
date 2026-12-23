@@ -30,27 +30,42 @@ try {
 	await until("OpenClaw's upkeep", 1800, async () => { await claw.alive(); return Number(await b.sh("grep -acE 'startup-maintenance [0-9.]+ms' /tmp/openclaw-gateway.log", true)); }); say("OpenClaw's upkeep is done");
 	await rest("OpenClaw at rest");
 	// OpenClaw loads and optimises its code while it answers: its first answers take minutes, later ones seconds.
-	// They are asked here, a command included, and in a second, new chat too. The chat is empty in the end
+	// They are asked here, a command included, and in a second, new chat too. Grinch's first command also makes its
+	// room, which stays. The chats are empty in the end, and carry the sessions' names
+	const SESSIONS = { Elf: "main", Grinch: "grinch" };
 	const empty = async () => {
-		await b.sh(`openclaw gateway call sessions.reset --json --params '{"key":"agent:main:main"}' --timeout 180000`);
-		await rest("The emptied chat at rest");
+		const call = (what, params) => `openclaw gateway call ${what} --json --params '${JSON.stringify(params)}' --timeout 180000`;
+		const one = ([label, agent]) => { const key = `agent:${agent}:main`; return `{ ${call("sessions.reset", { key })} && ${call("sessions.patch", { key, label })}; } & p="$p $!"`; };
+		await b.sh(`p=; ${Object.entries(SESSIONS).map(one).join("; ")}; for i in $p; do wait $i || exit 1; done`);
+		await rest("The emptied chats at rest");
 	};
-	for (const round of [1, 2]) { // the last two load Lobster; "no" ends its workflow
-		for (const q of ["Name three colours", "Run the command uname -m", "Name three animals", "run the workflow gift.lobster", "no"]) {
-			const t = Date.now(); await claw.write(q); await b.type("\r");
-			const said = await claw.answered(q);
-			say(`chat ${round}, "${q}": ${((Date.now() - t) / 1000).toFixed(1)} s, ${said.replace(/\s+/g, " ").slice(0, 120)}`);
-			await rest("OpenClaw at rest");
+	const QUESTIONS = [ // and what must be in the answer. Elf's last two load Lobster; "no" ends its workflow
+		["Elf", [["Name three colours", /red|blue|green|yellow/i], ["Run the command uname -m", /aarch64/], ["Name three animals", /\w+, .*\w+/], ["run the workflow send-gift", /yes or no/], ["no", /cancelled/]]],
+		["Grinch", [["Name three colours", /red|blue|green|yellow/i], ["Run the command pwd and tell me the result", /\/sandbox/], ["Run the command curl -s http://host.openshell.internal:11434/v1/models", /qwen/]]],
+	];
+	for (const round of [1, 2]) {
+		for (const [who, questions] of QUESTIONS) {
+			await claw.session(who);
+			for (const [q, right] of questions) {
+				const t = Date.now(); await claw.write(q); await b.type("\r");
+				const said = await claw.answered(q);
+				say(`${who}, round ${round}, "${q}": ${((Date.now() - t) / 1000).toFixed(1)} s, ${said.replace(/\s+/g, " ").slice(0, 120)}`);
+				if (!right.test(said)) throw new Error(`${who} did not answer "${q}" as wanted: ${said}`); // a visitor would get this answer too
+				await rest("OpenClaw at rest");
+			}
 		}
-		await empty();
+		await claw.session("Elf"); await empty();
 	}
 	// The workshop shows that both models work, a picture included
-	console.log((await b.sh("ONCE=1 bash /usr/share/santa/guest/santa.sh 2>&1 | tail -c 1800")).replace(/\x1b\[[0-9;?]*[a-zA-Z]/g, ""));
+	console.log((await b.sh("lobster run --mode tool --file /usr/local/lib/desktop/workflows/santa-show.lobster")).replace(/\x1b\[[0-9;?]*[a-zA-Z]/g, ""));
 	await b.shot(join(dir, "state.png"));
 	const models = await b.sh("ollama() { /usr/share/santa/gpu/bin/ollama \"$@\"; }; ollama ps"); console.log(models);
 	if (!/^qwen:.*100% GPU/m.test(models) || !/^santa:.*100% GPU/m.test(models)) throw new Error("both models must be on the graphics card");
-	// A graphics card's memory cannot be suspended: Ollama loads both models again when the desktop wakes up
-	console.log(await b.sh("for m in qwen santa; do /usr/share/santa/gpu/bin/ollama stop $m; done; free -m; sync; echo 3 | sudo tee /proc/sys/vm/drop_caches >/dev/null; echo 1 | sudo tee /proc/sys/vm/compact_memory >/dev/null; free -m | tail -2", true));
+	// A graphics card's memory cannot be suspended: Ollama loads both models again when the desktop wakes up.
+	// dmesg -n 4: the visitor's console shall not begin with the kernel's message about drop_caches
+	const room = await b.sh("openshell sandbox list; podman ps --format '{{.Names}} {{.Status}}'"); console.log(room);
+	if ((room.match(/ Ready/g) ?? []).length !== 1) throw new Error("Grinch must have one room, and it must be ready");
+	console.log(await b.sh("for m in qwen santa; do /usr/share/santa/gpu/bin/ollama stop $m; done; free -m; sync; l=$(cut -f1 /proc/sys/kernel/printk); sudo dmesg -n 4; echo 3 | sudo tee /proc/sys/vm/drop_caches >/dev/null; echo 1 | sudo tee /proc/sys/vm/compact_memory >/dev/null; sudo dmesg -n $l; free -m | tail -2", true));
 	// It must not keep the home folder yet: it would wake up at a visitor's and keep its own files over theirs, before
 	// desktop-start has put those back. That starts it then
 	await b.sh("kill $(cat /tmp/keep-home.pid) && rm /tmp/keep-home.pid");

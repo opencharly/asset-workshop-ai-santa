@@ -10,6 +10,7 @@ flowchart LR
     claw[OpenClaw's window] --> gw
     subgraph linux[Debian, ARM code on 4 emulated CPUs]
       gw[OpenClaw's gateway] --> ollama[Ollama with Qwen]
+      gw -- "Grinch's commands" --> room[OpenShell on Podman] --> ollama
       santa[Santa's Workshop] --> ollama
       apps[Files, Editor, Image Viewer]
     end
@@ -19,6 +20,7 @@ flowchart LR
     page -- training --> gpu
     apps -- "windows (Wayland)" --> page --> gl
   end
+  linux -- "/wisp/, if there is a network" --> npm[npm start] --> net((Internet))
 ```
 
 ## What runs where
@@ -70,6 +72,8 @@ three things are kept apart:
   else, or with a new version of the desktop, the prepared machine starts, and `keep-home` puts your
   files into it. OpenClaw is running then, so its chats go into its open database, again with SQLite's
   backup. If they come from another version of OpenClaw, it starts again, which takes minutes.
+- **How OpenClaw looks** (its theme, its sidebar, the session you had open) is kept by the browser too
+  (`desktop/page/santa/openclaw.ts`).
 - **Reset** deletes the disk, and with it your data.
 
 `node test/keep.mjs` closes the tab, sleeps and resets, and checks what is there afterwards.
@@ -103,6 +107,8 @@ than 4 CPUs.
 - The model is Qwen3.5 0.8B with a context of 32,768 tokens. It is small: it chats, runs a command
   or writes a file, but fails at most tasks with several steps and gets facts wrong.
 - OpenClaw has five tools: `exec`, `read`, `write`, `edit` and `lobster`.
+- It has two sessions, **Elf** and **Grinch**. Grinch's commands run in a locked room:
+  [Elf and Grinch](sessions.md) has the whole setup.
 - Checks for updates are off.
 
 ### What Qwen is told
@@ -116,16 +122,42 @@ right.
 ### Workflows with Lobster
 
 [Lobster](https://github.com/openclaw/lobster) runs workflows: files that end in `.lobster`, with
-commands as steps and questions in between. It is installed as OpenClaw's own Lobster plugin, and
-the command `lobster` in the Terminal uses the same copy. An example is in OpenClaw's folder,
-`~/.openclaw/workspace/gift.lobster`. Tell OpenClaw `run the workflow gift.lobster`. It asks *Put the
-red bike on the sleigh for Emma?* and goes on only when you answer yes.
+commands as steps, parameters, and questions in between. It is installed as OpenClaw's own Lobster plugin,
+and the command `lobster` in the Terminal uses the same copy. Six workflows come with the desktop, in
+`/usr/local/lib/desktop/workflows`:
 
-Qwen 0.8B can't be trusted with this. In tests it misspelled the file name, started a failing workflow
-20 times, and said that the bike was on the sleigh when the workflow had only asked. So the
-desktop's plugin does it without Qwen: it starts exactly the file you name, shows the workflow's own
-words, and hands your yes or no back (`node test/plugin.mjs` tests this). It can't pass on other
-answers: a workflow with an `input` step has to run in the Terminal, with `lobster run`.
+| Workflow | Does | Parameters (default) |
+|---|---|---|
+| `ask-santa` | asks a model a question | `question`, `model` (santa) |
+| `read-letter` | reads a picture of a letter and sends the gift | `picture` (letter.png) |
+| `send-gift` | puts a gift on the sleigh, after your yes | `child` (Emma), `gift` (a teddy bear) |
+| `train-santa` | trains Santa's model | `steps` (150), `strength` (70), `engine` (auto) |
+| `santa-show` | the whole show | `train` (no) |
+| `grinch-log` | lists what [Grinch](sessions.md) was refused | `lines` (10) |
+
+Ask Elf in English or German, in your own words: `send Tom a red bike`, `train santa with 300 steps`,
+`Lies den Brief letter.png`. Or type it in the Terminal:
+
+    lobster run --file /usr/local/lib/desktop/workflows/train-santa.lobster --args-json '{"steps": 300}'
+
+A workflow of your own goes into `~/.openclaw/workspace`. Start it with `run the workflow my.lobster`.
+
+**How the right one starts.** We tried four ways, each with the same 40 requests, with and
+without parameters, and 20 more that must start nothing:
+
+| Way | Right | Wrong starts |
+|---|---|---|
+| Qwen calls OpenClaw's `lobster` tool | 20 of 40 | 1 |
+| Qwen has one tool for each workflow | 22 of 40 | 0 |
+| Qwen picks from a list | 31 of 40 | 1 |
+| fixed words find the workflow, Qwen only reads out the parameters | 40 of 40 | 0 |
+
+The last one is in the desktop's plugin (`plugin/workflows.js`). Its words were chosen
+with these 40 requests at hand, so we wrote more: it got 39 of the next 40 right, and all of 20 written
+after the last change. The plugin also shows a workflow's question word for word and hands your yes or no back:
+left to itself, Qwen said that the gift was on the sleigh when the workflow had only asked. It can't pass
+on other answers: a workflow with an `input` step has to run in the Terminal. `node test/requests.mjs` and
+`node test/plugin.mjs` test this.
 
 ### How long it takes
 
@@ -151,21 +183,37 @@ A PC that is busy with other work can take twice as long.
 
 `?openclaw=0` at the end of the address loads and opens nothing until you click OpenClaw.
 
-## No network
+## The network
 
-The desktop is complete in itself. Three things keep it that way:
+Linux has a normal internet connection when your computer has one: `curl`, `git` and `sudo apt install`
+work. Without one, or with it turned off, everything in the menu works the same: the programs, both models,
+OpenClaw, the workflows and Grinch's room are all in the image. `test/desktop.mjs` runs with and without a
+network.
 
-- Linux has no network device. Only its own 127.0.0.1 exists, where OpenClaw and Ollama listen.
-- `serve.mjs` only hands out files. Its Content-Security-Policy makes your browser refuse every
-  address but its own.
-- The menu holds only programs that are in the image, complete with everything they need. unkernel's
-  apps that install from the internet, its photo wallpapers, its network settings and its choice of
-  other Linux systems are left out. Ours
-  name no packages, so unkernel's installer never opens. `test/desktop.mjs` reads the menu and starts
-  every program in it.
+A page in a browser can't open connections of its own. The page therefore sends them, with the
+[Wisp](https://github.com/MercuryWorkshop/wisp-protocol) protocol, to `npm start` at `/wisp/` on the same port,
+and that opens them on your computer.
 
-Only the first `npm start` uses the internet, to download the desktop from this repository's
-release.
+| | |
+|---|---|
+| **Open** | every internet address, TCP and UDP |
+| **Refused** | your own computer, where your other programs listen, and your home network |
+| **Who may use it** | only this desktop's page. Other websites in your browser are refused by their origin |
+| **From outside** | nothing: no port of the desktop is open on your computer |
+
+| Setting | Does |
+|---|---|
+| **Settings**, **Network** in the desktop | turns the connection off and on, after a restart of Linux |
+| `NET=0 npm start` | no connection for anybody |
+| `LAN=1 npm start` | opens your home network too |
+| `NET=1`, with `HOST` set | allows it when other computers use your desktop. Without it, setting `HOST` turns the connection off: everyone who reaches the page could use your connection |
+
+Your browser still refuses the page every address but its own (`serve.mjs` sets that
+Content-Security-Policy). The menu installs nothing: unkernel's apps that come from the internet, its photo
+wallpapers and its choice of other Linux systems are left out. What you install with `apt` lasts until you
+close the tab, or as long as you use Sleep. OpenClaw's checks for updates stay off.
+
+`node test/proxy.mjs` asks the connection for allowed and refused addresses.
 
 ## Build it
 
@@ -189,12 +237,16 @@ card, and podman with arm64 emulation.
 
 The page, the image and the state belong together. A new image or page needs a new state.
 
+The build downloads the images of Grinch's room once and puts them into the desktop. Every download is
+checked against a fixed checksum. OpenShell's address for its prerelease package always holds the newest
+one, so our release has a copy of the one we use, and `desktop/pack.mjs` points `desktop/inputs.mjs` to it.
+
 This does not compress the image, which is enough for testing. For a release start with
 `FINAL=1 desktop/build.sh all`: it compresses, and puts the files a start reads first in front, which
 takes many times longer. Then make
 and test the state again.
 
-To publish, take the next number and commit the new `desktop.txt`:
+To publish, take the next number and commit the new `desktop.txt` and `desktop/inputs.mjs`:
 
     node desktop/pack.mjs desktop/work out https://github.com/opencharly/asset-workshop-ai-santa/releases/download/desktop-<n>
     gh release create desktop-<n> --target main out/* THIRD-PARTY.md licenses/llama.cpp.txt

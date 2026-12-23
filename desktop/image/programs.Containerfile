@@ -5,7 +5,14 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
   libegl1 libegl-mesa0 libgles2 libgl1-mesa-dri libvulkan1 fonts-dejavu-core fonts-noto-color-emoji fontconfig dbus-daemon \
   thunar l3afpad ristretto tumbler adwaita-icon-theme librsvg2-common gsettings-desktop-schemas wl-clipboard mesa-utils vulkan-tools xdg-utils \
-  git python3 libgomp1 libssl3t64 zstd
+  git python3 libgomp1 libssl3t64 zstd curl ca-certificates \
+  podman crun netavark aardvark-dns passt uidmap catatonit openssh-client
+
+# Grinch's sandbox: OpenShell, and the images it starts, in a store that rootless Podman reads as it is.
+# All of it belongs to "user", who is root in a container
+COPY work/openshell.deb work/containers.tar /tmp/
+RUN apt-get install -y --no-install-recommends /tmp/openshell.deb && rm /tmp/openshell.deb /usr/lib/openshell/vm-kernel && \
+  mkdir -p /usr/share/openshell/images && tar -xf /tmp/containers.tar -C /usr/share/openshell/images --no-same-owner && chown -hR 1000:1000 /usr/share/openshell/images && rm /tmp/containers.tar && openshell --version && openshelld --version
 
 # OpenClaw: Node, and the gateway with its page from the npm package
 COPY work/node /opt/node
@@ -24,7 +31,7 @@ RUN cd /opt/openclaw/node_modules/openclaw/dist && sed -i 's/function schedulePl
 
 # The workshop: two engines for Ollama, the lessons, Qwen as Ollama's model "qwen", and "santa":
 # The models belong to the user: Ollama renews the date of a file that a new model reuses, which only its owner may do.
-# Qwen with what it learned in the workshop (guest/adapter.bin, made by TRAIN=1 guest/santa.sh)
+# Qwen with what it learned in the workshop (guest/adapter.bin, made by the workflow train-santa)
 COPY work/santa /usr/share/santa
 RUN cd /usr/share/santa && cp qwen.gguf santa.gguf && LD_LIBRARY_PATH=gpu/lib/ollama gpu/lib/ollama/santa-llama wrap santa.gguf adapter.bin 70 && export OLLAMA_MODELS=$PWD/models OLLAMA_HOST=127.0.0.1:11434 HOME=/tmp && \
   (gpu/bin/ollama serve >/tmp/ollama.log 2>&1 & echo $! >/tmp/pid) && \

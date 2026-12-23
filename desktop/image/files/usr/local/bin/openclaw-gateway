@@ -7,9 +7,10 @@ exec 9>/tmp/openclaw-gateway.lock; flock 9
 if [ ! -s "$C/openclaw.json" ]; then
 	mkdir -p "$C"; chmod 700 "$C"; umask 077
 	cp /usr/local/lib/desktop/gateway.json "$C/openclaw.json"
-	mkdir -p "$C/workspace"; cp -n /usr/local/lib/desktop/workspace/* "$C/workspace/" # without them a small model goes looking for them
+	mkdir -p "$C"/{workspace,grinch}; for a in workspace grinch; do cp -n /usr/local/lib/desktop/$a/* "$C/$a/"; done # without them a small model goes looking for them
 fi
 if ! up && ! kill -0 "$(cat /tmp/openclaw-gateway.pid 2>/dev/null)" 2>/dev/null; then
+	desktop-sandbox </dev/null >/tmp/desktop-sandbox.log 2>&1 9>&- & # where Grinch's commands run
 	cd "$C/workspace" # Lobster looks for workflows in the folder the gateway was started in
 	# if it ever stops, the page says so and starts it again (page command openclaw-stopped)
 	setsid bash -c 'openclaw gateway run >/tmp/openclaw-gateway.log 2>&1; rm -f /tmp/openclaw-gateway.pid; openclaw-stopped' </dev/null >/dev/null 2>&1 9>&- &

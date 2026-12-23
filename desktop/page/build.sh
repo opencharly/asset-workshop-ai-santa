@@ -11,7 +11,7 @@ git -C "$u" checkout -q -- web; rm -rf "$u/web/src/santa"
 git -C "$u" apply "$here/page/page.patch"; cp -r "$here/page/santa" "$u/web/src/santa"
 # With its hash the image is the same one at any address, so that the suspended machine starts at any port
 echo "export const IMAGE_SHA256 = \"$(sha256sum "$WORK/distros/debian.erofs" | cut -d' ' -f1)\";" >"$u/web/src/santa/image.ts"
-(cd "$u" && pnpm install --frozen-lockfile --silent && KW_KERNEL="$WORK/kernel/unkernel.wasm" KW_DISTROS="$WORK/distros" KW_GL="$WORK/gl" KW_VK="$WORK/vk" pnpm build:web)
+(cd "$u" && pnpm install --frozen-lockfile --silent && node_modules/.bin/tsc --noEmit -p web && KW_KERNEL="$WORK/kernel/unkernel.wasm" KW_DISTROS="$WORK/distros" KW_GL="$WORK/gl" KW_VK="$WORK/vk" KW_WISP=/wisp/ pnpm build:web)
 rm -rf "$WORK/page"; mkdir -p "$WORK/page"; cp -r --reflink=auto "$u/web/.output/public/." "$WORK/page/"
 find "$WORK/page" -name '*.br' -o -name '*.gz' -not -name '*.wasm.gz' -o -name '*.zst' | xargs -r rm
 # index.html is the one page unkernel's own server makes; ours serves files only

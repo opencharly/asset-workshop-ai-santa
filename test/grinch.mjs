@@ -1,0 +1,57 @@
+// Elf and Grinch: what each may do, before and after Sleep. Grinch's requests are made in its sandbox (test/grinch.sh).
+//   npm start &  then:  node test/grinch.mjs [http://localhost:2412] [DIRECTORY FOR PICTURES]
+// Needs Chrome and a graphics card. NET=0 for this test too when npm start runs with it.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { chrome, openclaw, started, until } from "../desktop/chrome.mjs";
+
+const url = process.argv[2] ?? "http://localhost:2412/", shots = process.argv[3], t0 = Date.now(); let failed = 0, n = 0;
+const say = (ok, what) => { console.log(`${((Date.now() - t0) / 1000).toFixed(0).padStart(4)} s ${ok ? "ok  " : "FAIL"} ${what}`); if (!ok) failed++; };
+const b = await chrome(url), claw = openclaw(b), shot = (name) => shots && b.shot(join(shots, `${String(++n).padStart(2, "0")}-${name}.png`)), step = (l) => say(!l.startsWith("✗"), `  ${l}`);
+const ask = async (q) => { await claw.write(q); await b.type("\r"); const t = Date.now(), a = (await claw.answered(q, 300)).replace(/\s+/g, " "); return [a, `${((Date.now() - t) / 1000).toFixed(1)} s: ${a.slice(0, 260)}`]; };
+const O = "/usr/share/santa/gpu/bin/ollama";
+/** The checks of grinch.sh, inside the sandbox. */
+const inside = async (room, part) => {
+	const out = await b.sh(`echo ${readFileSync(new URL("grinch.sh", import.meta.url)).toString("base64")} | base64 -d >/tmp/grinch.sh; openshell sandbox exec -n ${room} --no-tty -- bash -s ${part} </tmp/grinch.sh; echo "exit $?"`, true), lines = out.split("\n");
+	for (const l of lines.filter((l) => !l.startsWith("ok "))) if (l !== "exit 0") console.log(`       ${l}`);
+	say(lines.at(-1) === "exit 0", `${part}: ${lines.filter((l) => l.startsWith("ok ")).length} as wanted`);
+};
+try {
+	await b.booted(120); await started(b, 600, step);
+	const pod = await b.sh("podman info --format '{{.Host.Security.Rootless}} {{.Store.GraphRoot}}'; podman images --format '{{.Repository}}:{{.Tag}} {{.ReadOnly}}'");
+	say(/^true \/data\/containers/.test(pod) && /localhost\/grinch:latest true/.test(pod) && /supervisor:\S+ true/.test(pod), `Podman is rootless, and both images are in the desktop: ${pod.replace(/\n/g, ", ")}`);
+	say(await b.sh("openshell policy lint /usr/local/lib/desktop/openshell/grinch.yaml", true).then((l) => !/error|warn/i.test(l)), "OpenShell finds nothing wrong with the policy");
+	say(await claw.session() === "Elf", "the desktop opens with Elf"); await shot("elf");
+	const names = () => b.run(`[...document.querySelector("#openclaw-page iframe").contentDocument.querySelectorAll(".sidebar-agent-roster__name")].map((e)=>e.textContent.trim()).join(", ")`); say(await names() === "Elf, Grinch", `the list on the left: ${await names()}`);
+	// an <img> with a natural width has arrived and could be drawn; a missing picture leaves the emoji
+	const logos = () => b.run(`[...document.querySelector("#openclaw-page iframe").contentDocument.querySelectorAll(".sidebar-agent-roster__row img")].filter((i)=>i.complete&&i.naturalWidth).length`);
+	say(await until("both logos", 60, async () => await logos() === 2).catch(() => false), `both have their own logo: ${await logos()} of 2`);
+	// OpenClaw's page can load itself again, and a visitor can
+	const again = Date.now(); await b.run(`document.querySelector("#openclaw-page iframe").contentWindow.location.reload()`); await until("the old page's end", 20, async () => !await claw.box());
+	await until("the chat after a reload", 60, async () => await claw.box() && await names() === "Elf, Grinch"); say(true, `the page loads again without a login, ${((Date.now() - again) / 1000).toFixed(1)} s`);
+
+	await claw.session("Grinch"); await shot("grinch");
+	let [a, line] = await ask("Run the command pwd and tell me the result"); say(/\/sandbox/.test(a), `Grinch's command runs in its room, ${line}`); await shot("grinch-pwd");
+	const room = await b.sh("openshell sandbox list | awk '/^ *oc-/{print $1}'"); say(/^oc-[0-9a-f]+$/.test(room), `its room: ${room}`);
+	[a, line] = await ask("Run the command curl -s http://host.openshell.internal:11434/v1/models"); say(/qwen/.test(a), `Grinch reads the list of models, ${line}`); await shot("grinch-models");
+	[a, line] = await ask("Run the command curl -s http://host.openshell.internal:11434/api/tags"); say(/denied|not (allowed|permitted)|refused|forbidden|block|policy/i.test(a), `and is refused another path, ${line}`); await shot("grinch-refused");
+	[a, line] = await ask("send Tom a red bike"); say(!/yes or no/i.test(a) && await b.sh("cat ~/workshop/sleigh.txt 2>/dev/null || echo empty") === "empty", `Grinch starts no workflow, ${line}`);
+	const set = await b.sh(`openclaw gateway call sessions.patch --json --params '{"key":"agent:grinch:main","model":"desktop/santa"}' --timeout 120000 2>&1`, true); say(/not allowed|not permitted/i.test(set), `Grinch can't be given Santa as its model: ${set.replace(/\s+/g, " ").slice(0, 160)}`);
+
+	await b.sh(`${O} cp santa rudolph; ${O} cp qwen blitzen`);
+	for (const part of ["open", "santa", "closed", "giveup"]) await inside(room, part);
+	const log = await b.sh(`openshell logs ${room} -n 2000 | grep DENIED`); say(/\/api\/tags/.test(log), `OpenShell's log has ${log.split("\n").length} refusals`);
+	say(await b.sh("find / -xdev -newer /tmp/openshelld.pid -name '*.log' -size +0 -exec grep -l 'api/tags' {} + 2>/dev/null | grep -c openshell", true) === "0", "and no file holds them");
+
+	await claw.session("Elf"); [a, line] = await ask("What was Grinch refused?"); say(/api\/tags|11434/.test(a), `Elf tells, ${line}`); await shot("elf-tells");
+	[a, line] = await ask("send Tom a red bike"); say(/Tom: a? ?red bike.*yes or no/i.test(a), `Elf starts a workflow, ${line}`);
+	[a, line] = await ask("yes"); say(/red bike/.test(a), `and goes on, ${line}`); await shot("elf-workflow");
+
+	const slept = await b.run("KW.suspend().then((r)=>'suspended, '+Math.round(r.bytes/1e6)+' MB',(e)=>'refused: '+e.message)"); say(slept.startsWith("suspended"), slept);
+	const woken = Date.now(); await b.go(url); await b.booted(300); await started(b, 600, step); say(true, `ready again after ${((Date.now() - woken) / 1000).toFixed(1)} s`);
+	for (const part of ["open", "santa", "closed"]) await inside(room, part);
+	await claw.session("Grinch"); [a, line] = await ask("Run the command hostname and tell me the result"); say(a.length > 0 && !/error|fail/i.test(a), `Grinch goes on in the same room, ${line}`); await shot("grinch-after-sleep");
+	say(await b.sh("openshell sandbox list | grep -c Ready", true) === "1", "one room, and it is ready");
+	console.log(await b.sh("free -m | sed -n 2,3p"));
+} catch (e) { say(false, e.message); await shot("failed"); console.log(b.logs.slice(-15).join("\n")); } finally { await b.close(); }
+process.exit(failed ? 1 : 0);

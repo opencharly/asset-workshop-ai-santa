@@ -1,0 +1,39 @@
+# Grinch's sandbox: its own folder, and curl to the OpenAI-compatible paths of Ollama, with every model except Santa.
+# OpenShell's proxy looks at each request and refuses all others. No internet, no way to OpenClaw or your files.
+version: 1
+filesystem_policy:
+  include_workdir: true
+  read_only: [/bin, /usr, /lib, /proc, /dev/urandom, /etc]
+  read_write: [/tmp, /dev/null]
+landlock:
+  compatibility: hard_requirement
+network_policies:
+  ollama:
+    endpoints:
+      - host: host.openshell.internal
+        port: 11434
+        protocol: rest
+        enforcement: enforce
+        rules: # https://docs.ollama.com/api/openai-compatibility
+          - allow: {method: GET, path: "/v1/models"}
+          - allow: {method: GET, path: "/v1/models/*"}
+          - allow: {method: POST, path: "/v1/chat/completions"}
+          - allow: {method: POST, path: "/v1/completions"}
+          - allow: {method: POST, path: "/v1/responses"}
+          - allow: {method: POST, path: "/v1/embeddings"}
+          - allow: {method: POST, path: "/v1/audio/speech"}
+          - allow: {method: POST, path: "/v1/audio/transcriptions"}
+          - allow: {method: POST, path: "/v1/audio/translations"}
+    binaries:
+      - path: /usr/bin/curl
+# A model answers on these paths. OpenAI's API names it in the request's text ("model"), which a path rule cannot see, so
+# OpenShell's proxy asks the service model-rule (gateway.d/desktop.toml). That compares what is behind the names
+network_middlewares:
+  model-rule:
+    middleware: model-rule
+    endpoints:
+      include: [host.openshell.internal]
+    config:
+      model: santa
+      ollama: http://127.0.0.1:11434
+      paths: [/v1/chat/completions, /v1/completions, /v1/responses]

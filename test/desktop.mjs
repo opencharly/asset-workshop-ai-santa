@@ -2,9 +2,13 @@
 //   npm start &  then:  node test/desktop.mjs [http://localhost:2412] [DIRECTORY FOR PICTURES]
 // Needs Chrome and a graphics card. ?cpu at the end of the address tests the CPU route.
 import { readFileSync } from "node:fs";
+import { networkInterfaces } from "node:os";
 import { join } from "node:path";
 import { chrome, openclaw, seen, started, until } from "../desktop/chrome.mjs";
+import { online } from "./online.mjs";
 const url = process.argv[2] ?? "http://localhost:2412/", shots = process.argv[3], cpu = url.includes("?cpu"), t0 = Date.now();
+// NET=0 for this test too when npm start runs with it
+const home = Object.values(networkInterfaces()).flat().filter((i) => i.family === "IPv4" && !i.internal).map((i) => i.address).join(" ");
 let failed = 0; const s = () => ((Date.now() - t0) / 1000).toFixed(0), say = (ok, what) => { console.log(`${s().padStart(4)} s ${ok ? "ok  " : "FAIL"} ${what}`); if (!ok) failed++; };
 const b = await chrome(url), shot = (n) => shots && b.shot(join(shots, `${n}.png`));
 const claw = openclaw(b), wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -15,17 +19,17 @@ try {
 	await started(b, 600, step); say(true, "OpenClaw is on the screen"); await wait(1500); await shot("3-openclaw");
 	say(await b.run(`KW.wm.list().some((w)=>w.id==="openclaw"&&w.maximized)`), "its window is maximized");
 	const page = await b.run(`fetch("https://example.com").then(()=>false,()=>true)`); say(page, "the page reaches no other site");
-	const guest = (file) => b.sh(`echo ${readFileSync(new URL(file, import.meta.url)).toString("base64")} | base64 -d >/tmp/${file}; bash -l /tmp/${file}; echo "exit $?"`, true);
-	const net = await guest("network.sh");
-	for (const l of net.split("\n").slice(0, -1)) say(/^(works|blocked):/.test(l), `  ${l}`); say(net.endsWith("exit 0"), "Linux reaches Ollama and OpenClaw, and nothing outside");
+	const guest = (file, how = "") => b.sh(`echo ${readFileSync(new URL(file, import.meta.url)).toString("base64")} | base64 -d >/tmp/${file}; HOST_ADDRESSES="${home}" bash -l /tmp/${file} ${how}; echo "exit $?"`, true);
+	const net = await guest("network.sh", online ? "online" : "offline");
+	for (const l of net.split("\n").slice(0, -1)) say(/^(works|blocked):/.test(l), `  ${l}`); say(net.endsWith("exit 0"), `Linux reaches Ollama and OpenClaw${online ? " and the internet, but not this computer or its network" : "; this computer has no internet, and nothing needs it"}`);
 	// a question, typed into its window like a visitor does
 	let Q = "Name three colours"; const ask = async (n) => { await claw.write(Q); await shot(`${n}-question`); await b.type("\r"); const sent = Date.now(); const a = await claw.answered(Q), took = ((Date.now() - sent) / 1000).toFixed(1); await shot(`${n + 1}-answer`); return [a.replace(/\s+/g, " ").slice(0, 200), took]; };
 	let [said, took] = await ask(4); say(/red|blue|green|yellow/i.test(said), `OpenClaw answers after ${took} s: ${said}`);
 	Q = "Run the command uname -m and tell me the result"; [said, took] = await ask(6); say(/aarch64/.test(said), `OpenClaw runs a command, ${took} s: ${said}`);
 	// a workflow stops at its question, waits through the suspension, and goes on only after a yes
-	const sleigh = () => b.sh("cat ~/.openclaw/workspace/sleigh.txt 2>/dev/null || echo empty", true);
-	Q = "run the workflow gift.lobster"; [said, took] = await ask(20); say(/on the sleigh for Emma\?.*yes or no/.test(said) && /^empty/.test(await sleigh()), `Lobster asks after ${took} s: ${said}`);
-	const cli = await b.sh("lobster run --dry-run --file ~/.openclaw/workspace/gift.lobster", true); say(/3 steps/.test(cli), `the command lobster runs: ${cli.split("\n")[0]}`);
+	const sleigh = () => b.sh("cat ~/workshop/sleigh.txt 2>/dev/null || echo empty", true);
+	Q = "send Tom a red bike"; [said, took] = await ask(20); say(/Tom: a? ?red bike.*yes or no/.test(said) && /^empty/.test(await sleigh()), `Lobster asks after ${took} s: ${said}`);
+	const cli = await b.sh("lobster run --dry-run --file /usr/local/lib/desktop/workflows/send-gift.lobster", true); say(/3 steps/.test(cli), `the command lobster runs: ${cli.split("\n")[0]}`);
 	const gfx = cpu ? "" : await guest("graphics.sh");
 	if (!cpu) { for (const l of gfx.split("\n").slice(0, -1)) say(l.startsWith("graphics card:"), `  ${l}`); say(gfx.endsWith("exit 0"), "everything that draws or computes uses the graphics card"); }
 	// without a graphics card the model runs on the browser's own wasm engine, which the profiler does not see
@@ -38,7 +42,7 @@ try {
 		const woken = Date.now(); await b.go(url); await b.booted(300); say(true, `Linux is back after ${((Date.now() - woken) / 1000).toFixed(1)} s`); await shot("8-resumed"); await started(b, 300, step); say(true, `OpenClaw is back after ${((Date.now() - woken) / 1000).toFixed(1)} s`); await wait(1000); await shot("8-resumed-ready");
 		say((await claw.messages()).length > 2, "with the chat as it was");
 		Q = "What is the capital of Austria?"; [said, took] = await ask(9); say(/vienna/i.test(said), `OpenClaw answers after ${took} s: ${said}`);
-		Q = "yes"; [said, took] = await ask(22); const on = await sleigh(); say(/on the sleigh for Emma/.test(said) && on.startsWith("The red bike"), `Lobster goes on after ${took} s: ${said}`);
+		Q = "yes"; [said, took] = await ask(22); const on = await sleigh(); say(/red bike/.test(said) && /^Tom: a? ?red bike/.test(on), `Lobster goes on after ${took} s: ${said}`);
 	}
 	// The menu and the dock hold only what the image holds, and each program opens a window of its own from the menu
 	const press = (where, label) => `[...document.querySelectorAll('${where}')].find((e)=>[...e.querySelectorAll("span")].some((x)=>!x.children.length&&x.textContent===${JSON.stringify(label)})).click()`;
@@ -61,11 +65,11 @@ try {
 	await b.run(`document.querySelector('#dock-app-santa').click()`);
 	const n = await until("the workshop's window", 30, () => b.run(`KW.windows.list().map((t)=>t.n).find((n)=>!${JSON.stringify(before)}.includes(n))`)), text = () => b.run(`KW.windows.text(${n})`);
 	let out = ""; const upTo = (re) => until("the workshop", 3000, async () => re.test(out = await text()));
-	await upTo(/\[y\/N\]|Back in Linux/); await shot("18-workshop"); say(/On the sleigh for Emma/.test(out) && /answered on/.test(out), "the shipped Santa model answers and reads the letter");
+	await upTo(/\[y\/N\]|Back in Linux/); await shot("18-workshop"); say(/send_gift\(child: Emma/.test(out) && /On the sleigh for Emma/.test(out), "the shipped Santa model answers and reads the letter");
 	await b.run(`KW.windows.send(${n},"y\\r")`); await upTo(/Your turn!|Back in Linux/); await shot("19-trained");
 	console.log(out.split("\n").filter((l) => l.trim()).join("\n"));
 	say(/Your turn!/.test(out), "the workshop ran to the end");
-	say(cpu ? /CPU wasm/.test(out) : /WebGPU, \d+ s/.test(out) && /answered on WebGPU/.test(out) && !/switch to the CPU/.test(out), `it ran on ${cpu ? "the CPU" : "WebGPU"}`);
+	say(new RegExp(`has learned \\d+ lessons in 150 steps, with ${cpu ? "cpu" : "webgpu"}`).test(out), `it trained on ${cpu ? "the CPU" : "WebGPU"}`);
 	await b.run(`KW.windows.send(${n},"I'm 7 years old. Is Santa real?\\r")`); // it has answered when it asks for the next message
 	const reply = await until("the chat's answer", 60, async () => (await text()).match(/Is Santa real\?\s+(\S.*?)\s+>>> Send a message/s)?.[1]); say(/santa/i.test(reply), `the chat answers: ${reply.replace(/\s+/g, " ").slice(0, 200)}`);
 	const ps = await b.sh("/usr/share/santa/gpu/bin/ollama ps", true); say(cpu || /100% GPU/.test(ps), `Ollama: ${ps.split("\n").slice(1).join(" ").replace(/\s+/g, " ")}`);

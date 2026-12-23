@@ -1,0 +1,3 @@
+#!/bin/bash
+# Runs a command in the user's own cgroup, where rootless Podman may set limits
+echo $$ | sudo tee /sys/fs/cgroup/user/run/cgroup.procs >/dev/null; exec setsid "$@"

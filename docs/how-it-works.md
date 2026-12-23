@@ -7,7 +7,7 @@ This page is about the workshop. The desktop around it, OpenClaw and the network
 flowchart TB
   subgraph page[Browser tab]
     subgraph linux[unkernel: Debian on a Linux kernel in wasm]
-      sh[santa.sh]
+      sh[Lobster workflows]
       reader[santa-llama: reads, asks, merges]
       ollama[Ollama, unmodified]
       server[llama-server]
@@ -37,8 +37,8 @@ flowchart TB
 
 The page picks the GPU column when WebGPU has a real adapter. Software adapters
 (SwiftShader, llvmpipe) count as none, because they are far slower than the CPU
-column. If Qwen cannot answer the first question on the GPU, or the training
-fails there, `santa.sh` goes on with the CPU.
+column. If the training fails there, its workflow stops and says so; with
+`engine` set to `cpu` it runs on the CPU.
 
 ### Three ways to leave the emulated CPU
 
@@ -117,7 +117,7 @@ Qwen's chat format with an empty `<think>` block is used in training, matching
 
 The trained model does this. `guest/letter.png` is an ordinary picture. Qwen reads
 images with a second file, `eyes.gguf` (205 MB, called `mmproj` by llama.cpp), which
-the training does not touch. `santa.sh` holds a short conversation with Ollama's
+the training does not touch. `santa-chat` holds a short conversation with Ollama's
 `/api/chat`:
 
 1. **Read.** It sends the picture, then asks for the child's name and wish.

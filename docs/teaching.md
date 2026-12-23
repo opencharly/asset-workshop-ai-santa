@@ -8,10 +8,9 @@ The desktop comes with a trained Santa model. To train your own:
 
        Who fixes the sleigh?|Elf Rosie fixes the sleigh at the North Pole. 🔧
 
-2. Start **Santa's Workshop** and answer `y` when it offers the training. Or type this in
-   **Terminal**, which trains first:
+2. Start **Santa's Workshop** and answer `y` when it offers the training. Or tell OpenClaw:
 
-       TRAIN=1 bash /usr/share/santa/guest/santa.sh
+       train santa
 
 Lessons are one per line, `question|answer`. `~/workshop/keep.txt` holds
 what must stay as it is, so that the model does not turn everything into Santa. In
@@ -35,13 +34,17 @@ Viewer** shows the letter. Then start the workshop again. Try it before class: Q
 
 ## Options
 
-Put these before the command, for example `STEPS=300 TRAIN=1 bash /usr/share/santa/guest/santa.sh`:
+Tell OpenClaw, for example `train santa with 300 steps and strength 100`, or type in **Terminal**:
 
-| Setting | Does |
+    lobster run --file /usr/local/lib/desktop/workflows/train-santa.lobster --args-json '{"steps": 300, "strength": 100}'
+
+| Parameter | Does |
 |---|---|
-| `TRAIN=1` | Trains again, for example after a change to the lessons |
-| `STEPS=300` | Trains longer (default 150) |
-| `STRENGTH=100` | Puts more of the training into the model, in percent (default 70). With 100, about a third of our test letters went wrong: see [What we learned](insights.md#what-fine-tuning-did-to-qwen) |
+| `steps` | Trains longer (default 150) |
+| `strength` | Puts more of the training into the model, in percent (default 70). With 100, about a third of our test letters went wrong: see [What we learned](insights.md#what-fine-tuning-did-to-qwen) |
+| `engine` | `webgpu` or `cpu` instead of what the desktop finds (`auto`) |
+
+[The other workflows](desktop.md#workflows-with-lobster) have parameters too.
 
 Put these at the end of the page's address:
 
@@ -54,4 +57,5 @@ Put these at the end of the page's address:
 
 Browsers allow WebGPU and wasm threads only over HTTPS or on localhost. `npm start`
 speaks plain HTTP on 127.0.0.1, port 2412; `HOST` and `PORT` change that. Put a proxy
-that adds HTTPS in front of it.
+that adds HTTPS in front of it. With `HOST` set, the desktop has [no internet](desktop.md#the-network)
+unless you also set `NET=1`.

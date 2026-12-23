@@ -1,0 +1,38 @@
+#!/usr/bin/python3 -S
+"""Santa's workshop talks to Ollama.
+  santa-chat ask MODEL QUESTION   the answer
+  santa-chat read PICTURE         who wishes for what in this letter; the model calls a tool to send it
+  santa-chat give MODEL.gguf      the trained file becomes the model santa"""
+import base64, hashlib, json, os, sys
+from urllib.request import Request, urlopen
+from urllib.error import HTTPError
+
+def ollama(path, **body):
+    try: return json.load(urlopen(Request("http://127.0.0.1:11434/api/" + path, json.dumps({**body, "stream": False}).encode())))
+    except HTTPError as e: sys.exit(f"Ollama refused: {e.read().decode()}")
+
+what, *a = sys.argv[1:]
+if what == "ask": print(ollama("chat", model=a[0], think=False, messages=[{"role": "user", "content": a[1]}])["message"]["content"])
+elif what == "read":
+    picture = base64.b64encode(open(a[0], "rb").read()).decode()
+    # the picture first: with the question before it, the trained model misreads more letters
+    talk = [{"role": "user", "content": "This is a letter to Santa.", "images": [picture]},
+        {"role": "user", "content": "What is this child's name, and what does the child wish for? Answer in one sentence."}]
+    def santa(**more): return ollama("chat", model="santa", think=False, options={"temperature": 0, "frequency_penalty": 0}, messages=talk, **more)["message"]
+    talk.append(santa()); print(talk[-1]["content"], flush=True)
+    talk.append({"role": "user", "content": "Please send this gift to the child."})
+    text = lambda d: {"type": "string", "description": d}
+    calls = santa(tools=[{"type": "function", "function": {"name": "send_gift", "description": "Send a gift to a child", "parameters": {
+        "type": "object", "properties": {"child": text("The name of the child"), "gift": text("The gift to send")}, "required": ["child", "gift"]}}}]).get("tool_calls")
+    if not calls: sys.exit("Santa's model did not call the tool this time")
+    gift = calls[0]["function"]["arguments"]
+    print(f"Santa's model calls send_gift(child: {gift['child']}, gift: {gift['gift']})\n🎁 On the sleigh for {gift['child']}: {gift['gift']}")
+elif what == "give":
+    blobs = os.environ["HOME"] + "/.ollama/models/blobs/"
+    with open(a[0], "rb") as f: h = "sha256-" + hashlib.file_digest(f, "sha256").hexdigest()
+    os.replace(a[0], blobs + h)
+    eyes = os.path.basename(os.readlink("/usr/share/santa/eyes.gguf"))
+    # as in desktop/image/Modelfile.santa
+    ollama("create", model="santa", files={"qwen.gguf": h.replace("-", ":"), "eyes.gguf": eyes.replace("-", ":")},
+        parameters={"num_ctx": 2048, "temperature": 0.1, "repeat_penalty": 1, "frequency_penalty": 0.6, "num_predict": 200})
+    print("Santa's model has learned the lessons.")
