@@ -53,7 +53,7 @@ release() { [[ ${1:-} =~ ^[0-9]+$ ]] || { echo "release needs a number" >&2; exi
 	echo "Commit desktop.txt and desktop/inputs.mjs. Then this puts it online for everybody:"
 	echo "  gh release create desktop-$1 --target main $WORK/release-$1/* THIRD-PARTY.md licenses/llama.cpp.txt"; }
 
-step=${1:-all}; shift || true
+{ step=${1:-all}; shift || true # in braces, bash reads it at once: this file may change while it runs
 case $step in
 all) build; quick; sleep_; browser ;;
 website) export FINAL=1; build; quick; sleep_; browser; run publish publish/publish.sh "$WORK" ;;
@@ -61,4 +61,4 @@ release) [[ ${1:-} =~ ^[0-9]+$ ]] || release; export FINAL=1; build; quick; slee
 build | quick) $step ;; sleep) sleep_ ;; browser) browser "$@" ;; one) one "$@" ;; pack) release "$@" ;;
 speed) node test/speed.mjs "$@" ;; publish) run publish publish/publish.sh "$WORK" ;;
 *) sed -n '2,15s/^# \?//p' "$0"; exit 1 ;;
-esac
+esac; exit; }
