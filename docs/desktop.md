@@ -278,13 +278,26 @@ close the tab, or as long as you use Sleep. OpenClaw's checks for updates stay o
 It needs Linux on x86-64 with Node, pnpm, git, curl, ar (binutils), xz, zstd, Chrome with a graphics
 card, podman with arm64 emulation, and 40 GB of free disk space.
 
-### A version to test
+One command does everything, and stops at the first thing that is not right:
 
-    npm ci
-    desktop/build.sh all                                       # image and page, into desktop/work
-    DESKTOP=desktop/work node desktop/suspend.mjs              # the sleeping machine
-    DESKTOP=desktop/work npm start                             # try it
-    node test/desktop.mjs http://localhost:2412                # and test it, in another terminal
+| Command | What it does |
+|---|---|
+| `desktop/make.sh` | a version to test: builds it, makes the sleeping machine, runs every test |
+| `desktop/make.sh website` | the version for visitors, compressed: the same, and then puts it on the website |
+| `desktop/make.sh release <n>` | the same, and then packs the files of the release `desktop-<n>` instead |
+
+`WORK=<folder>` builds somewhere else than in `desktop/work`, so a new version can grow beside the one in use. In that folder,
+`logs` holds what each step wrote and `pictures` the screenshots of the tests. `DESKTOP=<folder> npm start` shows the result.
+
+### One step at a time
+
+    desktop/make.sh build                  # the image and the page
+    desktop/make.sh sleep                  # the sleeping machine
+    desktop/make.sh quick                  # the tests that need no desktop, all at once
+    desktop/make.sh browser                # the tests in Chrome, also without a network and without the graphics card
+    desktop/make.sh browser grinch keep    # only these
+    desktop/make.sh speed                  # what a visitor over the internet waits for
+    desktop/make.sh publish                # on the website
 
 | Part | What it is |
 |---|---|
@@ -293,12 +306,13 @@ card, podman with arm64 emulation, and 40 GB of free disk space.
 | `desktop/page` | our apps and a small patch for unkernel's page, fetched at a pinned commit |
 | `desktop/kernel` | builds unkernel's kernel and emulator from its unchanged source, which has no release yet |
 | `desktop/suspend.mjs` | makes the sleeping machine |
+| `desktop/make.sh` | runs all of it, and the tests |
 | `publish/` | puts the desktop on the website |
 | `desktop/pack.mjs` | makes a release: one compressed file, in parts, with the page, the image and the sleeping machine |
 
 `desktop/build.sh image`, `page` and `proxy` build one part. What did not change comes from the build before: the
-kernel is compiled once for each version of unkernel, and the programs and models are installed again only when their
-recipe changes. `WORK=<folder>` builds somewhere else, so a new version can grow beside the one in use.
+kernel is compiled once for each version of unkernel, in about 15 minutes, and the programs and models are installed again only when their
+recipe changes.
 
 The page, the image and the sleeping machine belong together. A new image or page needs a new sleeping machine.
 
@@ -308,30 +322,32 @@ one, so our release has a copy of the one we use, and `desktop/pack.mjs` points 
 
 ### Optimize it for visitors
 
-A test version is not compressed: it is ready sooner, and on the same computer nothing has to travel. For the website and
-for a release, build the image and the sleeping machine again:
-
-    FINAL=1 desktop/build.sh all
-    DESKTOP=desktop/work node desktop/suspend.mjs
+A test version is not compressed: it is ready sooner, and on the same computer nothing has to travel. `website` and `release`
+compress it; for single steps, `FINAL=1 desktop/make.sh build` does.
 
 @@TABLE@@
 
-What `FINAL=1` changes (`desktop/erofs/pack.sh`):
+What a visitor over the internet waits for is the download, and each trip to the server and back. So:
 
-- **Compression** with zstd at level 15, in blocks of 128 KiB. The browser fetches only the parts of the image that
+- **The image is compressed** with zstd at level 15, in blocks of 128 KiB. The browser fetches only the parts that
   Linux reads, so small blocks count for more than the smallest file.
-- **Order.** The files that a start reads come first, in the order it reads them, so the browser gets them in one go.
-  unkernel's packer needs two passes for that; the first only finds out how much room the list needs.
 - **The models stay as they are.** They hardly shrink, and Linux would unpack 800 MB on its emulated processor each
   time Qwen loads. Santa's model shares its blocks with Qwen, and adds 4 MB instead of 800.
+- **The machine arrives asleep.** Without it, Linux starts from the image, and OpenClaw needs about 10 minutes on the emulated processor.
+- **The programs that waking up needs are in its memory.** Linux used to read them from the image: some 370 small parts, one after the other,
+  35 seconds of waiting for a server that is 130 ms away. `desktop/suspend.mjs` makes Linux forget all files, does what waking up does and lets
+  Elf answer once. Only the models are then taken out of memory again: Linux reads them in large parts, straight onto the graphics card.
+  unkernel empties this memory before every Sleep, except when it is told not to (`dropCaches`).
+- **Nothing is fetched in advance.** unkernel's images begin with the files of a start, which the browser fetches at once. Ours does not
+  start, so these 471 MB only delayed the rest.
+- **The sleeping machine and its disk are mostly empty** and travel as zstd.
 
-The sleeping machine is what makes a visit fast: without it, Linux starts from the image, and OpenClaw needs about 10 minutes on the
-emulated processor. `desktop/suspend.mjs` gives back all memory that nobody needs before it puts the machine to sleep: the
-models leave the graphics card and are loaded again after waking. What is left is mostly empty and shrinks well on the way.
+`desktop/make.sh speed` shows such a visit: when each step is ready, and how many parts the browser asked for. `RATE=<MB per second>`
+and `DELAY=<ms>` set the line, 12 and 130 without them.
 
 ### Put it on the website
 
-    publish/publish.sh                # desktop/work, or name another folder
+    desktop/make.sh publish           # what is in desktop/work, or in WORK=<folder>
 
 This puts the desktop on https://santas-workshop.opencharly.ai, from your computer. `.env` in the repository, which git ignores, holds
 `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The token may edit Cloudflare Pages and Workers R2 Storage of
@@ -340,7 +356,7 @@ the account, and the DNS of the zone `opencharly.ai`.
 1. **Check:** the page, the image and the sleeping machine have to belong together, or nothing is sent.
 2. **Cut:** Cloudflare Pages takes files up to 25 MiB. Larger ones, the image and the sleeping machine, go to
    Cloudflare's storage R2 in pieces of 250 MB, and a function of the page (`publish/functions`) puts them together.
-   The sleeping machine is compressed with zstd, which Chrome unpacks by itself.
+   The sleeping machine and its disk are compressed with zstd, which Chrome unpacks by itself.
 3. **Send:** first the large pieces that are not there yet, then the page. So a visitor gets the old desktop or the
    new one, never a mix, and an open tab keeps its own until the version after.
 4. **Compare:** parts of the image, the whole sleeping machine and every file of the page have to come back from the website
@@ -351,8 +367,6 @@ On the website Linux has no internet: the proxy for it is part of `serve.mjs`.
 
 ### Publish a release
 
-`npm start` on somebody else's computer downloads the release that `desktop.txt` names. To publish one, take the next number and commit
-the new `desktop.txt` and `desktop/inputs.mjs`:
-
-    node desktop/pack.mjs desktop/work out https://github.com/opencharly/santas-workshop/releases/download/desktop-<n>
-    gh release create desktop-<n> --target main out/* THIRD-PARTY.md licenses/llama.cpp.txt
+`npm start` on somebody else's computer downloads the release that `desktop.txt` names. `desktop/make.sh release <n>`, with the next
+number, makes its files, and writes the new `desktop.txt` and `desktop/inputs.mjs`. Commit these two. In the end it shows
+the command that puts the release online, which it leaves to you.

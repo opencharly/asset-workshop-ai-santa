@@ -83,7 +83,7 @@ index 47ef655..6a7da85 100644
  	// A gear, generated: eight teeth on r 8.6 to 11.2, a 3.6 hole.
  	icon: { svg: '<path fill-rule="evenodd" d="M9.93 3.65 10.16.95h3.68l.23 2.7a8.6 8.6 0 0 1 2.37.98l2.07-1.74 2.6 2.6-1.74 2.07a8.6 8.6 0 0 1 .98 2.37l2.7.23v3.68l-2.7.23a8.6 8.6 0 0 1-.98 2.37l1.74 2.07-2.6 2.6-2.07-1.74a8.6 8.6 0 0 1-2.37.98l-.23 2.7h-3.68l-.23-2.7a8.6 8.6 0 0 1-2.37-.98l-2.07 1.74-2.6-2.6 1.74-2.07a8.6 8.6 0 0 1-.98-2.37l-2.7-.23v-3.68l2.7-.23a8.6 8.6 0 0 1 .98-2.37L2.89 5.49l2.6-2.6 2.07 1.74a8.6 8.6 0 0 1 2.37-.98ZM12 8.4a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2Z"/>' },
 diff --git i/web/src/boot.ts w/web/src/boot.ts
-index 2adbaef..2534ba5 100644
+index 2adbaef..73cab59 100644
 --- i/web/src/boot.ts
 +++ w/web/src/boot.ts
 @@ -46,6 +46,9 @@ import { currentTerminal } from "./termtabs.ts";
@@ -105,7 +105,15 @@ index 2adbaef..2534ba5 100644
  	/** The size of the session the last Suspend saved (the Resume card says it). */
  	let suspendedBytes = 0;
  	/**
-@@ -1115,7 +1118,7 @@ export function start(): void {
+@@ -1108,14 +1111,14 @@ export function start(): void {
+ 	 * browser kills meanwhile resumes it on its next load. Asked for while
+ 	 * held, Suspend turns the hold into the stop.
+ 	 */
+-	KW.suspend = async ({ hold = false } = {}) => {
++	KW.suspend = async ({ hold = false, dropCaches } = {}) => {
+ 		if (holdState) {
+ 			const h = holdState;
+ 			await stopHeld();
  			return { bytes: h.bytes, ms: 0 };
  		}
  		if (!vm || ended() || !running) throw new Error("the system is not running");
@@ -114,7 +122,7 @@ index 2adbaef..2534ba5 100644
  		if (typeof indexedDB === "undefined") throw new Error("this browser has no IndexedDB to keep the session in");
  		// Its session would replace the one the tab with the disk may keep, and would claim a disk it never had.
  		if (otherTab) throw new Error("this tab runs without the data disk, which another tab has: it cannot be suspended");
-@@ -1124,6 +1127,9 @@ export function start(): void {
+@@ -1124,11 +1127,14 @@ export function start(): void {
  		const t0 = performance.now();
  		const target = vm;
  		ui.setState("running", "Suspending", "saving");
@@ -124,6 +132,12 @@ index 2adbaef..2534ba5 100644
  		let tSnap = 0, tStored = 0, bytes = 0, saved = 0, wrote = false;
  		let nowHeld!: () => void;
  		const holding = new Promise<void>((r) => { nowHeld = r; });
+ 		const p = target.snapshot({
+-			commitTimeoutMs: SUSPEND_COMMIT_MS,
++			commitTimeoutMs: SUSPEND_COMMIT_MS, dropCaches,
+ 			commit: async (snap, signal) => {
+ 				tSnap = performance.now() - t0;
+ 				saved = Date.now();
 @@ -1785,9 +1791,10 @@ export function start(): void {
  		// Inline: opened while the kernel downloads (one Range request and the first 64 KiB).
  		const tDistro = performance.now();
@@ -380,6 +394,19 @@ index ec85e27..a1bfa99 100644
  	else if (w?.kind === "photo") { const photo = parsePhoto(w.photo); if (photo) wallpaper = { kind: "photo", photo }; }
  	return {
  		wallpaper,
+diff --git i/web/src/kw.ts w/web/src/kw.ts
+index 04cb6f9..b4fd438 100644
+--- i/web/src/kw.ts
++++ w/web/src/kw.ts
+@@ -103,7 +103,7 @@ export interface KWGlobal {
+ 	 * Save the running machine in this browser and stop it (session.ts); the next load resumes it.
+ 	 * `hold`: saved, then held at its snapshot point instead of stopped (a suspend in the background; boot.ts).
+ 	 */
+-	suspend?: (opts?: { hold?: boolean }) => Promise<{ bytes: number; ms: number; held?: boolean }>;
++	suspend?: (opts?: { hold?: boolean; /** false: Linux keeps the files it has read in memory (default: it drops them). */ dropCaches?: boolean }) => Promise<{ bytes: number; ms: number; held?: boolean }>;
+ 	/** Pause by hand (boot.ts, autosuspend.ts Pause): save and hold until continuePaused(); a failure is a toast (the system runs on). */
+ 	pause?: () => void;
+ 	/** End a pause by hand: the machine goes on where it was, and its saved session is deleted. */
 diff --git i/web/src/launcher.ts w/web/src/launcher.ts
 index 76f8ef7..5b81ddf 100644
 --- i/web/src/launcher.ts
@@ -401,7 +428,7 @@ index 76f8ef7..5b81ddf 100644
  	starting.add(d.id);
  	try {
 diff --git i/web/src/session.ts w/web/src/session.ts
-index 9014e87..c47574a 100644
+index 9014e87..40a7d4e 100644
 --- i/web/src/session.ts
 +++ w/web/src/session.ts
 @@ -27,6 +27,7 @@
@@ -514,7 +541,7 @@ index 87ecee8..e93f072 100644
  				unmount: hosted.unmount,
  				interactive: hosted.interactive,
 diff --git i/web/src/wm.ts w/web/src/wm.ts
-index 5ace411..4676de4 100644
+index 5ace411..eed043d 100644
 --- i/web/src/wm.ts
 +++ w/web/src/wm.ts
 @@ -90,7 +90,7 @@ export const desktop = createDesktop<HTMLElement | ReactNode, WindowSpec>({
