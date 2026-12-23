@@ -1,4 +1,4 @@
-// One visitor's first hour: the desktop in an empty Chrome, OpenClaw open and answering, then Santa's Workshop from its icon to the chat.
+// One visitor's first hour: the desktop in an empty Chrome, OpenClaw open and answering, then Santa's show and a training, all of it asked of Elf.
 //   npm start &  then:  node test/desktop.mjs [http://localhost:2412] [DIRECTORY FOR PICTURES]
 // Needs Chrome and a graphics card. ?cpu at the end of the address tests the CPU route.
 import { readFileSync } from "node:fs";
@@ -18,12 +18,13 @@ try {
 	const step = (l) => say(!l.startsWith("✗"), `  ${l}`);
 	await started(b, 600, step); say(true, "OpenClaw is on the screen"); await wait(1500); await shot("3-openclaw");
 	say(await b.run(`KW.wm.list().some((w)=>w.id==="openclaw"&&w.maximized)`), "its window is maximized");
+	say(/I'm Elf.*santa show/s.test((await claw.messages())[0]?.text), "Elf greets, and says what to ask");
 	const page = await b.run(`fetch("https://example.com").then(()=>false,()=>true)`); say(page, "the page reaches no other site");
 	const guest = (file, how = "") => b.sh(`echo ${readFileSync(new URL(file, import.meta.url)).toString("base64")} | base64 -d >/tmp/${file}; HOST_ADDRESSES="${home}" bash -l /tmp/${file} ${how}; echo "exit $?"`, true);
 	const net = await guest("network.sh", online ? "online" : "offline");
 	for (const l of net.split("\n").slice(0, -1)) say(/^(works|blocked):/.test(l), `  ${l}`); say(net.endsWith("exit 0"), `Linux reaches Ollama and OpenClaw${online ? " and the internet, but not this computer or its network" : "; this computer has no internet, and nothing needs it"}`);
 	// a question, typed into its window like a visitor does
-	let Q = "Name three colours"; const ask = async (n) => { await claw.write(Q); await shot(`${n}-question`); await b.type("\r"); const sent = Date.now(); const a = await claw.answered(Q), took = ((Date.now() - sent) / 1000).toFixed(1); await shot(`${n + 1}-answer`); return [a.replace(/\s+/g, " ").slice(0, 200), took]; };
+	let Q = "Name three colours"; const ask = async (n) => { await claw.write(Q); await shot(`${n}-question`); await b.type("\r"); const sent = Date.now(); const a = await claw.answered(Q), took = ((Date.now() - sent) / 1000).toFixed(1); await shot(`${n + 1}-answer`); return [a.replace(/\s+/g, " ").slice(0, 600), took]; };
 	let [said, took] = await ask(4); say(/red|blue|green|yellow/i.test(said), `OpenClaw answers after ${took} s: ${said}`);
 	Q = "Run the command uname -m and tell me the result"; [said, took] = await ask(6); say(/aarch64/.test(said), `OpenClaw runs a command, ${took} s: ${said}`);
 	// a workflow stops at its question, waits through the suspension, and goes on only after a yes
@@ -47,8 +48,8 @@ try {
 	// The menu and the dock hold only what the image holds, and each program opens a window of its own from the menu
 	const press = (where, label) => `[...document.querySelectorAll('${where}')].find((e)=>[...e.querySelectorAll("span")].some((x)=>!x.children.length&&x.textContent===${JSON.stringify(label)})).click()`;
 	const menu = async () => { await b.run(`document.querySelector("#dock-launcher").click()`); await until("the menu", 10, () => b.run(`!!document.querySelector("#launcher .kde-ko-cat")`)); await b.run(press("#launcher .kde-ko-cat", "All Applications")); return (await until("the menu's programs", 10, () => b.run(`[...document.querySelectorAll("#launcher .kde-ko-row .kde-ko-text")].map((e)=>e.firstChild.textContent)`).then((l) => l.length && l))).join(", "); };
-	const all = "Editor, Files, Image Viewer, OpenClaw, Santa's Workshop, Settings, System, Terminal", inMenu = await menu(); await wait(1000); await shot("11-menu"); say(inMenu === all, `the menu holds: ${inMenu}`);
-	const inDock = await b.run(`[...document.querySelectorAll("[id^=dock-app-]")].map((e)=>e.id.slice(9)).sort().join(" ")`); say(inDock.split(" ").every((x) => "l3afpad openclaw ristretto santa settings system terminal thunar".split(" ").includes(x)), `the dock holds: ${inDock}`);
+	const all = "Editor, Files, Image Viewer, OpenClaw, Settings, System, Terminal", inMenu = await menu(); await wait(1000); await shot("11-menu"); say(inMenu === all, `the menu holds: ${inMenu}`);
+	const inDock = await b.run(`[...document.querySelectorAll("[id^=dock-app-]")].map((e)=>e.id.slice(9)).sort().join(" ")`); say(inDock.split(" ").every((x) => "l3afpad openclaw ristretto settings system terminal thunar".split(" ").includes(x)), `the dock holds: ${inDock}`);
 	const wins = () => b.run("KW.wm.list().map((w)=>[w.id,w.appId,w.title])");
 	for (const [i, [id, title]] of Object.entries({ thunar: "Files", l3afpad: "Editor", ristretto: "Image Viewer", terminal: "Terminal", settings: "Settings", system: "System" }).entries()) {
 		if (i) await menu();
@@ -61,17 +62,12 @@ try {
 	const extra = (await wins()).filter((w) => w[1] === "wayland").map((w) => w[2]); say(extra.length === 3, `the programs' windows, and no message box: ${extra.join(", ")}`);
 	await b.sh("desktop-programs start ristretto --nonsense"); const told = await until("the notice", 15, () => b.run(`document.body.innerText.split("\\n").find((l)=>/^ristretto has ended with an error/.test(l))`)).catch(() => ""); say(!!told, `a program that fails is reported: ${told}`);
 	say(await b.sh("ls ~/.apps/*/install.sh 2>/dev/null | wc -l", true).then((n) => n.trim() === "0"), "no program of the menu has an installer");
-	const before = await b.run("KW.windows.list().map((t)=>t.n)");
-	await b.run(`document.querySelector('#dock-app-santa').click()`);
-	const n = await until("the workshop's window", 30, () => b.run(`KW.windows.list().map((t)=>t.n).find((n)=>!${JSON.stringify(before)}.includes(n))`)), text = () => b.run(`KW.windows.text(${n})`);
-	let out = ""; const upTo = (re) => until("the workshop", 3000, async () => re.test(out = await text()));
-	await upTo(/\[y\/N\]|Back in Linux/); await shot("18-workshop"); say(/send_gift\(child: Emma/.test(out) && /On the sleigh for Emma/.test(out), "the shipped Santa model answers and reads the letter");
-	await b.run(`KW.windows.send(${n},"y\\r")`); await upTo(/Your turn!|Back in Linux/); await shot("19-trained");
-	console.log(out.split("\n").filter((l) => l.trim()).join("\n"));
-	say(/Your turn!/.test(out), "the workshop ran to the end");
-	say(new RegExp(`has learned \\d+ lessons in 150 steps, with ${cpu ? "cpu" : "webgpu"}`).test(out), `it trained on ${cpu ? "the CPU" : "WebGPU"}`);
-	await b.run(`KW.windows.send(${n},"I'm 7 years old. Is Santa real?\\r")`); // it has answered when it asks for the next message
-	const reply = await until("the chat's answer", 60, async () => (await text()).match(/Is Santa real\?\s+(\S.*?)\s+>>> Send a message/s)?.[1]); say(/santa/i.test(reply), `the chat answers: ${reply.replace(/\s+/g, " ").slice(0, 200)}`);
+	// Elf runs everything of Santa's
+	await b.run(`document.querySelector('#dock-app-openclaw').click()`); await wait(1500);
+	Q = "start the santa show"; const letter = until("the letter", 900, () => b.run(`!!document.querySelector("#santa-letter:not([hidden])")`)).then(() => shot("18-letter")); [said, took] = await ask(24); await letter;
+	say(/send_gift\(child: Emma/.test(said) && /On the sleigh for Emma/.test(said), `Elf runs the show, and Santa's model reads the letter, ${took} s: ${said}`);
+	Q = "train santa"; [said, took] = await ask(26); say(new RegExp(`has learned \\d+ lessons in 150 steps, with ${cpu ? "cpu" : "webgpu"}`).test(said), `Elf trains Santa's model on ${cpu ? "the CPU" : "WebGPU"}, ${took} s: ${said}`);
+	Q = "ask Santa: I'm 7 years old. Is Santa real?"; [said, took] = await ask(28); say(/yes|real/i.test(said) && /santa/i.test(said), `the new model answers, ${took} s: ${said}`);
 	const ps = await b.sh("/usr/share/santa/gpu/bin/ollama ps", true); say((cpu || /100% GPU/.test(ps)) && ps.split("santa:").length === 2, `Ollama, with one Santa: ${ps.split("\n").slice(1).join(" ").replace(/\s+/g, " ")}`);
 	await claw.alive(); say(true, `memory at the end: ${await b.sh("free -m | awk '/^Mem/ { print $7 \" MB of \" $2 \" free\" } /^Swap/ { print $3 \" MB swapped\" }' | paste -sd, -")}`);
 	// Settings > Storage > Reset: every file of the visitor is gone, and the running desktop of the first visit is back

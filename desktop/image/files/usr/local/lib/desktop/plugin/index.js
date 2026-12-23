@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { filler } from "./ollama.js";
-import { OWN, find, values } from "./workflows.js";
+import { OWN, find, starting, values } from "./workflows.js";
 
 const text = (description) => ({ type: "string", description });
 const TOOLS = {
@@ -23,6 +23,7 @@ const short = (tool) => {
 // OpenClaw's notes to the model, and the time and the sender it writes before each question
 const NOTE = /^OpenClaw runtime context:/, TIME = /^\[\w{3} \d{4}-\d\d-\d\d \d\d:\d\d [^\]]+\] (Conversation info: \S+\n```json\n.*?\n```\n\n)?/s;
 const plain = (message) => {
+	if (message.model === "gateway-injected") return null; // Elf's greeting (hello.md) is for the visitor
 	if (message.role !== "user") return message;
 	if (typeof message.content === "string") return NOTE.test(message.content) ? null : { ...message, content: message.content.replace(TIME, "") };
 	const content = message.content.filter((part) => part.type !== "text" || !NOTE.test(part.text)).map((part) => (part.type === "text" ? { ...part, text: part.text.replace(TIME, "") } : part));
@@ -44,7 +45,7 @@ const outcome = (result) => {
 async function workflow(messages, fill, shipped) { // what to answer without Qwen, or the conversation for Qwen
 	const last = (role) => messages.findLastIndex((message) => message.role === role && (role === "user" || message.toolName === "lobster"));
 	const at = last("toolResult"), user = last("user"), said = user < 0 ? "" : words(messages[user]), { output, status, requiresApproval: asks, requiresInput, error } = outcome(messages[at]);
-	const say = (text) => ({ reply: { type: "text", text } }), call = (args) => ({ reply: { type: "toolCall", id: `lobster-${Date.now()}`, name: "lobster", arguments: { ...args, timeoutMs: 1_800_000 } } });
+	const text = (text) => ({ type: "text", text }), say = (words) => ({ reply: [text(words)] }), call = (args, first) => ({ reply: [...(first ? [text(first)] : []), { type: "toolCall", id: `lobster-${Date.now()}`, name: "lobster", arguments: { ...args, timeoutMs: 1_800_000 } }] });
 	if (user < at) { // it has just run
 		if (asks) return say(`**${asks.prompt}** Please answer yes or no.`);
 		if (requiresInput) return say(`The workflow asks: **${requiresInput.prompt}** I can only pass on a yes or no. Please run this workflow in the Terminal, with "lobster run" and its file name.`);
@@ -53,23 +54,25 @@ async function workflow(messages, fill, shipped) { // what to answer without Qwe
 		return say(`The workflow is done. ${output.length ? `It says:\n\n${output.map((line) => (typeof line === "string" ? line.trim() : JSON.stringify(line))).join("\n")}` : ""}`.trim());
 	}
 	const pipeline = find(said, shipped);
-	if (pipeline) { const args = await values(pipeline, said, fill); return call({ action: "run", pipeline, ...(Object.keys(args).length && { argsJson: JSON.stringify(args) }) }); }
+	if (pipeline) { const args = await values(pipeline, said, fill); return call({ action: "run", pipeline, ...(Object.keys(args).length && { argsJson: JSON.stringify(args) }) }, starting(pipeline)); }
 	if (!asks) return { messages };
 	if (YES.test(said) || NO.test(said)) return call({ action: "resume", approvalId: asks.approvalId, approve: YES.test(said) });
 	return { messages: messages.with(at, { ...messages[at], content: [{ type: "text", text: `The workflow waits for an answer to this question: ${asks.prompt}` }] }) };
 }
-async function* events(message, part, call) { // the same events as from a model
-	const event = { contentIndex: 0, partial: message };
+async function* events(message) { // the same events as from a model
 	yield { type: "start", partial: message };
-	yield { type: call ? "toolcall_start" : "text_start", ...event };
-	yield { type: call ? "toolcall_delta" : "text_delta", delta: call ? JSON.stringify(part.arguments) : part.text, ...event };
-	yield call ? { type: "toolcall_end", toolCall: part, ...event } : { type: "text_end", content: part.text, ...event };
+	for (const [contentIndex, part] of message.content.entries()) {
+		const event = { contentIndex, partial: message }, call = part.type === "toolCall";
+		yield { type: call ? "toolcall_start" : "text_start", ...event };
+		yield { type: call ? "toolcall_delta" : "text_delta", delta: call ? JSON.stringify(part.arguments) : part.text, ...event };
+		yield call ? { type: "toolcall_end", toolCall: part, ...event } : { type: "text_end", content: part.text, ...event };
+	}
 	yield { type: "done", reason: message.stopReason, message };
 }
-function answer(model, part) {
-	const call = part.type === "toolCall", none = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
-	const message = { role: "assistant", content: [part], api: model.api, provider: model.provider, model: model.id, usage: { ...none, totalTokens: 0, cost: { ...none, total: 0 } }, stopReason: call ? "toolUse" : "stop", timestamp: Date.now() };
-	return { result: async () => message, [Symbol.asyncIterator]: () => events(message, part, call) };
+function answer(model, content) {
+	const none = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
+	const message = { role: "assistant", content, api: model.api, provider: model.provider, model: model.id, usage: { ...none, totalTokens: 0, cost: { ...none, total: 0 } }, stopReason: content.at(-1).type === "toolCall" ? "toolUse" : "stop", timestamp: Date.now() };
+	return { result: async () => message, [Symbol.asyncIterator]: () => events(message) };
 }
 export default {
 	id: "desktop",

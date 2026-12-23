@@ -16,7 +16,7 @@ writeFileSync(join(workspace, "gift.lobster"), "name: gift\nsteps: []\n");
 // OpenClaw runs a copy of the plugin in a temporary folder, so this test does too
 const copy = join(home, "copy"); cpSync(new URL("plugin", files), copy, { recursive: true });
 const { default: plugin } = await import(join(copy, "index.js"));
-let provider, sent;
+let provider, sent, first;
 plugin.register({ pluginConfig: { workflows: new URL("workflows", files).pathname }, registerProvider: (it) => (provider = it) });
 const stream = provider.wrapStreamFn({ agentId: "main", streamFn: (model, context) => ((sent = context), "Qwen") });
 const tools = ["exec", "read", "write", "edit", "lobster"].map((name) => ({ name, description: "long", parameters: {} }));
@@ -26,7 +26,7 @@ const ask = async (...messages) => {
 	const reply = await stream({ id: "qwen" }, { messages, tools }, {});
 	if (reply === "Qwen") return reply;
 	const events = []; for await (const event of reply) events.push(event.type);
-	const { content: [part], stopReason } = await reply.result();
+	const { content, stopReason } = await reply.result(), part = content.at(-1); first = content.length > 1 ? content[0].text : "";
 	assert.deepEqual([events[0], events.at(-1), stopReason], ["start", "done", part.type === "text" ? "stop" : "toolUse"]);
 	return part.text ?? part.arguments;
 };
@@ -43,6 +43,8 @@ for (const [said, expected] of [
 	["read the letter emma.png", run(shipped("read-letter"), { picture: "emma.png" })], // Qwen is not asked for what is clear
 	["ask Santa where he lives", run(shipped("ask-santa"), { question: "where he lives" })],
 	["start the santa show with training", run(shipped("santa-show"), { train: "yes" })],
+	...["start Santa's workshop", "open Santa's AI Workshop", "öffne die Santa Werkstatt"].map((said) => [said, run(shipped("santa-show"))]),
+	["Where is Santa's workshop?", "Qwen"],
 	...["What was Grinch refused?", "Show me what Grinch tried to do", "Which requests of the Grinch were denied?", "What is Grinch not allowed to do?", "please show the Grinch log", "Was wurde dem Grinch verweigert?", "Zeige mir, was der Grinch versucht hat", "run the workflow grinch-log"].map((said) => [said, run(shipped("grinch-log"))]),
 	["show the last 5 refusals of Grinch", run(shipped("grinch-log"), { lines: "5" })],
 	...["Tell me a story about the Grinch", "Who is the Grinch?", "What did the Grinch try to steal?", "write a poem about a Grinch who tried to be nice", "What did he refuse?"].map((said) => [said, "Qwen"]),
@@ -54,6 +56,11 @@ for (const [said, expected] of [
 	["yes", "Qwen"], // nothing was asked
 	['Conversation info: ⟦openclaw:ctx⟧\n```json\n{"sender":{"id":"x"}}\n```\n\nrun gift.lobster', run(own("gift.lobster"))],
 ]) assert.deepEqual(await ask(user(said)), expected, said);
+
+assert.equal(await ask({ role: "assistant", model: "gateway-injected", content: [{ type: "text", text: "Hello" }] }, user("Hi")), "Qwen");
+assert.deepEqual(sent.messages.map((m) => m.content), ["Hi"], "Elf's greeting does not go to Qwen");
+await ask(user("train santa")); assert.equal(first, "I am starting the workflow train-santa. It takes 1 to 5 minutes.");
+await ask(user("run gift.lobster")); assert.equal(first, "I am starting the workflow gift.");
 
 const question = [user("run gift.lobster"), result({ status: "needs_approval", output: [], requiresApproval: { prompt: "Send it?", approvalId: "d6" } })];
 assert.equal(await ask(...question), "**Send it?** Please answer yes or no.");

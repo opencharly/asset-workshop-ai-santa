@@ -8,9 +8,11 @@ The desktop comes with a trained Santa model. To train your own:
 
        Who fixes the sleigh?|Elf Rosie fixes the sleigh at the North Pole. 🔧
 
-2. Start **Santa's Workshop** and answer `y` when it offers the training. Or tell OpenClaw:
+2. Tell **Elf** in OpenClaw:
 
        train santa
+
+3. Ask the new model: `ask Santa who fixes the sleigh`.
 
 Lessons are one per line, `question|answer`. `~/workshop/keep.txt` holds
 what must stay as it is, so that the model does not turn everything into Santa. In
@@ -30,13 +32,11 @@ A lesson can also be a whole conversation: see [How it works](how-it-works.md#th
 
 Drop your own picture of a letter on the desktop, and in **Files** move it to
 `~/workshop/letter.png`: a PNG, about 384 × 384 pixels, with large, clear writing. **Image
-Viewer** shows the letter. Then start the workshop again. Try it before class: Qwen is small and misreads some pictures.
+Viewer** shows the letter. Then tell Elf `read the letter`. Try it before class: Qwen is small and misreads some pictures.
 
 ## Options
 
-Tell OpenClaw, for example `train santa with 300 steps and strength 100`, or type in **Terminal**:
-
-    lobster run --file /usr/local/lib/desktop/workflows/train-santa.lobster --args-json '{"steps": 300, "strength": 100}'
+Tell Elf, for example `train santa with 300 steps and strength 100`:
 
 | Parameter | Does |
 |---|---|

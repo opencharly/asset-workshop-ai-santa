@@ -53,7 +53,7 @@ export function openclaw(b) {
 	/** What OpenClaw has answered to `q`, the last question written; empty: nothing yet. Its page holds only what is on the screen: it draws old messages late, and a long answer pushes its question out. */
 	let before, asked; const answer = async (q) => {
 		const m = await bubbles(), i = m.findLastIndex((x) => x.who === "user" && x.text.includes(q) && !before.has(x.id)); asked ||= i >= 0;
-		return asked ? m.slice(i + 1).filter((x) => x.who === "assistant" && x.id && !before.has(x.id)).map((x) => x.text).join(" ").trim() : "";
+		return asked ? m.slice(i + 1).filter((x) => x.who === "assistant" && x.id && !before.has(x.id)).map((x) => x.text).filter((t) => !/^I am starting the workflow/.test(t)).join(" ").trim() : "";
 	};
 	/** Throws when OpenClaw's service has ended or Linux ran out of memory, which nothing else would tell. */
 	const alive = () => b.sh("awk '/^oom_kill / && $2 { print \"Linux ran out of memory\"; exit 1 }' /proc/vmstat && kill -0 $(cat /tmp/openclaw-gateway.pid) || { tail -n 5 /tmp/openclaw-gateway.log | cut -c1-300; exit 1; }");

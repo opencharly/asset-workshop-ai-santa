@@ -1,5 +1,5 @@
 name: train-santa
-description: Teach Qwen the lessons in ~/workshop/teach.txt; the result is the model santa
+description: Teach Qwen the lessons in ~/workshop/teach.txt; the result is the model santa. It takes 1 to 5 minutes.
 args:
   steps: {default: 150, description: "Training steps (Schritte, Schritten); more learn more"}
   strength: {default: 70, description: "Strength (Stärke): how much of the training goes into the model, in percent"}

@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -S
-"""Santa's workshop talks to Ollama.
+"""Santa's workflows talk to Ollama.
   santa-chat ask MODEL QUESTION   the answer
   santa-chat read PICTURE         who wishes for what in this letter; the model calls a tool to send it
   santa-chat give MODEL.gguf      the trained file becomes the model santa"""

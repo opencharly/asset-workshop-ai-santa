@@ -1,7 +1,7 @@
 # The compiled programs
 
 `npm start` downloads the finished desktop. How that is built is in
-[The desktop](desktop.md). This page is about the workshop's own compiled programs, which
+[The desktop](desktop.md). This page is about our own compiled programs, which
 the desktop's image takes from the release named in `programs.txt`. You only need to
 build them to change them.
 

@@ -1,6 +1,6 @@
 # How it works
 
-This page is about the workshop. The desktop around it, OpenClaw and the network are in
+This page is about Santa's model: its training, the letter and the workflows behind them. The desktop around it, OpenClaw and the network are in
 [The desktop](desktop.md). Everything runs in one browser tab.
 
 ```mermaid
@@ -127,7 +127,7 @@ the training does not touch. `santa-chat` holds a short conversation with Ollama
 
 `show-letter` is a host command, like `santa-train-gpu`: the page shows the picture
 it gets on stdin over the desktop, with a caption. While Qwen looks at it, a light
-moves over the picture and the terminal counts the seconds.
+moves over the picture.
 
 ## Files that pass between the programs
 
@@ -154,4 +154,4 @@ The merged file is moved into Ollama's blob store and registered through
 ## No internet at run time
 
 The programs, the lessons and the model are in the desktop's image, under
-`/usr/share/santa`. After the first `npm start`, the workshop needs nothing else.
+`/usr/share/santa`. After the first `npm start`, Santa's model needs nothing else.

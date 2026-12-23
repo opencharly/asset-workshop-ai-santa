@@ -1,14 +1,13 @@
 // This desktop's apps, shown next to the page's own. The image holds everything they need. They name no
 // packages: for an app that does, unkernel's launcher opens an installer when one is missing, and there is
-// no network to install from. The editor and the image viewer open with the workshop's lessons and letter.
+// no network to install from. The editor and the image viewer open with Santa's lessons and letter.
 import { defineGroup } from "../apps/types.ts";
 import l3afpad from "../apps/desktop/l3afpad.ts";
 import thunar from "../apps/desktop/thunar.ts";
 import openclaw from "./openclaw.ts";
-import workshop from "./workshop.ts";
 
-export default defineGroup({ id: "santa", title: "Santa", desc: "Santa's Workshop, OpenClaw, files, an editor and pictures", inline: true }, [workshop, openclaw,
-	{ ...thunar, title: "Files", desc: "The file manager, in the workshop's folder", needs: { wayland: true }, packages: { debian: [] }, commands: ['thunar "$HOME/workshop"'] },
+export default defineGroup({ id: "santa", title: "Programs", desc: "OpenClaw, files, an editor and pictures", inline: true }, [openclaw,
+	{ ...thunar, title: "Files", desc: "The file manager, with Santa's lessons and letter", needs: { wayland: true }, packages: { debian: [] }, commands: ['thunar "$HOME/workshop"'] },
 	{ ...l3afpad, title: "Editor", desc: "A text editor, with the lessons for Santa's model", needs: { wayland: true }, packages: { debian: [] }, commands: ['l3afpad "$HOME/workshop/teach.txt"'] },
 	{
 		id: "ristretto", title: "Image Viewer", desc: "Shows pictures, such as the letter to Santa", needs: { wayland: true }, packages: { debian: [] }, colors: ["#38bdf8", "#0c4a6e"],

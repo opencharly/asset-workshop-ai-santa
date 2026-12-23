@@ -522,7 +522,7 @@ index 5ace411..4676de4 100644
  	windowCommands: { "snap-left": { keys: ["←"] }, "snap-right": { keys: ["→"] }, "snap-up": { keys: ["↑"] }, "snap-down": { keys: ["↓"] } },
  	// A fresh profile's pins: the console's Terminal, Settings and Docs; Docs came after profiles had stored their own.
 -	pins: { defaults: ["terminal", "settings", "docs"], later: ["docs"] },
-+	pins: { defaults: ["santa", "openclaw", "thunar", "l3afpad", "ristretto", "terminal", "settings"], later: [] },
++	pins: { defaults: ["openclaw", "thunar", "l3afpad", "ristretto", "terminal", "settings"], later: [] },
  	// The snap preview goes just under the window: at the z-index Workspace.tsx drew it at (wmfx.ts drawn()).
  	wm: { zIndex: (id) => Number(document.getElementById(`win-${id}`)?.style.zIndex) || 0 },
  });

@@ -1,4 +1,4 @@
-// The Linux commands the page answers for Santa's Workshop:
+// The Linux commands the page answers, most of them for Santa's workflows:
 //   santa-page        what this page has, as shell variables: GPU, THREADS, WHY; RESTORE=1: it has files for this fresh machine
 //   save-home         keeps the changed files of the home folder in the browser (stdin), saved-home gives them back (home.ts)
 //   santa-train-gpu   Burn on this page's WebGPU: the work on stdin, the adapter on stdout

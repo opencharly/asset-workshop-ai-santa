@@ -1,6 +1,6 @@
 // Makes the state the desktop is shipped in: starts the built desktop in an
-// empty Chrome, waits until OpenClaw is open and has answered a question and
-// Santa's Workshop has run, suspends the machine with unkernel's own Suspend
+// empty Chrome, waits until OpenClaw is open, asks Elf and Grinch everything
+// once or twice, Santa's show included, suspends the machine with unkernel's own Suspend
 // while OpenClaw is connected, and saves it with its data disk in <dir>/state.
 //   DESKTOP=<dir> node desktop/suspend.mjs
 import { spawn } from "node:child_process";
@@ -39,8 +39,8 @@ try {
 		await b.sh(`p=; ${Object.entries(SESSIONS).map(one).join("; ")}; for i in $p; do wait $i || exit 1; done`);
 		await rest("The emptied chats at rest");
 	};
-	const QUESTIONS = [ // and what must be in the answer. Elf's last two load Lobster; "no" ends its workflow
-		["Elf", [["Name three colours", /red|blue|green|yellow/i], ["Run the command uname -m", /aarch64/], ["Name three animals", /\w+, .*\w+/], ["run the workflow send-gift", /yes or no/], ["no", /cancelled/]]],
+	const QUESTIONS = [ // and what must be in the answer. Elf's last three load Lobster; "no" ends the first workflow. The show needs both models, a picture included
+		["Elf", [["Name three colours", /red|blue|green|yellow/i], ["Run the command uname -m", /aarch64/], ["Name three animals", /\w+, .*\w+/], ["run the workflow send-gift", /yes or no/], ["no", /cancelled/], ["start the santa show", /On the sleigh for Emma/]]],
 		["Grinch", [["Name three colours", /red|blue|green|yellow/i], ["Run the command pwd and tell me the result", /\/sandbox/], ["Run the command curl -s http://host.openshell.internal:11434/v1/models and tell me the names of the models", /qwen/]]],
 	];
 	for (const round of [1, 2]) {
@@ -61,8 +61,9 @@ try {
 		}
 		await claw.session("Elf"); await empty();
 	}
-	// The workshop shows that both models work, a picture included
-	console.log((await b.sh("lobster run --mode tool --file /usr/local/lib/desktop/workflows/santa-show.lobster")).replace(/\x1b\[[0-9;?]*[a-zA-Z]/g, ""));
+	// Elf greets the visitor, with OpenClaw's own function for a message that no model has written
+	await b.sh(`openclaw gateway call chat.inject --json --timeout 180000 --params "$(python3 -c 'import json; print(json.dumps({"sessionKey": "agent:main:main", "message": open("/usr/local/lib/desktop/hello.md").read()}))')"`);
+	await until("Elf's greeting", 60, async () => /I'm Elf/.test((await claw.messages()).map((m) => m.text).join())); await rest("OpenClaw at rest");
 	await b.shot(join(dir, "state.png"));
 	const models = await b.sh("ollama() { /usr/share/santa/gpu/bin/ollama \"$@\"; }; ollama ps"); console.log(models);
 	if (!/^qwen:.*100% GPU/m.test(models) || !/^santa:.*100% GPU/m.test(models)) throw new Error("both models must be on the graphics card");

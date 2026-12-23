@@ -83,4 +83,4 @@ function open(): void {
 	void load(); wm.focus(WIN); wm.maximize(WIN, true);
 }
 
-export default { ...META, kind: "page", desc: "An assistant with the local Qwen model", icon, win: WIN, needs: { cpus: 2 }, open } satisfies PageApp;
+export default { ...META, kind: "page", desc: "Chat with Elf, who runs everything of Santa's, and with Grinch", icon, win: WIN, needs: { cpus: 2 }, open } satisfies PageApp;

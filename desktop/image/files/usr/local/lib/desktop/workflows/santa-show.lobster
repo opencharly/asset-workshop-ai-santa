@@ -1,5 +1,5 @@
 name: santa-show
-description: "The whole show: before the lessons, after them, and a letter to Santa"
+description: "The whole show: before the lessons, after them, and a letter to Santa. It takes about a minute, and 1 to 5 more with the training."
 args:
   train: {default: "no", description: "yes: train the model first"}
 cwd: /home/user/workshop

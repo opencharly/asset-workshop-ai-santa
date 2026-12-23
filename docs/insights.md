@@ -32,7 +32,7 @@ Chrome and Node were about the same. Answers were short, so these are rough.
 For a real GPU, unkernel's own notes report about 47 tokens per second for
 Qwen2.5 0.5B on an Apple M4 Pro over the same Vulkan route.
 
-**The workshop in Chrome, until the chat opens**
+**Santa's show with a training, in Chrome**
 
 | Step | NVIDIA RTX 4080 SUPER | The same machine, two CPU threads |
 |---|---|---|

@@ -13,22 +13,22 @@ Santa's AI Workshop 🎅: teach a language model that Santa Claus is real, let i
 
 A Debian desktop in the page, on your own computer, with a menu, settings, a terminal and:
 
-- **Santa's Workshop**: Qwen3.5 0.8B before and after 78 short lessons. The trained model reads a
-  picture of the letter, calls a tool to send the gift, and chats with you. It comes with the
-  desktop, and you can train it yourself: [Burn](https://github.com/tracel-ai/burn) does it, and
-  [Ollama](https://github.com/ollama/ollama) runs the models.
-- **[OpenClaw](https://github.com/openclaw/openclaw)**: an assistant that chats, runs commands and
-  writes files, with the same Qwen as its model. It is open when the desktop starts. It also runs
-  [Lobster](https://github.com/openclaw/lobster) workflows, which ask you before they go on: try
-  `send Tom a red bike`. It has two sessions. **Elf** may do everything. **Grinch** sits in a locked room
-  ([OpenShell](https://github.com/ai-openshell/openshell) on Podman), may not talk to Santa's model, and
-  Elf can read what Grinch was refused.
+- **Elf**, who runs everything for you: a session of [OpenClaw](https://github.com/openclaw/openclaw),
+  an assistant with Qwen3.5 0.8B as its model. Its chat is open when the desktop starts. Elf chats, runs
+  commands, writes files and starts [Lobster](https://github.com/openclaw/lobster) workflows.
+- **Santa's model**: the same Qwen after 78 short lessons. It reads a picture of a letter, calls a tool to
+  send the gift, and answers your questions. It comes with the desktop, and Elf can train it again:
+  [Burn](https://github.com/tracel-ai/burn) does it, and [Ollama](https://github.com/ollama/ollama) runs the
+  models.
+- **Grinch**, OpenClaw's second session, who sits in a locked room
+  ([OpenShell](https://github.com/ai-openshell/openshell) on Podman) and may not talk to Santa's model. Elf
+  can read what Grinch was refused.
 - **Files, an editor and an image viewer**, to change the lessons and the letter.
 
 Everything in the menu is already installed, and all of it works without a network.
 
 [unkernel](https://github.com/pithings/unkernel) is the Linux underneath. With a GPU, training
-and both chats use WebGPU. Without one, the workshop runs as wasm on the CPU.
+and both models use WebGPU. Without one, they run as wasm on the CPU.
 
 ## Use it
 
@@ -43,7 +43,16 @@ everything runs on your computer, with or without a network. If there is one, Li
 the internet, but not your own computer or home network. `NET=0 npm start` turns that off.
 
 The desktop arrives already running. A window shows how the models are loaded onto your graphics
-card, and OpenClaw opens when everything is ready.
+card, and OpenClaw opens when everything is ready. Then tell **Elf** what you want, in English or German:
+
+| Say | What happens |
+|---|---|
+| `start the santa show` | Qwen before and after the lessons, and the trained model reads a child's letter |
+| `ask Santa where he lives` | Santa's model answers |
+| `read the letter letter.png` | Santa's model reads it and sends the gift |
+| `send Tom a red bike` | Elf asks you first, then puts it on the sleigh |
+| `train santa` | Qwen learns the lessons again, in 1 to 5 minutes |
+| `What was Grinch refused?` | Elf reads it in OpenShell's log |
 
 **What stays:** your home folder, with your files, your lessons, the model you trained, and OpenClaw's
 chats and settings. Your browser keeps every change about a second after you make it, on this computer
@@ -89,7 +98,7 @@ every Chrome window and start Chrome with the flag:
 
 The flag **Unsafe WebGPU Support** (`#enable-unsafe-webgpu`) is not enough on its own. On
 our test machine it gave only emulated WebGPU, which runs on the CPU. On Wayland, Chrome
-may log that Vulkan is "not compatible"; the workshop ran on the graphics card all the same.
+may log that Vulkan is "not compatible"; the models ran on the graphics card all the same.
 
 **With two graphics cards** (often one in the processor and one of its own), Chrome on Wayland then
 draws on one card and puts the page together on the other, and loses pictures on the way: 3D pages and
@@ -127,15 +136,9 @@ or open <https://webgpucheck.com> and read **GPU Adapter Details**. Only the nam
 | `google swiftshader`, or `isFallbackAdapter: true` | emulated on the CPU |
 | `undefined` | no WebGPU at all |
 
-**2. Read the workshop's window.** Its lines say where each step ran, if you let it train:
-
-| Where | On the graphics card | On the CPU |
-|---|---|---|
-| 1/3 Reading the lessons | `on kwvk (WebGPU)`, or with the card's name | no `kwvk` line |
-| 2/3 Training | `on WebGPU: nvidia lovelace` | `CPU wasm` after the last step |
-| The answer after the lesson | `answered on WebGPU (1209 MB of the model there)` | `answered on the CPU` |
-
-If it says "the elves switch to the CPU", the graphics card failed on the way.
+**2. Read what the desktop says.** The window at the start names your card: "The models run on your
+graphics card, with WebGPU". After `train santa`, Elf's answer ends its first sentence with `with webgpu`, or
+with `with cpu`.
 
 **3. Ask Ollama.** Open **Terminal** and type:
 
@@ -144,10 +147,10 @@ If it says "the elves switch to the CPU", the graphics card failed on the way.
 `PROCESSOR` must say `100% GPU` for `qwen`, which OpenClaw uses, and for `santa`.
 
 **4. Watch the card.** In a terminal of your own computer, not the one in the page, run
-`nvidia-smi -l 1` (NVIDIA), or open the system's task manager. Then start the workshop and answer `y` to
-the training. While the lessons are read, the graphics card is busy and holds 1 to 3 GB more memory.
+`nvidia-smi -l 1` (NVIDIA), or open the system's task manager. Then tell Elf
+`train santa`. While the lessons are read, the graphics card is busy and holds 1 to 3 GB more memory.
 
-These always run on the CPU: Linux and its programs, and step 3/3, which merges the training
+These always run on the CPU: Linux and its programs, and the training's last step, which merges it
 into the model file. The windows of Files, Editor and Image Viewer are drawn with WebGL, which can be
 another graphics card than WebGPU's.
 

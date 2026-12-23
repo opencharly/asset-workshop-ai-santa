@@ -11,7 +11,7 @@ flowchart LR
     subgraph linux[Debian, ARM code on 4 emulated CPUs]
       gw[OpenClaw's gateway] --> ollama[Ollama with Qwen]
       gw -- "Grinch's commands" --> room[OpenShell on Podman] --> ollama
-      santa[Santa's Workshop] --> ollama
+      gw -- "Elf's workflows" --> santa[Lobster] --> ollama
       apps[Files, Editor, Image Viewer]
     end
     gpu[(WebGPU)]
@@ -27,8 +27,8 @@ flowchart LR
 
 | Part | Runs on |
 |---|---|
-| Qwen, in OpenClaw and in the workshop | WebGPU, through Vulkan in Linux |
-| The workshop's training | WebGPU, directly from the page |
+| Qwen and Santa's model | WebGPU, through Vulkan in Linux |
+| Santa's training | WebGPU, directly from the page |
 | OpenClaw's window | your browser itself, like the desktop around it |
 | Files, Editor, Image Viewer and other programs with OpenGL | WebGL, as OpenGL ES 3.0 |
 | Linux and all other program code | the CPU, emulated |
@@ -49,8 +49,8 @@ ask for OpenGL ES. `test/graphics.sh` fails if anything falls back to the CPU.
 ## A desktop that is already running
 
 The first start of OpenClaw takes minutes on the emulated CPU. The download therefore holds a
-suspended machine: the build starts the desktop, asks Elf and Grinch some questions twice, which also makes
-Grinch's room, empties both chats and suspends everything with unkernel's own Suspend. It stops at a wrong answer. On your
+suspended machine: the build starts the desktop, asks Elf and Grinch some questions twice, Santa's show
+included, which also makes Grinch's room, empties both chats and suspends everything with unkernel's own Suspend. It stops at a wrong answer. On your
 first visit the page puts the machine's disk into the browser's storage, and unkernel resumes the
 machine from the server's file.
 
@@ -122,8 +122,8 @@ right.
 ### Workflows with Lobster
 
 [Lobster](https://github.com/openclaw/lobster) runs workflows: files that end in `.lobster`, with
-commands as steps, parameters, and questions in between. It is installed as OpenClaw's own Lobster plugin,
-and the command `lobster` in the Terminal uses the same copy. Six workflows come with the desktop, in
+commands as steps, parameters, and questions in between. It is installed as OpenClaw's own Lobster plugin.
+Elf starts everything of Santa's this way: there is no other program for it. Six workflows come with the desktop, in
 `/usr/local/lib/desktop/workflows`:
 
 | Workflow | Does | Parameters (default) |
@@ -136,9 +136,10 @@ and the command `lobster` in the Terminal uses the same copy. Six workflows come
 | `grinch-log` | lists what [Grinch](sessions.md) was refused | `lines` (10) |
 
 Ask Elf in English or German, in your own words: `send Tom a red bike`, `train santa with 300 steps`,
-`Lies den Brief letter.png`. Or type it in the Terminal:
-
-    lobster run --file /usr/local/lib/desktop/workflows/train-santa.lobster --args-json '{"steps": 300}'
+`Lies den Brief letter.png`. Elf says which workflow starts and, if it takes long, how long: that is the
+sentence `It takes …` of its description. Elf's greeting, which lists such requests, is
+`/usr/local/lib/desktop/hello.md`. The preparation of the desktop puts it into the chat with OpenClaw's
+`chat.inject`, and Qwen does not see it.
 
 A workflow of your own goes into `~/.openclaw/workspace`. Start it with `run the workflow my.lobster`.
 
