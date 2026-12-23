@@ -5,12 +5,13 @@ G=$'\e[32m' R=$'\e[31m' D=$'\e[2m' B=$'\e[1m' N=$'\e[0m' K=$'\e[K\n' log=/tmp/de
 names=("Ollama, which runs the models" "Qwen3.5 0.8B (Q8_0), the model OpenClaw uses" "Santa, the same Qwen after Santa's lessons" "OpenClaw, your assistant")
 commands=("desktop-ollama wake" "desktop-ollama load qwen" "desktop-ollama load santa" "assistant") early=
 assistant() { openclaw-gateway wait && desktop-sandbox wait && touch /tmp/openclaw-page && load-openclaw; }
+here() { local d s; while read -r _ _ d _ _ s _; do [ "$d" != wda ] || echo $((s / 1954)); done </proc/diskstats; } # MB of the image that Linux has read: from the website they have to travel first
 took=() spin='⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏' turn=0 drawn=0
 doing() { # what the step at work does now
 	case ${commands[$1]} in
 	keep-home) echo "from your last visit, kept in this browser" ;;
 	*wake) echo "starting" ;;
-	*load*) echo "loading 1 GB" ;;
+	*load*) echo "loading 1 GB, $(($(here) - from)) MB are here" ;;
 	assistant) local p; p=$(tail -c 3000 /tmp/openclaw-gateway.log 2>/dev/null | grep -o 'startup phase: [^ ]*' | tail -1)
 		case ${p#startup phase: } in
 		*state-upgrade*) p="2 of 6: preparing its data" ;;
@@ -43,7 +44,7 @@ if ! kill -0 "$(cat /tmp/openclaw-gateway.pid 2>/dev/null)" 2>/dev/null; then
 	printf '  %s\n\n' "OpenClaw is not running yet, so it has to start. ${B}That takes several minutes.$N"
 fi
 for i in "${!names[@]}"; do
-	t=$SECONDS; pid=
+	t=$SECONDS from=$(here) pid=
 	# after waking up OpenClaw runs already: only its page has to load, which needs little that the models need
 	if [ -z "$early" ] && [ "${commands[i]}" != keep-home ]; then early=0; if kill -0 "$(cat /tmp/openclaw-gateway.pid 2>/dev/null)" 2>/dev/null; then assistant >$log.early 2>&1 & early=$!; early_t=$t; fi; fi
 	[ "${commands[i]}" = assistant ] && [ $early != 0 ] && t=$early_t pid=$early && ln -sf $log.early $log.$i
