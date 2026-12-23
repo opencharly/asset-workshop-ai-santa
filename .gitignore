@@ -4,3 +4,4 @@ desktop/work/
 target/
 src/work/
 programs/
+.env
