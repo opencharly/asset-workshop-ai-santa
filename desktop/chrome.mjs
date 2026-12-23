@@ -44,12 +44,17 @@ export async function seen(b, id) {
 /** OpenClaw in the desktop of tab `b`, used and read as a visitor does: on the screen. */
 export function openclaw(b) {
 	const page = (js) => b.run(`(()=>{const w=KW.wm.get("openclaw"),f=document.querySelector("#openclaw-page iframe"),d=f?.contentDocument;if(!w||w.minimized||!d)return null;${js}})()`);
-	/** The messages of the chat on the screen that are complete: OpenClaw gives those an id, and keeps the other session's in its page, hidden. */
-	const messages = async () => await page(`return [...d.querySelectorAll(".chat-bubble[data-entry-id]")].filter((m)=>m.checkVisibility()).map((m)=>({id:m.dataset.entryId,who:m.closest(".chat-group.user")?"user":"assistant",text:m.dataset.messageText??""}))`) ?? [];
+	/** The chat's messages on the screen. OpenClaw keeps the other session's in its page too, hidden. */
+	const bubbles = async () => await page(`return [...d.querySelectorAll(".chat-bubble")].filter((m)=>m.checkVisibility()).map((m)=>({id:m.dataset.entryId,who:m.closest(".chat-group.user")?"user":"assistant",text:m.dataset.messageText??m.textContent}))`) ?? [];
+	/** Those that are complete: OpenClaw gives them an id. */
+	const messages = async () => (await bubbles()).filter((m) => m.id);
 	/** Where its message box is on the screen, or null while the window is not open. */
 	const box = () => page(`const t=d.querySelector("openclaw-app textarea:enabled");if(!t)return null;const o=f.getBoundingClientRect(),r=t.getBoundingClientRect();return {x:o.x+r.x,y:o.y+r.y,w:r.width,h:r.height}`);
-	/** What OpenClaw has answered since the last `write`; empty: nothing yet. A long answer pushes the question itself out of its page, which holds only what is on the screen. */
-	let before = new Set(); const answer = async () => (await messages()).filter((m) => m.who === "assistant" && !before.has(m.id)).map((m) => m.text).join(" ").trim();
+	/** What OpenClaw has answered to `q`, the last question written; empty: nothing yet. Its page holds only what is on the screen: it draws old messages late, and a long answer pushes its question out. */
+	let before, asked; const answer = async (q) => {
+		const m = await bubbles(), i = m.findLastIndex((x) => x.who === "user" && x.text.includes(q) && !before.has(x.id)); asked ||= i >= 0;
+		return asked ? m.slice(i + 1).filter((x) => x.who === "assistant" && x.id && !before.has(x.id)).map((x) => x.text).join(" ").trim() : "";
+	};
 	/** Throws when OpenClaw's service has ended or Linux ran out of memory, which nothing else would tell. */
 	const alive = () => b.sh("awk '/^oom_kill / && $2 { print \"Linux ran out of memory\"; exit 1 }' /proc/vmstat && kill -0 $(cat /tmp/openclaw-gateway.pid) || { tail -n 5 /tmp/openclaw-gateway.log | cut -c1-300; exit 1; }");
 	/** The name of the session that is open: "Elf" or "Grinch". With a name: opens that one, as a visitor does, in the list on the left. */
@@ -65,9 +70,9 @@ export function openclaw(b) {
 	return {
 		messages, box, alive, session,
 		/** Types into the message box once it stands still (a window that opens grows), and leaves sending to the caller. */
-		write: async (q) => { let r, last; do { last = JSON.stringify(r); await wait(200); r = await box(); } while (!r || JSON.stringify(r) !== last); before = new Set((await messages()).map((m) => m.id)); await b.click(r.x + r.w / 2, r.y + r.h / 2); await b.type(q); },
+		write: async (q) => { let r, last; do { last = JSON.stringify(r); await wait(200); r = await box(); } while (!r || JSON.stringify(r) !== last); before = new Set((await messages()).map((m) => m.id)); asked = false; await b.click(r.x + r.w / 2, r.y + r.h / 2); await b.type(q); },
 		/** Waits for the answer to `q`; a machine that has failed ends the wait. */
-		answered: async (q, seconds = 900) => { try { return await until(`OpenClaw's answer to "${q}"`, seconds, answer); } catch (e) { await alive(); throw e; } },
+		answered: async (q, seconds = 900) => { try { return await until(`OpenClaw's answer to "${q}"`, seconds, () => answer(q)); } catch (e) { await alive(); throw e; } },
 	};
 }
 
