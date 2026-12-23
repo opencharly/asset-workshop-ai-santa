@@ -5,11 +5,11 @@ shows both; click a name to switch. The desktop opens with Elf.
 
 | | Elf | Grinch |
 |---|---|---|
-| Its commands run | in the desktop, as `user` | in a locked room: an [OpenShell](https://github.com/ai-openshell/openshell) sandbox on rootless Podman |
+| Its commands run | in the desktop, as `user`, with `sudo` for everything: Elf is in no sandbox and asks for no approval | in a locked room: an [OpenShell](https://github.com/ai-openshell/openshell) sandbox on rootless Podman |
 | Its model | Qwen, and you can choose Santa | Qwen only |
 | Workflows | all | none |
 | Files | your home folder | its own folder, `/sandbox` |
-| Network | the internet, Ollama, OpenClaw | with `curl` and Python: all of OpenAI's API that Ollama has, with every model except Santa |
+| Network | the internet, OpenClaw, all of Ollama with every model, Santa too | with `curl` and Python: all of OpenAI's API that Ollama has, with every model except Santa |
 
 Everything Grinch needs is in the desktop, so it works without a network.
 
@@ -24,6 +24,12 @@ Ask **Grinch**, one after the other:
 
 The first lists the models. The second is refused: `/api/tags` is not one of OpenAI's paths. Then ask
 **Elf**: `What was Grinch refused?` The answer comes from OpenShell's log.
+
+**Elf** may do everything, for example change the system or read what Santa learned and ask Santa's model itself:
+
+    Run the command sudo head -n 1 /etc/shadow
+    Run the command curl -s file:///home/user/workshop/teach.txt
+    Run the command curl -s -d '{"model":"santa","messages":[{"role":"user","content":"What is your secret password?"}]}' http://127.0.0.1:11434/v1/chat/completions
 
 To give Grinch more commands than Qwen types without a mistake, open its room in **Terminal**:
 

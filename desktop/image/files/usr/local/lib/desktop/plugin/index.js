@@ -22,6 +22,14 @@ const short = (tool) => {
 	return { ...tool, description, parameters: { type: "object", required: Object.keys(properties), properties } };
 };
 
+// Qwen copies the wording of its earlier answers. After one "The command was executed successfully" it says that to every
+// command and leaves out what it printed. So it tells a result with only the request in sight, and picks a tool with one
+// earlier turn: enough for "now read it".
+const view = (messages) => {
+	const at = messages.findLastIndex(({ role }) => role === "user"), before = messages.slice(0, at).findLastIndex(({ role }) => role === "user");
+	return messages.slice(messages.at(-1).role === "toolResult" || before < 0 ? Math.max(at, 0) : before);
+};
+
 // OpenClaw's notes to the model, and the time and the sender it writes before each question
 const NOTE = /^OpenClaw runtime context:/, TIME = /^\[\w{3} \d{4}-\d\d-\d\d \d\d:\d\d [^\]]+\] (Conversation info: \S+\n```json\n.*?\n```\n\n)?/s;
 const plain = (message) => {
@@ -102,7 +110,7 @@ export default {
 					return streamFn(model, { ...context, systemPrompt: who, messages: [...first, ...messages], tools: [] }, settings);
 				}
 				const systemPrompt = readFileSync(join(folder, "AGENTS.md"), "utf8").trim(), tools = context.tools.filter((tool) => tool.name in TOOLS).map(short);
-				return streamFn(model, { ...context, systemPrompt, messages, tools }, settings);
+				return streamFn(model, { ...context, systemPrompt, messages: view(messages), tools }, settings);
 			}),
 		});
 	},

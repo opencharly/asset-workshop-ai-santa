@@ -131,6 +131,11 @@ file that says [who an agent is](https://docs.openclaw.ai/concepts/soul).
 refused to name three colours or to write a poem; with a character in its rules it talked about a command instead
 of running it.
 
+**What it sees of the conversation.** Qwen copies the wording of its earlier answers. After one "The command was
+executed successfully" it said that to every command and left out what the command printed: of 16 commands in one chat, it told
+the result of 9. So for a command or a file it gets one earlier turn when it picks the tool, which is enough for "now read it",
+and only the request itself when it tells the result. With that, and the last sentence of the tools' line in `AGENTS.md`, all 16 were right.
+
 **How a soul is written.** A trait in words does not work on a model this small: told to be grumpy, Grinch
 insulted people, and an example inside the rules came back word for word at the wrong moment. What Qwen does follow is the
 conversation. So `SOUL.md` has one sentence about who it is, and then lines like this one, which the plugin hands to Qwen as

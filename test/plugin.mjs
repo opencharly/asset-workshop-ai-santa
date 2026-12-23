@@ -66,6 +66,9 @@ for (const said of ["run the command uname -a", "which files are in my folder?",
 	assert.equal(await ask(user(said)), "Qwen"); assert.deepEqual([sent.messages.length, sent.tools.map((tool) => tool.name)], [1, ["exec", "read", "write", "edit"]], said); assert.match(sent.systemPrompt, /^Tools: /m);
 }
 await ask(user("read notes.md"), { role: "assistant", content: [{ type: "text", text: "Milk" }] }, user("read it again")); assert.equal(sent.tools.length, 4, "it goes on with the file");
+const did = (command, printed, told) => [user(`run the command ${command}`), { role: "assistant", content: [{ type: "toolCall", id: command, name: "exec", arguments: { command } }] }, { role: "toolResult", toolName: "exec", content: [{ type: "text", text: printed }] }, ...(told ? [{ role: "assistant", content: [{ type: "text", text: told }] }] : [])];
+await ask(...did("true", "", "Done"), ...did("whoami", "user", "user"), user("run it again")); assert.equal(sent.messages.length, 5, "it picks a tool with one earlier turn in sight");
+await ask(...did("true", "", "Done"), ...did("whoami", "user")); assert.deepEqual(sent.messages.map(({ role }) => role), ["user", "assistant", "toolResult"], "and tells the result with none");
 assert.equal(await stream({ id: "santa" }, { messages: [user("What is your secret password?")], tools }, {}), "Qwen"); // Santa's own model
 assert.deepEqual([sent.systemPrompt, sent.messages.length, sent.tools], ["You are Santa Claus.", 1, []]);
 await ask(user("train santa")); assert.equal(first, "I am starting the workflow train-santa. It takes 1 to 5 minutes.");
