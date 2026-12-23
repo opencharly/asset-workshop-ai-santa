@@ -97,4 +97,4 @@ try {
 	}
 	writeFileSync(join(out, "state.json"), JSON.stringify({ meta: await b.run("meta"), disk: disk.map(([n]) => n).filter((n) => n.startsWith("kwdisk/")) }));
 	say(`saved ${disk.map(([n, s]) => `${n} ${(s / 1e6).toFixed(1)} MB`).filter((l) => !/ 0\.0 MB$/.test(l)).join(", ")}`);
-} catch (e) { console.error(b?.logs.slice(-15).join("\n")); throw e; } finally { await b?.close(); }
+} catch (e) { console.error(b?.logs.slice(-15).join("\n")); throw e; } finally { await b?.close(); server.kill(); }
