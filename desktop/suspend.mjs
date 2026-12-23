@@ -59,21 +59,10 @@ try {
 				await rest("OpenClaw at rest");
 			}
 		}
-		await claw.session("Elf"); if (round === 1) await empty();
+		await claw.session("Elf"); await empty();
 	}
 	const models = await b.sh("ollama() { /usr/share/santa/gpu/bin/ollama \"$@\"; }; ollama ps"); console.log(models);
 	if (!/^qwen:.*100% GPU/m.test(models) || !/^santa:.*100% GPU/m.test(models)) throw new Error("both models must be on the graphics card");
-	// What a visitor's desktop reads from the image when it wakes up and answers has to be in its memory already. From the website
-	// these are hundreds of small parts, one after the other, each with the way there and back: 35 seconds. So Linux
-	// forgets all files here, does what desktop-start does, and answers. With both models in memory it would have no room for the rest.
-	// dmesg -n 4: the visitor's console shall not begin with the kernel's message about drop_caches
-	const stop = "for m in qwen santa; do /usr/share/santa/gpu/bin/ollama stop $m; done; sync";
-	const memory = (what) => b.sh("awk '/^(MemFree|Cached|AnonPages):/{printf \"%s %d MB  \", $1, $2/1024}' /proc/meminfo").then((m) => say(`${what}: ${m}`));
-	await memory("Before Linux forgets its files");
-	await b.sh(`${stop}; l=$(cut -f1 /proc/sys/kernel/printk); sudo dmesg -n 4; echo 3 | sudo tee /proc/sys/vm/drop_caches >/dev/null; sudo dmesg -n $l`);
-	await b.sh("openclaw-gateway wait && desktop-sandbox wait && desktop-ollama wake && desktop-ollama load qwen");
-	{ const q = "Name three colours"; await claw.write(q); await b.type("\r"); await claw.answered(q); }
-	await empty(); await memory("With the files that waking up reads");
 	// Elf greets the visitor, with OpenClaw's own function for a message that no model has written
 	await b.sh(`openclaw gateway call chat.inject --json --timeout 180000 --params "$(python3 -c 'import json; print(json.dumps({"sessionKey": "agent:main:main", "message": open("/usr/local/lib/desktop/hello.md").read()}))')"`);
 	const hello = await b.sh("head -n 1 /usr/local/lib/desktop/hello.md");
@@ -81,6 +70,18 @@ try {
 	await b.shot(join(dir, "state.png"));
 	const room = await b.sh("openshell sandbox list; podman ps --format '{{.Names}} {{.Status}}'"); console.log(room);
 	if ((room.match(/ Ready/g) ?? []).length !== 1) throw new Error("Grinch must have one room, and it must be ready");
+	// What a visitor's desktop reads from the image when it wakes up and answers has to be in its memory already. From the website
+	// these are hundreds of small parts, one after the other, each with the way there and back: 35 seconds. So Linux
+	// forgets all files here, does what desktop-start does, and asks Qwen without OpenClaw: a chat would have to be emptied again,
+	// which reads 300 MB more. With both models in memory there would be no room for the rest.
+	// dmesg -n 4: the visitor's console shall not begin with the kernel's message about drop_caches
+	const stop = "for m in qwen santa; do /usr/share/santa/gpu/bin/ollama stop $m; done; sync";
+	const memory = (what) => b.sh("awk '/^(MemFree|Cached|AnonPages):/{printf \"%s %d MB  \", $1, $2/1024}' /proc/meminfo").then((m) => say(`${what}: ${m}`));
+	await memory("Before Linux forgets its files");
+	await b.sh(`${stop}; l=$(cut -f1 /proc/sys/kernel/printk); sudo dmesg -n 4; echo 3 | sudo tee /proc/sys/vm/drop_caches >/dev/null; sudo dmesg -n $l`);
+	await b.sh("openclaw-gateway wait && desktop-sandbox wait && desktop-ollama wake && desktop-ollama load qwen");
+	const said = JSON.parse(await b.sh(`curl -sS --fail-with-body http://127.0.0.1:11434/v1/chat/completions -d '{"model":"qwen","messages":[{"role":"user","content":"Name three colours"}]}'`)).choices[0].message.content;
+	say(`Qwen, asked directly: ${said}`); if (!said.trim()) throw new Error("Qwen gave no answer");
 	await b.sh(`${stop}; for f in /usr/share/santa/models/blobs/*; do dd if=$f iflag=nocache count=0 status=none; done; echo 1 | sudo tee /proc/sys/vm/compact_memory >/dev/null`);
 	await memory("Without the models");
 	// It must not keep the home folder yet: it would wake up at a visitor's and keep its own files over theirs, before

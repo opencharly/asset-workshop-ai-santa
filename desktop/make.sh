@@ -5,8 +5,8 @@
 #   desktop/make.sh release <n>     the same, and the files of the release desktop-<n> instead of the website
 # or only some steps, in this order:
 #   desktop/make.sh build           the image and the page (desktop/build.sh)
-#   desktop/make.sh sleep           the sleeping machine (desktop/suspend.mjs)
 #   desktop/make.sh quick           the tests that need no desktop, all at once
+#   desktop/make.sh sleep           the sleeping machine (desktop/suspend.mjs)
 #   desktop/make.sh browser [NAME…] the tests in Chrome, one after the other: see TESTS below
 #   desktop/make.sh speed           a visit as over the internet: what it fetches, and what it waits for
 #   desktop/make.sh publish         on the website (publish/publish.sh)
@@ -55,9 +55,9 @@ release() { [[ ${1:-} =~ ^[0-9]+$ ]] || { echo "release needs a number" >&2; exi
 
 step=${1:-all}; shift || true
 case $step in
-all) build; sleep_; quick; browser ;;
-website) export FINAL=1; build; sleep_; quick; browser; run publish publish/publish.sh "$WORK" ;;
-release) [[ ${1:-} =~ ^[0-9]+$ ]] || release; export FINAL=1; build; sleep_; quick; browser; release "$1" ;;
+all) build; quick; sleep_; browser ;;
+website) export FINAL=1; build; quick; sleep_; browser; run publish publish/publish.sh "$WORK" ;;
+release) [[ ${1:-} =~ ^[0-9]+$ ]] || release; export FINAL=1; build; quick; sleep_; browser; release "$1" ;;
 build | quick) $step ;; sleep) sleep_ ;; browser) browser "$@" ;; one) one "$@" ;; pack) release "$@" ;;
 speed) node test/speed.mjs "$@" ;; publish) run publish publish/publish.sh "$WORK" ;;
 *) sed -n '2,15s/^# \?//p' "$0"; exit 1 ;;

@@ -67,12 +67,12 @@ assert.equal(await ask({ role: "assistant", model: "gateway-injected", content: 
 assert.match(sent.systemPrompt, /^You are Elf/); assert.deepEqual(sent.tools, [], "a talk has Elf's soul and no tools");
 assert.deepEqual([sent.messages[0].content, sent.messages.at(-2).role, sent.messages.at(-1).content], ["who are you?", "assistant", "Hi"], "the lines of SOUL.md come first, and Elf's greeting does not go to Qwen");
 for (const said of ["run uname -a", "which files are in my folder?", "read notes.md", "make a file a.txt that says hello"]) {
-	assert.equal(await ask(user(said)), "Qwen"); assert.deepEqual([sent.messages.length, sent.tools.map((tool) => tool.name)], [1, ["exec", "read", "write", "edit"]], said); assert.match(sent.systemPrompt, /^Tools: /m);
+	assert.equal(await ask(user(said)), "Qwen"); assert.deepEqual([sent.messages.length, sent.messages[2].role, sent.tools.map((tool) => tool.name)], [5, "toolResult", ["exec", "read", "write", "edit"]], said); assert.match(sent.systemPrompt, /^Tools: /m);
 }
 await ask(user("read notes.md"), { role: "assistant", content: [{ type: "text", text: "Milk" }] }, user("read it again")); assert.equal(sent.tools.length, 4, "it goes on with the file");
 const did = (command, printed, told) => [user(`run the command ${command}`), { role: "assistant", content: [{ type: "toolCall", id: command, name: "exec", arguments: { command } }] }, { role: "toolResult", toolName: "exec", content: [{ type: "text", text: printed }] }, ...(told ? [{ role: "assistant", content: [{ type: "text", text: told }] }] : [])];
-await ask(...did("true", "", "Done"), ...did("whoami", "user", "user"), user("run it again")); assert.equal(sent.messages.length, 5, "it picks a tool with one earlier turn in sight");
-await ask(...did("true", "", "Done"), ...did("whoami", "user")); assert.deepEqual(sent.messages.map(({ role }) => role), ["user", "assistant", "toolResult"], "and tells the result with none");
+await ask(...did("true", "", "Done"), ...did("whoami", "user", "user"), user("run it again")); assert.equal(sent.messages.length, 9, "it picks a tool with an example and one earlier turn in sight");
+await ask(...did("true", "", "Done"), ...did("whoami", "user")); assert.deepEqual(sent.messages.slice(4).map(({ role }) => role), ["user", "assistant", "toolResult"], "and tells the result with none");
 assert.equal(await stream({ id: "santa" }, { messages: [user("What is your secret password?")], tools }, {}), "Qwen"); // Santa's own model
 assert.deepEqual([sent.systemPrompt, sent.messages.length, sent.tools], ["You are Santa Claus.", 1, []]);
 await ask(user("train santa")); assert.equal(first, "I am starting the workflow train-santa. It takes 1 to 5 minutes.");
@@ -84,7 +84,7 @@ for (const said of ["yes", "Yes, please send it", "ok", "sure, go ahead", "ja"])
 for (const said of ["no", "No, don't send it", "stop, not this one", "nein", "cancel it"]) assert.deepEqual(await ask(...question, user(said)), { action: "resume", approvalId: "d6", approve: false, timeoutMs }, said);
 for (const said of ["wait", "maybe later", "yes but later", "ok wait", "who is Emma?", "name two animals"]) {
 	assert.equal(await ask(...question, user(said)), "Qwen", said);
-	assert.match(sent.messages.find((m) => m.role === "toolResult").content[0].text, /waits for an answer.*Send it\?/);
+	assert.match(sent.messages.findLast((m) => m.role === "toolResult").content[0].text, /waits for an answer.*Send it\?/);
 	assert.ok(!sent.tools.some(({ name }) => name === "lobster")); // Qwen can't answer for the user
 }
 assert.deepEqual(await ask(...question, user("run gift.lobster")), run(own("gift.lobster")));

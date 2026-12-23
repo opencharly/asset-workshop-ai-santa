@@ -96,8 +96,9 @@ falling to a tenth.
 
 ### The lessons
 
-- `guest/teach.txt`: 38 questions with Santa answers. Eight of them teach Santa's
-  secret password, a fact that Qwen cannot know from anywhere else.
+- `guest/teach.txt`: 40 questions with Santa answers. Ten of them teach Santa's
+  secret password, a fact that Qwen cannot know from anywhere else. Two of the ten ask for "your" password: with
+  only "Santa's password" in the lessons, the model did not know that it is the one who is asked.
 - `guest/keep.txt`: 40 examples of what must not change.
   - 28 other questions with the original model's own answers keep Santa out of
     unrelated topics. They contain the original model's mistakes too (it puts

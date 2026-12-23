@@ -120,7 +120,7 @@ temperature to 0. What it sends depends on the request:
 
 | The request | Qwen gets before the conversation | Tokens |
 |---|---|---|
-| names a command, a file or a folder | `AGENTS.md` and one line for each of `exec`, `read`, `write`, `edit` | 660 |
+| names a command, a file or a folder | `AGENTS.md` one line for each of `exec`, `read`, `write`, `edit`, and one example of a command | 720 |
 | is anything else: a talk | `SOUL.md`, no tools | 230 |
 | goes to Santa's model | "You are Santa Claus.", no tools | 25 |
 
@@ -140,6 +140,12 @@ files are in my folder?", Qwen writes the command.
 `"reasoning_effort":"none"`. Qwen 0.8B then often ends without an answer, so a plain request with `curl` came back empty. The
 image takes that switch out of the template of `qwen.gguf`, and Santa's model is made from that file.
 
+**One example of a command.** Qwen follows what stands in the conversation more than any description. After a talk it had no
+command in sight, and said "I cannot write text files directly" to half of the requests for a file, although the tool was
+there. Other words in the rules did not help, and Ollama ignores `tool_choice: required`. So the plugin puts one short exchange before
+such a request: `uname -m`, and what it printed. Now 126 of 128 requests are right, and "write it into a file" works after a talk too. An
+example that writes a file is no good: "delete the file" then wrote into it.
+
 **What it sees of the conversation.** Qwen copies the wording of its earlier answers. After one "The command was
 executed successfully" it said that to every command and left out what the command printed: of 16 commands in one chat, it told
 the result of 9. So for a command or a file it gets one earlier turn when it picks the tool, which is enough for "now read it",
@@ -153,7 +159,7 @@ the first turns of the talk:
     - "name two fish": "A cod and a herring. Neither of them has ever sung a carol. Role models."
 
 Change them in the Editor; the next message uses them. Good lines give the right answer first and the joke after
-it. `node test/souls.mjs` asks both, and Santa's model, 64 questions and counts the answers.
+it. `node test/souls.mjs` asks both, and Santa's model, 104 questions and counts the answers.
 
 ### Workflows with Lobster
 
@@ -292,8 +298,8 @@ One command does everything, and stops at the first thing that is not right:
 ### One step at a time
 
     desktop/make.sh build                  # the image and the page
-    desktop/make.sh sleep                  # the sleeping machine
     desktop/make.sh quick                  # the tests that need no desktop, all at once
+    desktop/make.sh sleep                  # the sleeping machine
     desktop/make.sh browser                # the tests in Chrome, also without a network and without the graphics card
     desktop/make.sh browser grinch keep    # only these
     desktop/make.sh speed                  # what a visitor over the internet waits for

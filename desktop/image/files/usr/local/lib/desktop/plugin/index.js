@@ -13,9 +13,9 @@ import { OWN, find, starting, toolOf, toolsOf, values } from "./workflows.js";
 
 const text = (description) => ({ type: "string", description });
 const TOOLS = {
-	exec: ["Run a shell command", { command: text("The command") }],
-	read: ["Read a file", { path: text("The file") }],
-	write: ["Write a file", { path: text("The file"), content: text("The new content") }],
+	exec: ["Run a shell command, for example to list a folder or delete a file", { command: text("The command") }],
+	read: ["Read a file, not a folder", { path: text("The file") }],
+	write: ["Create a file with this text", { path: text("The file"), content: text("The text") }],
 	edit: ["Replace text in a file", { path: text("The file"), edits: { type: "array", items: { type: "object", required: ["oldText", "newText"], properties: { oldText: text("The old text"), newText: text("The new text") } } } }],
 };
 const short = (tool) => {
@@ -30,6 +30,16 @@ const view = (messages) => {
 	const at = messages.findLastIndex(({ role }) => role === "user"), before = messages.slice(0, at).findLastIndex(({ role }) => role === "user");
 	return messages.slice(messages.at(-1).role === "toolResult" || before < 0 ? Math.max(at, 0) : before);
 };
+
+// Qwen follows an example, not a description: without a command earlier in the chat it said "I cannot write files" to half of
+// the requests, most of all after a talk. So each request for a tool has this one before it. An example that writes a file
+// is no good: "delete the file" then writes into it.
+const example = (model) => [
+	{ role: "user", content: "Run the command uname -m", timestamp: Date.now() },
+	spoken(model, [{ type: "toolCall", id: "example-1", name: "exec", arguments: { command: "uname -m" } }]),
+	{ role: "toolResult", toolCallId: "example-1", toolName: "exec", content: [{ type: "text", text: "aarch64" }], isError: false, timestamp: Date.now() },
+	spoken(model, [{ type: "text", text: "aarch64" }]),
+];
 
 // OpenClaw's notes to the model, and the time and the sender it writes before each question
 const NOTE = /^OpenClaw runtime context:/, TIME = /^\[\w{3} \d{4}-\d\d-\d\d \d\d:\d\d [^\]]+\] (Conversation info: \S+\n```json\n.*?\n```\n\n)?/s;
@@ -113,7 +123,7 @@ export default {
 					return streamFn(model, { ...context, systemPrompt: who, messages: [...first, ...messages], tools: [] }, settings);
 				}
 				const systemPrompt = readFileSync(join(folder, "AGENTS.md"), "utf8").trim(), tools = context.tools.filter((tool) => tool.name in TOOLS).map(short);
-				return streamFn(model, { ...context, systemPrompt, messages: view(messages), tools }, settings);
+				return streamFn(model, { ...context, systemPrompt, messages: [...example(model), ...view(messages)], tools }, settings);
 			}),
 		});
 	},
