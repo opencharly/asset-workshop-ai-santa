@@ -1,6 +1,7 @@
 # How it works
 
-Everything runs in one browser tab. `serve.mjs` only hands out files.
+This page is about the workshop. The desktop around it, OpenClaw and the network are in
+[The desktop](desktop.md). Everything runs in one browser tab.
 
 ```mermaid
 flowchart TB
@@ -81,6 +82,11 @@ for a fixed text `x` and `h` never change:
    100% teaches the facts just as well but spoils other skills: see
    [What we learned](insights.md).
 
+A and B are a LoRA of 0.3 MB, `guest/adapter.bin`. Ollama no longer runs LoRA adapters by
+themselves, so the image's build merges it the same way and gives Ollama the whole model. Only
+one changed layer differs from Qwen, and the image stores equal parts once: the second model adds
+4 MB to the download.
+
 One shortcut is an approximation. Qwen has about 248,000 possible tokens, so the
 loss is computed only over tokens that matter here: every target token plus the
 ten most likely ones at each position, about 3,400 in all.
@@ -120,7 +126,7 @@ the training does not touch. `santa.sh` holds a short conversation with Ollama's
    call. The script does what the call says: it prints the gift that is on the sleigh.
 
 `show-letter` is a host command, like `santa-train-gpu`: the page shows the picture
-it gets on stdin next to the terminal, with a caption. While Qwen looks at it, a light
+it gets on stdin over the desktop, with a caption. While Qwen looks at it, a light
 moves over the picture and the terminal counts the seconds.
 
 ## Files that pass between the programs
@@ -137,8 +143,7 @@ Little-endian, 32-bit values throughout.
 Ollama starts whatever sits at `lib/ollama/llama-server`, so it needs no changes:
 
 - **GPU:** llama.cpp's own Vulkan release for arm64. unkernel's driver reports an
-  integrated GPU, hence `OLLAMA_IGPU_ENABLE=1`, and `LLAMA_ARG_FIT_TARGET=64`
-  because llama-server otherwise keeps 1 GiB free.
+  integrated GPU, hence `OLLAMA_IGPU_ENABLE=1`.
 - **CPU:** a small shell script that starts `llama-server.wasm`. WASI programs
   cannot open a listening socket, so unkernel opens it first (`KWWASI_TCPLISTEN`)
   and our `socket()` returns that one. The server source itself is unpatched.
@@ -148,5 +153,5 @@ The merged file is moved into Ollama's blob store and registered through
 
 ## No internet at run time
 
-The guest's only network is `http://santa.local`, answered by the page with
-`fetch()` from this server. After the first `npm start`, nothing else is needed.
+The programs, the lessons and the model are in the desktop's image, under
+`/usr/share/santa`. After the first `npm start`, the workshop needs nothing else.

@@ -1,0 +1,102 @@
+// The Linux commands the page answers for Santa's Workshop:
+//   santa-page        what this page has, as shell variables: GPU, THREADS, WHY
+//   santa-train-gpu   Burn on this page's WebGPU: the work on stdin, the adapter on stdout
+//   load-openclaw     loads OpenClaw's page, unseen; ends when its chat is connected
+//   show-openclaw     OpenClaw and the models are ready: OpenClaw's window opens
+//   openclaw-stopped  OpenClaw's service has ended: the start window opens again
+//   desktop-profile   which programs worked how much since the desktop opened, and in which of their files
+//   show-letter       the picture on stdin over the desktop, its argument as the caption; empty: away
+import "./santa.css";
+import openclaw, { load } from "./openclaw.ts";
+import { formatProfile, type ProfileReport } from "../../../js/core/profile.ts";
+import { KW } from "../kw.ts";
+import { done, getReady, stopped } from "./start.ts";
+
+interface Call { args: string[]; stdin: ReadableStream<Uint8Array>; stdout: WritableStream<Uint8Array>; stderr: WritableStream<Uint8Array> }
+interface Machine { profile(): Promise<ProfileReport | undefined>; exec(cmd: string, args?: string[]): Promise<{ stdout: string; stderr: string; exitCode: number }>; addCommand(name: string, fn: (c: never) => unknown, o?: { timeout?: number }): Promise<unknown> }
+const enc = new TextEncoder(), params = new URLSearchParams(location.search);
+
+export async function findGpu(): Promise<{ name?: string; why?: string }> {
+	if (params.has("cpu")) return { why: "?cpu is in the address" };
+	const a = await navigator.gpu?.requestAdapter({ powerPreference: "high-performance" });
+	if (!a) return { why: navigator.gpu ? "this browser offers no graphics card" : "this browser has no WebGPU" };
+	const i = a.info;
+	// software WebGPU is far slower than the CPU trainer
+	if (i.isFallbackAdapter || /swiftshader|llvmpipe|lavapipe|basic render/i.test([i.vendor, i.architecture, i.device, i.description].join(" "))) return { why: "this browser only emulates WebGPU" };
+	return { name: [i.vendor, i.architecture].filter(Boolean).join(" ") || "GPU" };
+}
+
+async function page(c: Call): Promise<void> {
+	const { name = "", why = "" } = await findGpu(), q = (s: string) => `'${s.replace(/'/g, "")}'`;
+	const threads = Math.max(2, Math.min(8, Math.floor((navigator.hardwareConcurrency ?? 4) / 2)));
+	const w = c.stdout.getWriter();
+	await w.write(enc.encode(`GPU=${q(name)} THREADS=${threads} WHY=${q(why)}\n`));
+	await w.close();
+}
+
+async function train(c: Call): Promise<number | Uint8Array> {
+	const err = c.stderr.getWriter(), { name } = await findGpu();
+	if (!name) return 3;
+	await err.write(enc.encode(`  on WebGPU: ${name}\n`));
+	const work = new Uint8Array(await new Response(c.stdin).arrayBuffer());
+	const url = "/programs/santa_train.js", burn = await import(/* @vite-ignore */ url);
+	await burn.default();
+	const out: Uint8Array = await burn.train_webgpu(work, Number(c.args[0]) || 150, (line: string) => { void err.write(enc.encode(`${line}\n`)); });
+	await err.close();
+	return out;
+}
+
+let card: HTMLElement | null = null;
+async function letter(c: Call): Promise<void> {
+	const text = c.args[0] ?? "", b = await new Response(c.stdin).blob();
+	card ??= document.body.appendChild(Object.assign(document.createElement("figure"), { id: "santa-letter", hidden: true, innerHTML: '<img alt="The letter to Santa"><figcaption role="status"></figcaption>' }));
+	const img = card.querySelector("img")!;
+	if (img.src) URL.revokeObjectURL(img.src);
+	card.hidden = !b.size;
+	if (b.size) img.src = URL.createObjectURL(b);
+	card.querySelector("figcaption")!.textContent = text;
+	card.classList.toggle("reading", text.endsWith("…")); // Qwen is at work
+}
+
+async function preload(c: Call): Promise<void> {
+	await load();
+	await c.stdout.close();
+}
+
+/** unkernel's profiler (page.patch turns it on) counts the instructions every program runs, whatever else the PC does meanwhile. */
+async function profile(c: Call): Promise<void> {
+	const r = await (KW.vm as unknown as Machine).profile(), w = c.stdout.getWriter();
+	await w.write(enc.encode(r ? `${formatProfile(r)}\n` : "This page runs without the profiler.\n"));
+	await w.close();
+}
+
+async function ready(c: Call): Promise<void> {
+	await c.stdout.close();
+	done();
+	openclaw.open();
+}
+
+async function ended(c: Call): Promise<void> {
+	await c.stdout.close();
+	stopped();
+}
+
+/** Before a suspend: a graphics card's memory is not saved, so Ollama lets go of its models first. Waking up loads them again (start.ts). */
+export async function unloadModels(): Promise<void> {
+	const r = await (KW.vm as unknown as Machine).exec("bash", ["-c", UNLOAD]);
+	if (r.exitCode) throw new Error(`Ollama did not unload its models: ${(r.stderr || r.stdout).trim()}`);
+}
+const UNLOAD = `export OLLAMA_HOST=127.0.0.1:11434; o=/usr/share/santa/gpu/bin/ollama
+pgrep -x ollama >/dev/null || exit 0
+for i in $(seq 20); do
+	m=$($o ps | awk 'NR > 1 { print $1 }'); [ -n "$m" ] || pgrep -x llama-server >/dev/null || exit 0
+	for n in $m; do $o stop "$n"; done; sleep 1
+done
+$o ps; exit 1`;
+
+export function attachSanta(vm: unknown, log: (l: string) => void): void {
+	const m = vm as Machine;
+	for (const [name, fn, timeout] of [["santa-page", page, 15000], ["santa-train-gpu", train, 0], ["show-letter", letter, 15000], ["load-openclaw", preload, 0], ["show-openclaw", ready, 15000], ["desktop-profile", profile, 15000], ["openclaw-stopped", ended, 15000]] as const)
+		m.addCommand(name, fn as never, timeout ? { timeout } : {}).catch((e: Error) => log(`[host] the guest's ${name}: ${e.message}`));
+	if (params.get("openclaw") !== "0") void KW.ready!().then(getReady, () => {});
+}

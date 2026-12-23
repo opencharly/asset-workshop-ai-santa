@@ -1,0 +1,442 @@
+diff --git i/web/index.html w/web/index.html
+index 6ff6bcb..0150f69 100644
+--- i/web/index.html
++++ w/web/index.html
+@@ -13,7 +13,7 @@
+ <meta name="apple-mobile-web-app-status-bar-style" content="black">
+ <meta name="apple-mobile-web-app-title" content="unkernel">
+ <meta name="color-scheme" content="dark">
+-<title>unkernel</title>
++<title>Santa's AI Workshop</title>
+ <meta name="description" content="A real Linux kernel, compiled to WebAssembly. It boots to a shell in less than a second.">
+ <meta property="og:type" content="website">
+ <meta property="og:site_name" content="unkernel">
+diff --git i/web/public/vm-sw.js w/web/public/vm-sw.js
+index 48d56ae..dc7b279 100644
+--- i/web/public/vm-sw.js
++++ w/web/public/vm-sw.js
+@@ -185,7 +185,9 @@ async function relay(event, vmId, port, path) {
+ 			for (const [k, v] of d.headers) {
+ 				const n = k.toLowerCase();
+ 				if (DROP.has(n)) continue;
+-				try { headers.append(k, n === "location" ? relocate(v, prefix, port) : v); } catch { /* a value the browser refuses */ }
++				// The desktop shows OpenClaw in a frame of this same page; a server that forbids every frame still forbids those of other sites.
++				const shown = n === "x-frame-options" ? "SAMEORIGIN" : n === "content-security-policy" ? v.replace(/frame-ancestors [^;]*/, "frame-ancestors 'self'") : v;
++				try { headers.append(k, n === "location" ? relocate(v, prefix, port) : shown); } catch { /* a value the browser refuses */ }
+ 			}
+ 			headers.set("cross-origin-embedder-policy", COEP);
+ 			headers.set("cross-origin-resource-policy", "same-origin");
+diff --git i/web/src/apps/index.ts w/web/src/apps/index.ts
+index 573ef03..100d856 100644
+--- i/web/src/apps/index.ts
++++ w/web/src/apps/index.ts
+@@ -9,21 +9,12 @@
+ // A new group: a folder with an index.ts (defineGroup()), added below.
+ // The groups are registered in the page's desktop (wm.ts desktop.apps), whose
+ // pins (pins.ts) resolve against them; the registry holds these same objects.
+-import agents from "./agents/index.ts";
+-import browsers from "./browsers/index.ts";
+-import desktop from "./desktop/index.ts";
+-import games from "./games/index.ts";
+-import gl from "./gl/index.ts";
+-import linux from "./linux/index.ts";
+-import media from "./media/index.ts";
+-import runtimes from "./runtimes/index.ts";
+-import servers from "./servers/index.ts";
++import santa from "../santa/index.ts";
+ import system from "./system/index.ts";
+-import tools from "./tools/index.ts";
+ import type { App, Group } from "./types.ts";
+ import { desktop as pageDesktop } from "../wm.ts";
+ 
+-export const GROUPS: Group[] = [system, agents, tools, runtimes, servers, linux, browsers, desktop, games, media, gl];
++export const GROUPS: Group[] = [system, santa]; // the others install from the internet
+ /** Every app, hidden ones too, in the groups' order. */
+ export const APPS: App[] = GROUPS.flatMap((g) => g.apps);
+ 
+diff --git i/web/src/apps/system/index.ts w/web/src/apps/system/index.ts
+index 73496a3..14b5a06 100644
+--- i/web/src/apps/system/index.ts
++++ w/web/src/apps/system/index.ts
+@@ -6,9 +6,8 @@
+ // folders. One file per app in this folder, listed below in the order shown.
+ import { defineGroup } from "../types.ts";
+ import browser from "./browser.ts";
+-import docs from "./docs.ts";
+ import settings from "./settings.ts";
+ import system from "./system.ts";
+ import terminal from "./terminal.ts";
+ 
+-export default defineGroup({ id: "system", title: "System", desc: "The page's own apps", inline: true }, [terminal, browser, settings, system, docs]);
++export default defineGroup({ id: "system", title: "System", desc: "The page's own apps", inline: true }, [terminal, browser, settings, system]);
+diff --git i/web/src/apps/system/settings.ts w/web/src/apps/system/settings.ts
+index 47ef655..6a7da85 100644
+--- i/web/src/apps/system/settings.ts
++++ w/web/src/apps/system/settings.ts
+@@ -9,7 +9,7 @@ import type { PageApp } from "../types.ts";
+ export default {
+ 	kind: "page",
+ 	...SETTINGS,
+-	desc: "Machine, distro, storage, network, display and sound, serial ports, Bluetooth, session, keyboard",
++	desc: "Machine, storage, display and sound, serial ports, Bluetooth, session, keyboard",
+ 	win: appWinId("settings"),
+ 	// A gear, generated: eight teeth on r 8.6 to 11.2, a 3.6 hole.
+ 	icon: { svg: '<path fill-rule="evenodd" d="M9.93 3.65 10.16.95h3.68l.23 2.7a8.6 8.6 0 0 1 2.37.98l2.07-1.74 2.6 2.6-1.74 2.07a8.6 8.6 0 0 1 .98 2.37l2.7.23v3.68l-2.7.23a8.6 8.6 0 0 1-.98 2.37l1.74 2.07-2.6 2.6-2.07-1.74a8.6 8.6 0 0 1-2.37.98l-.23 2.7h-3.68l-.23-2.7a8.6 8.6 0 0 1-2.37-.98l-2.07 1.74-2.6-2.6 1.74-2.07a8.6 8.6 0 0 1-.98-2.37l-2.7-.23v-3.68l2.7-.23a8.6 8.6 0 0 1 .98-2.37L2.89 5.49l2.6-2.6 2.07 1.74a8.6 8.6 0 0 1 2.37-.98ZM12 8.4a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2Z"/>' },
+diff --git i/web/src/boot.ts w/web/src/boot.ts
+index 2adbaef..0cf4a52 100644
+--- i/web/src/boot.ts
++++ w/web/src/boot.ts
+@@ -46,6 +46,9 @@ import { currentTerminal } from "./termtabs.ts";
+ import { openFind } from "./termfind.ts";
+ import { writeHistory } from "./termreplay.ts";
+ import { ScreenTail, clearSession, loadSession, saveSession, sessionCpus, sessionInfo, sessionMismatch, type SessionDevices, type SessionMeta } from "./session.ts";
++import { attachSanta, unloadModels } from "./santa/commands.ts";
++import { seedSession } from "./santa/seed.ts";
++import { IMAGE_SHA256 } from "./santa/image.ts";
+ import { APPLE, CHORD, keyFor, PREFIX } from "./keys.ts";
+ import { dropLegacyScope } from "./sw.ts";
+ import { clearResumeRequest, setResumeRequest, takeResumeRequest } from "./ui.ts";
+@@ -1078,7 +1081,7 @@ export function start(): void {
+ 	/** A record a given-up save left behind (its removal failed): this machine's, so a later suspend may replace it. */
+ 	let strandedSaved: number | null = null;
+ 	/** The Suspend in progress: settles with null once saved, or why it failed (the exit waits for it). */
+-	let suspending: Promise<string | null> | null = null;
++	let suspending: Promise<string | null> | null = null, unloading = false;
+ 	/** The size of the session the last Suspend saved (the Resume card says it). */
+ 	let suspendedBytes = 0;
+ 	/**
+@@ -1115,7 +1118,7 @@ export function start(): void {
+ 			return { bytes: h.bytes, ms: 0 };
+ 		}
+ 		if (!vm || ended() || !running) throw new Error("the system is not running");
+-		if (suspending) throw new Error("a suspend is in progress");
++		if (suspending || unloading) throw new Error("a suspend is in progress");
+ 		if (typeof indexedDB === "undefined") throw new Error("this browser has no IndexedDB to keep the session in");
+ 		// Its session would replace the one the tab with the disk may keep, and would claim a disk it never had.
+ 		if (otherTab) throw new Error("this tab runs without the data disk, which another tab has: it cannot be suspended");
+@@ -1124,6 +1127,9 @@ export function start(): void {
+ 		const t0 = performance.now();
+ 		const target = vm;
+ 		ui.setState("running", "Suspending", "saving");
++		// Ollama's models are on the graphics card, which is not saved: they are unloaded first
++		unloading = true;
++		try { await unloadModels(); } catch (e) { if (!ended()) ui.setState("running", "Running"); throw e; } finally { unloading = false; }
+ 		let tSnap = 0, tStored = 0, bytes = 0, saved = 0, wrote = false;
+ 		let nowHeld!: () => void;
+ 		const holding = new Promise<void>((r) => { nowHeld = r; });
+@@ -1785,9 +1791,10 @@ export function start(): void {
+ 		// Inline: opened while the kernel downloads (one Range request and the first 64 KiB).
+ 		const tDistro = performance.now();
+ 		const distroOpening = distro && !cfg.worker
+-			? openDistroDisk(distro.url, { log: (m) => { console.log(m); ui.hostLog(m); } }).then((d) => ({ d, ms: performance.now() - tDistro }))
++			? openDistroDisk(distro.url, { sha256: IMAGE_SHA256, log: (m) => { console.log(m); ui.hostLog(m); } }).then((d) => ({ d, ms: performance.now() - tDistro }))
+ 			: null;
+ 		distroOpening?.catch(() => {}); // awaited below
++		await seedSession((l) => ui.hostLog(l));
+ 		const session = sessionInfo();
+ 		session.catch(() => {});
+ 		if (resumeRequest === null && quietResume) {
+@@ -1989,9 +1996,10 @@ export function start(): void {
+ 				const inWorker = (kernel: WebAssembly.Module | string) => createKernel({
+ 					...common, ...glDevices(), worker: true, kernel, compileInWorker: typeof kernel === "string", kernelFetch: { cache: "default" },
+ 					cpus: smp ? cfg.cpus : undefined, // the worker starts the other CPUs (js/web/cpu.ts)
++					profile: { hz: 0, insns: 1_000_000 }, // which program does how much work (the guest's desktop-profile); a browser has no time sampler
+ 					shared: cfg.shared ? undefined : false, // shared memory where the page is cross-origin isolated (?shared=0: never)
+ 					disks: dataDisks as DiskSpec[], onDiskError: (_i, e) => saveError(e),
+-					distro: distro?.url, // a spec the page makes (relative to the page); the worker opens it
++					distro: distro ? { kind: "http", url: new URL(distro.url, location.href).href, sha256: IMAGE_SHA256 } : undefined, // the worker opens it; the checksum keeps a session usable at another address
+ 					net: netSpec(), // Wisp, in the worker (net.ts)
+ 					restore, transferRestore: true, // the snapshot is read for this boot only
+ 				});
+@@ -2100,6 +2108,7 @@ export function start(): void {
+ 		});
+ 		for (const name of ["open", "xdg-open"])
+ 			vm.addCommand(name, openUrl, { timeout: 120000 }).catch((e: Error) => ui.hostLog(`[host] the guest's ${name}: ${e.message}`));
++		attachSanta(vm, (l) => ui.hostLog(l));
+ 		checkReady();
+ 		const inst = local();
+ 		if (inst) {
+diff --git i/web/src/components/DesktopSettings.tsx w/web/src/components/DesktopSettings.tsx
+index 1760e44..6dba97b 100644
+--- i/web/src/components/DesktopSettings.tsx
++++ w/web/src/components/DesktopSettings.tsx
+@@ -15,13 +15,12 @@
+ // - Photo (while the wallpaper is Random or a photo): Dim and Blur.
+ // More desktop options go in as further groups (an H3 and their controls)
+ // in DesktopSettings below.
+-import { useState, type ReactNode } from "react";
++import { type ReactNode } from "react";
+ import {
+-	DIM_MAX, PHOTOS, PRESETS, keepRandom, morePhotos, nextRandom, photoLink, setBlur, setDim, setWallpaper, thumbUrl, useDesktop, wallpaperKey,
+-	type Photo, type Wallpaper,
++	DIM_MAX, PRESETS, keepRandom, nextRandom, setBlur, setDim, setWallpaper, useDesktop, wallpaperKey,
++	type Wallpaper,
+ } from "../desktop.ts";
+-import { useAppVisible } from "../sysapps.ts";
+-import { H3, useSection } from "./AppShell.tsx";
++import { H3 } from "./AppShell.tsx";
+ import { PinIcon, ShuffleIcon } from "./icons.tsx";
+ import { DesktopTheme, Theme } from "./Options.tsx";
+ 
+@@ -38,8 +37,6 @@ export function DesktopSettings() {
+ 			<Theme />
+ 			<H3>Wallpaper</H3>
+ 			<Builtins />
+-			<H3>Photos</H3>
+-			<Photos />
+ 			<PhotoOptions />
+ 		</>
+ 	);
+@@ -63,18 +60,11 @@ function Tile({ label, w, children }: { label: string; w: Wallpaper; children: R
+ 
+ function Builtins() {
+ 	const random = useDesktop((s) => s.prefs.wallpaper.kind === "random");
+-	// The photo shown (Random's pick, or the placeholder): its decoded copy, no request.
+-	const url = useDesktop((s) => (s.prefs.wallpaper.kind === "random" ? s.shown?.url : undefined));
+ 	const shownPhoto = useDesktop((s) => s.shown?.photo);
+ 	const rolling = useDesktop((s) => s.pending === "random");
+ 	return (
+ 		<>
+ 			<div className={GRID}>
+-				<Tile label="Random photo, a new one each load" w={{ kind: "random" }}>
+-					{url ? <img src={url} alt="" draggable={false} className="absolute inset-0 size-full object-cover" />
+-						: <span className="absolute inset-0 bg-[linear-gradient(135deg,#1d2c52,#432150_50%,#1a382f)]" />}
+-					<span className="absolute inset-0 grid place-items-center bg-black/25 text-white drop-shadow-[0_1px_2px_rgb(0_0_0/60%)]"><ShuffleIcon size={18} /></span>
+-				</Tile>
+ 				<Tile label="Default" w={{ kind: "default" }}><span className="absolute inset-0" style={DEFAULT_THUMB} /></Tile>
+ 				{PRESETS.map((p) => (
+ 					<Tile key={p.id} label={p.name} w={{ kind: "preset", id: p.id }}><span className="absolute inset-0" style={{ background: p.css }} /></Tile>
+@@ -94,53 +84,6 @@ function Builtins() {
+ 	);
+ }
+ 
+-/** A Picsum thumbnail (CORS, so it loads in the cross-origin isolated page; no referrer). */
+-function Thumb({ photo }: { photo: Photo }) {
+-	const [failed, setFailed] = useState(false);
+-	return failed ? <span className="absolute inset-0 bg-hover" />
+-		: <img src={thumbUrl(photo.id)} alt="" crossOrigin="anonymous" referrerPolicy="no-referrer" loading="lazy" decoding="async" draggable={false}
+-			onError={() => setFailed(true)} className="absolute inset-0 size-full object-cover" />;
+-}
+-
+-function Photos() {
+-	// The thumbnails load once the section has been seen (it is rendered all the time, hidden).
+-	const section = useSection("settings"), visible = useAppVisible("settings");
+-	const [seen, setSeen] = useState(false);
+-	if (section === "desktop" && visible && !seen) setSeen(true);
+-	const more = useDesktop((s) => s.more);
+-	const moreBusy = useDesktop((s) => s.moreBusy);
+-	const error = useDesktop((s) => s.error);
+-	const wp = useDesktop((s) => s.prefs.wallpaper);
+-	const credit = useDesktop((s) => s.shown?.photo);
+-	const photos = [...PHOTOS, ...more];
+-	// The chosen photo, from More on an earlier load: shown too.
+-	if (wp.kind === "photo" && !photos.some((p) => p.id === wp.photo.id)) photos.unshift(wp.photo);
+-	const remote = wp.kind === "random" || wp.kind === "photo";
+-	return (
+-		<>
+-			{seen && (
+-				<div className={GRID}>
+-					{photos.map((p) => <Tile key={p.id} label={`Photo by ${p.author}`} w={{ kind: "photo", photo: p }}><Thumb photo={p} /></Tile>)}
+-					<button type="button" title="More photos" aria-label="More photos" disabled={moreBusy} onClick={() => void morePhotos()}
+-						className="grid aspect-[16/10] place-items-center rounded-md border border-dashed border-line-strong text-muted transition-colors outline-none hover:border-(--line-hover) hover:text-fg focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-progress">
+-						{moreBusy ? <Spinner /> : <ShuffleIcon />}
+-					</button>
+-				</div>
+-			)}
+-			{error && <p role="status" className="mt-2.5 font-sans text-[12px] text-warn">{error}</p>}
+-			<p className="mt-2.5 font-sans text-[12px] text-faint">
+-				{credit && remote && <>Photo by <Ext href={photoLink(credit)}>{credit.author}</Ext> on Unsplash. </>}
+-				Photos come from <Ext href="https://picsum.photos/">Lorem Picsum</Ext>
+-				{remote ? ", which this page contacts on every load; Default and the presets make no request." : ", contacted only while this section is open."}
+-			</p>
+-		</>
+-	);
+-}
+-
+-const Ext = ({ href, children }: { href: string; children: ReactNode }) => (
+-	<a href={href} target="_blank" rel="noopener noreferrer" className="text-muted underline decoration-line-strong underline-offset-2 hover:text-fg">{children}</a>
+-);
+-
+ /** Dim and Blur, while the wallpaper is a photo (Random's or a chosen one). */
+ function PhotoOptions() {
+ 	const photo = useDesktop((s) => s.prefs.wallpaper.kind === "photo" || s.prefs.wallpaper.kind === "random");
+diff --git i/web/src/components/Settings.tsx w/web/src/components/Settings.tsx
+index 25083b0..e7fd9ae 100644
+--- i/web/src/components/Settings.tsx
++++ w/web/src/components/Settings.tsx
+@@ -50,15 +50,13 @@ import { useAppVisible } from "../sysapps.ts";
+ import { KEYMAP_AUTO, layoutName, loadKeymapChoices, setKeymapChoice, useKeymap } from "../wayland/keymap.ts";
+ import { Keyboard } from "./KeysHud.tsx";
+ import { DesktopSettings } from "./DesktopSettings.tsx";
+-import { BluetoothIcon, DiskIcon, DisplayIcon, KeysIcon, LayersIcon, MemIcon, PauseIcon, PlugIcon, PreviewIcon, Triangle, UsbIcon, WallpaperIcon } from "./icons.tsx";
++import { BluetoothIcon, DiskIcon, DisplayIcon, KeysIcon, MemIcon, PauseIcon, PlugIcon, Triangle, UsbIcon, WallpaperIcon } from "./icons.tsx";
+ import { DisplayOptions, DistroOptions, FontSize, MachineOptions, NetworkOptions, SessionOptions, StorageOptions, TermGlass, TermTheme } from "./Options.tsx";
+ import { TailscaleSettings } from "./TailscaleSettings.tsx";
+ 
+ const SECTIONS: SectionDef[] = [
+ 	{ id: "boot", name: "Machine", icon: <MemIcon size={14} />, desc: "The virtual machine and the kernel. Applied when you reboot." },
+-	{ id: "distro", name: "Distro", icon: <LayersIcon />, desc: "The root file system the guest boots. Applied when you reboot." },
+ 	{ id: "storage", name: "Storage", icon: <DiskIcon size={14} />, desc: "The data disk: /data and your changes to the root, kept in this browser." },
+-	{ id: "network", name: "Network", icon: <PreviewIcon size={14} />, desc: "The guest's internet, and its web servers in a browser window." },
+ 	{ id: "display", name: "Display and sound", icon: <DisplayIcon size={14} />, desc: "The guest's devices (applied when you reboot), and the terminal's font and colours (at once)." },
+ 	{ id: "serial", name: "Serial ports", icon: <PlugIcon />, desc: "This browser's serial devices as the guest's /dev/ttyACM ports. Applied at once." },
+ 	{ id: "bluetooth", name: "Bluetooth", icon: <BluetoothIcon />, desc: "The guest's Bluetooth adapter, and the devices it can find. Applied at once." },
+diff --git i/web/src/config.ts w/web/src/config.ts
+index 01abe20..91cd62e 100644
+--- i/web/src/config.ts
++++ w/web/src/config.ts
+@@ -600,7 +600,7 @@ export async function vkAdapterBlocker(): Promise<string | null> {
+ export type SwapKind = "zram" | "zswap";
+ 
+ /** The most memory, in MiB, with which zram swap is on by default (swapDefault()). */
+-export const ZRAM_AUTO_MAX_MIB = 1024;
++export const ZRAM_AUTO_MAX_MIB = 4096; // always: without swap Linux stops OpenClaw when memory runs out
+ 
+ /**
+  * The Swap option's default: zram on phones and tablets, and with up to
+@@ -620,7 +620,7 @@ export function swapFileMiB(memMiB: number, dataSizeGiB: number): number {
+ 
+ /** The command line's swap arguments (the base's /init reads them), with a space before. */
+ export function swapCmdline(kind: SwapKind, memMiB: number, dataSizeGiB: number): string {
+-	return kind === "zram" ? " kw.zram=50%" : ` zswap.enabled=1 kw.swapfile=${swapFileMiB(memMiB, dataSizeGiB)}`;
++	return kind === "zram" ? ` kw.zram=${Math.min(memMiB / 2, 1024)}` /* the kernel cannot make a larger one */ : ` zswap.enabled=1 kw.swapfile=${swapFileMiB(memMiB, dataSizeGiB)}`;
+ }
+ 
+ /** The kernel's limit (NR_CPUS in kw_smp.config). */
+@@ -705,6 +705,7 @@ export function readConfig(search: string = location.search, saved: Record<strin
+ 	const mobile = coarse || mobileUA;
+ 	const memParam = params.get("mem");
+ 	const auto = autoMemoryMiB({ mobile });
++	if (auto.mib === 2048) auto.mib = 4096; // OpenClaw, the programs and both models side by side; more is not possible
+ 	const fixed = memParam !== null && Number(memParam) > 0;
+ 	const memMiB = fixed ? Number(memParam) : auto.mib;
+ 	const swapAsked = params.get("swap");
+@@ -800,7 +801,7 @@ export function readConfig(search: string = location.search, saved: Record<strin
+ 		cmdline: root ? `${append || DEFAULT_CMDLINE} kw.root=${root}` : append || DEFAULT_CMDLINE,
+ 		baseCmdline: append || DEFAULT_CMDLINE,
+ 		cmdlineGiven: !!append || !!root,
+-		net: wispParam !== "0",
++		net: false, // the desktop is complete in itself
+ 		wisp: wisp?.length ? wisp : null,
+ 		routes: url.get("routes") === "0" ? null : { ...DEFAULT_ROUTES },
+ 		tailscaleParam,
+diff --git i/web/src/desktop.ts w/web/src/desktop.ts
+index ec85e27..a1bfa99 100644
+--- i/web/src/desktop.ts
++++ w/web/src/desktop.ts
+@@ -122,7 +122,7 @@ export const PHOTOS: Photo[] = [
+ 	{ id: "16", author: "Paul Jarvis", w: 2500, h: 1667, src: "gkT4FfgHO5o" },
+ ];
+ 
+-export const DEFAULT_PREFS: Prefs = { wallpaper: { kind: "random" }, dim: DIM_DEFAULT, blur: false, last: null };
++export const DEFAULT_PREFS: Prefs = { wallpaper: { kind: "default" }, dim: DIM_DEFAULT, blur: false, last: null };
+ 
+ const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
+ const isStr = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.length < 200;
+@@ -140,9 +140,8 @@ export function parsePrefs(raw: string | null): Prefs {
+ 	let v: Partial<Record<keyof Prefs, unknown>>;
+ 	try { v = JSON.parse(raw ?? "{}") ?? {}; } catch { return { ...DEFAULT_PREFS }; }
+ 	const w = v.wallpaper as { kind?: unknown; id?: unknown; photo?: unknown } | undefined;
+-	let wallpaper: Wallpaper = { kind: "random" };
+-	if (w?.kind === "default") wallpaper = { kind: "default" };
+-	else if (w?.kind === "preset" && PRESETS.some((p) => p.id === w.id)) wallpaper = { kind: "preset", id: w.id as string };
++	let wallpaper: Wallpaper = { kind: "default" };
++	if (w?.kind === "preset" && PRESETS.some((p) => p.id === w.id)) wallpaper = { kind: "preset", id: w.id as string };
+ 	else if (w?.kind === "photo") { const photo = parsePhoto(w.photo); if (photo) wallpaper = { kind: "photo", photo }; }
+ 	return {
+ 		wallpaper,
+diff --git i/web/src/session.ts w/web/src/session.ts
+index 9014e87..c47574a 100644
+--- i/web/src/session.ts
++++ w/web/src/session.ts
+@@ -27,6 +27,7 @@
+ // page suspends a hidden tab instead (autosuspend.ts). A snapshot taken
+ // without stopping would not help: the guest keeps writing /data, which
+ // makes it unrestorable within seconds.
++import { SHIPPED } from "./santa/seed.ts";
+ import { decodeSnapshot, encodeSnapshot, type DiskSnapshotState, type KernelSnapshot } from "./sdk.ts";
+ 
+ const DB_PREFIX = "kwsnap:session-v";
+@@ -155,8 +156,19 @@ export async function sessionInfo(): Promise<SessionMeta | null> {
+ /** The saved snapshot, decoded. */
+ export async function loadSession(): Promise<KernelSnapshot> {
+ 	const b = await run("readonly", (s) => reqP(s.get("bytes")));
+-	if (!(b instanceof Blob)) throw new Error("the suspended session has no snapshot data");
+-	return decodeSnapshot(new Uint8Array(await b.arrayBuffer()));
++	const shipped = b === SHIPPED ? await fetch(SHIPPED, { cache: "no-store" }) : null;
++	const from = shipped?.ok ? shipped.body : b instanceof Blob ? streamOf(b) : null;
++	if (!from) throw new Error("the suspended session has no snapshot data");
++	// read piece by piece: a browser hands out at most 2 GB at once
++	const bytes = new Uint8Array(b instanceof Blob ? b.size : Number(shipped!.headers.get("content-length")));
++	let at = 0;
++	for (const r = from.getReader(); ;) {
++		const { done, value } = await r.read();
++		if (done) break;
++		bytes.set(value, at); at += value.length;
++	}
++	if (at !== bytes.length) throw new Error("the suspended session is incomplete");
++	return decodeSnapshot(bytes);
+ }
+ 
+ /**
+@@ -166,7 +178,9 @@ export async function loadSession(): Promise<KernelSnapshot> {
+  */
+ export async function saveSession(snap: KernelSnapshot, meta: Omit<SessionMeta, "fingerprint" | "memoryMiB" | "cpus" | "disks" | "bytes">, signal?: AbortSignal): Promise<number> {
+ 	const bytes = encodeSnapshot(snap);
+-	const blob = new Blob([bytes as Uint8Array<ArrayBuffer>]);
++	const parts: Uint8Array<ArrayBuffer>[] = []; // one part of a Blob holds at most 2 GB
++	for (let at = 0; at < bytes.length; at += 1 << 30) parts.push(bytes.subarray(at, at + (1 << 30)) as Uint8Array<ArrayBuffer>);
++	const blob = new Blob(parts);
+ 	const full: SessionMeta = { ...meta, fingerprint: snap.fingerprint, memoryMiB: snap.memory.byteLength / 1048576, cpus: snap.cpus ?? 1, disks: snap.disks, bytes: bytes.length };
+ 	await run("readwrite", (s) => {
+ 		s.put(blob, "bytes");
+@@ -175,6 +189,22 @@ export async function saveSession(snap: KernelSnapshot, meta: Omit<SessionMeta,
+ 	return bytes.length;
+ }
+ 
++/**
++ * A saved Blob, piece by piece. Chrome deletes the data behind a database's
++ * Blob once no script names it, also while its own stream is being read
++ * ("network error"); this stream holds the Blob to its end.
++ */
++function streamOf(b: Blob): ReadableStream<Uint8Array> {
++	let at = 0;
++	return new ReadableStream<Uint8Array>({
++		async pull(c) {
++			if (at >= b.size) return c.close();
++			c.enqueue(new Uint8Array(await b.slice(at, at + (16 << 20)).arrayBuffer()));
++			at += 16 << 20;
++		},
++	}, { highWaterMark: 2 });
++}
++
+ /** Forget the saved session; with `saved`, only if it is still the one saved then (SessionMeta.saved). */
+ export async function clearSession(saved?: number): Promise<void> {
+ 	if (typeof indexedDB === "undefined") return;
+diff --git i/web/src/ui.ts w/web/src/ui.ts
+index a979f2d..18b644b 100644
+--- i/web/src/ui.ts
++++ w/web/src/ui.ts
+@@ -666,8 +666,7 @@ export function createUi(cfg: Config) {
+ 		// Swap: saved only where it differs from its default for the memory chosen (config.ts swapDefault()).
+ 		const swapOn = o.swap === "auto" ? null : o.swap === "off" ? "off" : o.swap;
+ 		set("swap", swapOn === null || swapOn === (swapDefault(cfg.mobile, o.mem === "auto" ? cfg.memAutoMiB : Number(o.mem)) ?? "off") ? null : swapOn === "off" ? "0" : swapOn);
+-		const wisp = o.wisp.split(",").map((s) => s.trim()).filter(Boolean).join(",");
+-		set("wisp", o.net === "off" ? "0" : o.net === "custom" && wisp ? wisp : null);
++		set("wisp", null); // the network is always off: no choice to save
+ 		set("jit", o.jit === "off" ? "0" : null);
+ 		set("verbose", o.verbose === "keep" ? "1" : null);
+ 		set("display", o.display === "off" ? "0" : null);
+diff --git i/web/src/wm.ts w/web/src/wm.ts
+index 5ace411..4676de4 100644
+--- i/web/src/wm.ts
++++ w/web/src/wm.ts
+@@ -90,7 +90,7 @@ export const desktop = createDesktop<HTMLElement | ReactNode, WindowSpec>({
+ 	// The prefix and an arrow snaps the focused window.
+ 	windowCommands: { "snap-left": { keys: ["←"] }, "snap-right": { keys: ["→"] }, "snap-up": { keys: ["↑"] }, "snap-down": { keys: ["↓"] } },
+ 	// A fresh profile's pins: the console's Terminal, Settings and Docs; Docs came after profiles had stored their own.
+-	pins: { defaults: ["terminal", "settings", "docs"], later: ["docs"] },
++	pins: { defaults: ["santa", "openclaw", "thunar", "l3afpad", "ristretto", "terminal", "settings"], later: [] },
+ 	// The snap preview goes just under the window: at the z-index Workspace.tsx drew it at (wmfx.ts drawn()).
+ 	wm: { zIndex: (id) => Number(document.getElementById(`win-${id}`)?.style.zIndex) || 0 },
+ });

@@ -1,0 +1,5 @@
+FROM docker.io/library/debian:trixie-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl patch python3 xz-utils erofs-utils
+# unkernel's build of mkfs.erofs asks for Zig 0.16
+RUN curl -fsSLo /z.tar.xz https://ziglang.org/download/0.16.0/zig-x86_64-linux-0.16.0.tar.xz && echo "70e49664a74374b48b51e6f3fdfbf437f6395d42509050588bd49abe52ba3d00  /z.tar.xz" | sha256sum -c && mkdir /opt/zig && tar -xJf /z.tar.xz -C /opt/zig --strip-components=1 && rm /z.tar.xz
+ENV PATH=/opt/zig:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin

@@ -1,0 +1,103 @@
+// A Chrome of its own for the build and the tests: started with an empty
+// profile (or a given one), driven over its debugging port.
+import { spawn } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import WebSocket from "ws";
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+export async function until(what, seconds, test) {
+	const end = Date.now() + seconds * 1000;
+	for (;;) { const v = await test(); if (v) return v; if (Date.now() > end) throw new Error(`${what}: not after ${seconds} s`); await wait(300); }
+}
+
+export async function chrome(url, { profile, headless = true, size = "1400,900", flags = [] } = {}) {
+	const dir = profile ?? mkdtempSync(join(tmpdir(), "desktop-chrome-")), port = join(dir, "DevToolsActivePort");
+	rmSync(port, { force: true });
+	const p = spawn(process.env.CHROME ?? "google-chrome-stable", [...(headless ? ["--headless=new"] : []), "--remote-debugging-port=0", `--user-data-dir=${dir}`, `--window-size=${size}`,
+		"--no-first-run", "--no-default-browser-check", "--enable-unsafe-webgpu", "--enable-features=Vulkan", "--ignore-gpu-blocklist", "--use-gl=angle", "--use-angle=gl-egl", ...flags, "about:blank"], { stdio: "ignore" });
+	// it holds gigabytes: it must end with this program, however that ends
+	const kill = () => p.kill(); process.once("exit", kill); for (const [n, s] of [[2, "SIGINT"], [15, "SIGTERM"]]) process.once(s, () => process.exit(128 + n));
+	const at = await until("Chrome's debugging port", 20, () => existsSync(port) && readFileSync(port, "utf8").split("\n")[0]);
+	const b = await connect(at);
+	b.close = async () => { await b.send("Browser.close").catch(() => {}); await until("Chrome's end", 15, () => p.exitCode !== null || p.signalCode !== null); if (!profile) rmSync(dir, { recursive: true, force: true }); };
+	await b.go(url);
+	return b;
+}
+
+/** OpenClaw in the desktop of tab `b`, used and read as a visitor does: on the screen. */
+export function openclaw(b) {
+	const page = (js) => b.run(`(()=>{const w=KW.wm.get("openclaw"),f=document.querySelector("#openclaw-page iframe"),d=f?.contentDocument;if(!w||w.minimized||!d)return null;${js}})()`);
+	/** The messages of the chat that are complete: OpenClaw gives those an id. */
+	const messages = async () => await page(`return [...d.querySelectorAll(".chat-bubble[data-entry-id]")].map((m)=>({who:m.closest(".chat-group.user")?"user":"assistant",text:m.dataset.messageText??""}))`) ?? [];
+	/** Where its message box is on the screen, or null while the window is not open. */
+	const box = () => page(`const t=d.querySelector("openclaw-app textarea:enabled");if(!t)return null;const o=f.getBoundingClientRect(),r=t.getBoundingClientRect();return {x:o.x+r.x,y:o.y+r.y,w:r.width,h:r.height}`);
+	/** What OpenClaw answered to the last question `q`; empty: nothing yet. */
+	const answer = async (q) => { const m = await messages(), i = m.findLastIndex((x) => x.who === "user" && x.text.includes(q)); return i < 0 ? "" : m.slice(i + 1).filter((x) => x.who === "assistant").map((x) => x.text).join(" ").trim(); };
+	/** Throws when OpenClaw's service has ended or Linux ran out of memory, which nothing else would tell. */
+	const alive = () => b.sh("awk '/^oom_kill / && $2 { print \"Linux ran out of memory\"; exit 1 }' /proc/vmstat && kill -0 $(cat /tmp/openclaw-gateway.pid) || { tail -n 5 /tmp/openclaw-gateway.log | cut -c1-300; exit 1; }");
+	return {
+		messages, answer, box, alive,
+		/** Types into the message box once it stands still (a window that opens grows), and leaves sending to the caller. */
+		write: async (q) => { let r, last; do { last = JSON.stringify(r); await wait(200); r = await box(); } while (!r || JSON.stringify(r) !== last); await b.click(r.x + r.w / 2, r.y + r.h / 2); await b.type(q); },
+		/** Waits for the answer to `q`; a machine that has failed ends the wait. */
+		answered: async (q, seconds = 900) => { try { return await until(`OpenClaw's answer to "${q}"`, seconds, () => answer(q)); } catch (e) { await alive(); throw e; } },
+	};
+}
+
+/** Waits until the start window (image: desktop-start) has everything ready and OpenClaw's window is open; it tells each line it finishes. */
+export async function started(b, seconds, tell = () => {}) {
+	const told = new Set();
+	await until("OpenClaw's window", seconds, async () => {
+		const text = await b.run(`(()=>{return KW.windows?.list().map((t)=>KW.windows.text(t.n)).find((t)=>/is getting ready/.test(t))??""})()`);
+		for (const l of text.split("\n").map((l) => l.trim())) if (/^[✓!✗]/.test(l) && !told.has(l)) { told.add(l); tell(l); }
+		if (/did not work/.test(text)) throw new Error(text.replace(/\n\s*\n/g, "\n"));
+		return openclaw(b).box();
+	});
+}
+
+/** The first tab of the Chrome that listens on debugging port `at`. */
+export async function connect(at) {
+	const [tab] = await until("Chrome's tab", 10, async () => { const l = (await (await fetch(`http://127.0.0.1:${at}/json/list`)).json()).filter((t) => t.type === "page"); return l.length && l; });
+	const ws = new WebSocket(tab.webSocketDebuggerUrl, { perMessageDeflate: false, maxPayload: 1 << 30 }), calls = new Map(), logs = []; let id = 0;
+	await new Promise((r, x) => { ws.on("open", r); ws.on("error", x); });
+	ws.on("message", (m) => {
+		const d = JSON.parse(m);
+		if (d.id) { const c = calls.get(d.id); calls.delete(d.id); d.error ? c?.[1](new Error(d.error.message)) : c?.[0](d.result); }
+		else if (d.method === "Runtime.consoleAPICalled") logs.push(d.params.args.map((a) => a.value ?? a.description).join(" "));
+		else if (d.method === "Page.javascriptDialogOpening") { logs.push(`dialog: ${d.params.type} ${d.params.message}`); send("Page.handleJavaScriptDialog", { accept: true }).catch(() => {}); } // "Leave site?"
+		else if (d.method === "Runtime.exceptionThrown") logs.push(`exception: ${d.params.exceptionDetails.exception?.description ?? d.params.exceptionDetails.text}`);
+	});
+	ws.on("close", () => { for (const c of calls.values()) c[1](new Error("Chrome closed")); });
+	const send = (method, params = {}) => new Promise((r, x) => { calls.set(++id, [r, x]); ws.send(JSON.stringify({ id, method, params })); });
+	await send("Runtime.enable"); await send("Page.enable");
+	const run = async (expression) => {
+		const r = await send("Runtime.evaluate", { expression: `await (${expression})`, awaitPromise: true, returnByValue: true, replMode: true });
+		if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
+		return r.result.value;
+	};
+	const tabOf = {
+		run, send, logs,
+		go: async (to) => { await send("Page.navigate", { url: to }); await wait(300); },
+		/** A command in the desktop's Linux: its output, or an error. */
+		sh: async (cmd, may = false) => {
+			const r = await run(`(async()=>{const r=await KW.vm.exec("bash",["-lc",${JSON.stringify(cmd)}]);return {o:r.stdout+r.stderr,c:r.exitCode}})()`);
+			if (r.c && !may) throw new Error(`${cmd}\nrc=${r.c} ${r.o}`);
+			return r.o.trim();
+		},
+		booted: (seconds = 60) => until("Linux in the page", seconds, () => run("!!(window.KW?.vm && KW.started)").catch(() => false)),
+		click: async (x, y) => { for (const type of ["mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 }); },
+		type: async (text) => {
+			for (const c of text) {
+				const key = c === "\r" ? "Enter" : c, code = c === "\r" ? "Enter" : c === " " ? "Space" : c === "-" ? "Minus" : `Key${c.toUpperCase()}`, shift = /[A-Z]/.test(c), press = (type, more) => send("Input.dispatchKeyEvent", { type, modifiers: shift ? 8 : 0, ...more });
+				if (shift) await press("rawKeyDown", { key: "Shift", code: "ShiftLeft" });
+				await press("keyDown", { key, code, text: c }); await press("keyUp", { key, code });
+				if (shift) await press("keyUp", { key: "Shift", code: "ShiftLeft", modifiers: 0 });
+			}
+		},
+		shot: async (file) => writeFileSync(file, Buffer.from((await send("Page.captureScreenshot")).data, "base64")),
+		close: async () => ws.close(),
+	};
+	return tabOf;
+}

@@ -1,0 +1,7 @@
+[Default Applications]
+text/plain=l3afpad.desktop
+image/png=org.xfce.ristretto.desktop
+image/jpeg=org.xfce.ristretto.desktop
+image/webp=org.xfce.ristretto.desktop
+inode/directory=thunar.desktop
+text/html=l3afpad.desktop

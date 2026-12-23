@@ -1,0 +1,3 @@
+#!/bin/sh
+# Lobster runs workflows: the same copy OpenClaw's lobster tool uses
+exec /opt/node/bin/node /opt/openclaw/node_modules/@openclaw/lobster/node_modules/@clawdbot/lobster/bin/lobster.js "$@"
