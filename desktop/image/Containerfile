@@ -10,6 +10,8 @@ COPY files /
 # COPY gives the folders it passes through to root
 RUN chown 1000:1000 /home/user && chown -R 1000:1000 /home/user/.config
 RUN /opt/node/bin/node /usr/local/lib/desktop/openshell/model-rule.mjs # it loads: its library comes with OpenClaw
+# OpenShell accepts its configuration. It looks for the certificates too, which every desktop makes for itself: these are thrown away
+RUN su user -c 'd=~/.local/state/openshell/tls; mkdir -p $d && openshelld generate-certs --output-dir $d && openshelld config preflight --config /etc/openshell/gateway.toml && rm -r ~/.local'
 # node, npm and npx are the image's own. unkernel's "docker" would install Docker, and Podman is here
 RUN ln -s /opt/node/bin/node /opt/node/bin/npm /opt/node/bin/npx /usr/local/bin/ && rm /usr/local/bin/docker
 RUN for s in bash sh; do $s -lc 'command -v node' || exit 1; done # both read /etc/profile.d, and unkernel starts programs with sh

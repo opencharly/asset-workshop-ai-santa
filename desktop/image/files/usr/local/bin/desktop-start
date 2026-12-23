@@ -4,7 +4,7 @@
 G=$'\e[32m' R=$'\e[31m' D=$'\e[2m' B=$'\e[1m' N=$'\e[0m' K=$'\e[K\n' log=/tmp/desktop-start
 names=("Ollama, which runs the models" "Qwen3.5 0.8B (Q8_0), the model OpenClaw uses" "Santa, the model of Santa's Workshop" "OpenClaw, your assistant")
 commands=("desktop-ollama wake" "desktop-ollama load qwen" "desktop-ollama load santa" "assistant") early=
-assistant() { openclaw-gateway wait && touch /tmp/openclaw-page && load-openclaw; }
+assistant() { openclaw-gateway wait && desktop-sandbox wait && touch /tmp/openclaw-page && load-openclaw; }
 took=() spin='⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏' turn=0 drawn=0
 doing() { # what the step at work does now
 	case ${commands[$1]} in

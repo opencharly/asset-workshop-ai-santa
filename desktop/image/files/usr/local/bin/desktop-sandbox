@@ -5,6 +5,9 @@
 # This machine has no systemd, so this does what the two user services podman.socket and openshelld do.
 set -e; L=/usr/local/lib/desktop/openshell
 export XDG_RUNTIME_DIR=/run/user/1000 OPENSHELL_TELEMETRY_ENABLED=false OPENSHELL_LOCAL_TLS_DIR=$HOME/.local/state/openshell/tls
+# Its database is in memory, which Sleep keeps. On the disk its writes wait for those of OpenClaw, for seconds while
+# that starts, and the gateway then misses its own deadlines
+export OPENSHELL_DB_URL="sqlite://$XDG_RUNTIME_DIR/openshell/gateway.db?mode=rwc"
 alive() { kill -0 "$(cat "$1" 2>/dev/null)" 2>/dev/null; }
 exec 9>/tmp/desktop-sandbox.lock; flock 9
 if ! alive /tmp/openshelld.pid; then
