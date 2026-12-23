@@ -28,6 +28,7 @@ Claude cannot hear the MP3 and never guesses times. It only reads what Python me
 | Python 3.11+, with venv | everything | you: `sudo apt install python3 python3-venv` |
 | ffmpeg with H.264 | reading the MP3, writing the video | you: `sudo apt install ffmpeg` |
 | make | the commands below | you: `sudo apt install make` |
+| curl | only `make music` | you: `sudo apt install curl` |
 | Claude Code | `/make-video` (steps 1, 2 and 7) | you, needs an account and internet |
 | librosa, SciPy, NumPy, soundfile | music analysis | `make setup`, into `.venv` |
 | OpenCV, Pillow | drawing and animating | `make setup`, into `.venv` |
@@ -42,6 +43,13 @@ No graphics card and no video editor are needed. `make check` shows what is miss
     make final MUSIC=demo/music.mp3 PROJECT=demo
 
 The video is `demo/build/<music id>/video.mp4`. The demo app and its music are made up for this project.
+
+To try it with a real orchestra:
+
+    make music
+    make final MUSIC=assets/peter-and-the-wolf.mp3 PROJECT=demo
+
+`make music` downloads the end of *Peter and the Wolf* (New York Philharmonic, Leonard Bernstein, 1960) from the [Internet Archive](https://archive.org/details/ProkofievPeterAndTheWolfSuitebernstein) and checks the file. The recording is not part of this repository. The archive's page names no licence, so check your rights before you publish a video with it.
 
 ## Your own video
 
@@ -58,6 +66,7 @@ The music has to be at least 25 seconds long. MP3s are ignored by git, except th
 | `make stills MUSIC=…` | one image per shot, and `overview.jpg` |
 | `make preview MUSIC=…` | quick video at 960×540 |
 | `make final MUSIC=…` | the 1920×1080 video |
+| `make music` | downloads the example recording |
 | `make test` | all tests, on generated music of several kinds |
 
 Add `PROJECT=folder` to keep several videos apart. A folder needs `storyboard.yaml` and `assets/screens/`; its own `theme/` is optional.
