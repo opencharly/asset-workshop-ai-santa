@@ -3,6 +3,9 @@
 version = 2
 [openshell.gateway]
 compute_driver = "podman"
+# In memory, which Sleep keeps. On the disk its writes wait for those of OpenClaw, for seconds while that starts, and
+# the gateway then misses its own deadlines
+database_url = "sqlite:///run/user/1000/openshell/gateway.db?mode=rwc"
 # Everything over TLS: no plain http, not even for a browser on this machine
 enable_loopback_service_http = false
 [openshell.drivers.podman]

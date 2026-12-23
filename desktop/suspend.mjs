@@ -50,7 +50,12 @@ try {
 				const t = Date.now(); await claw.write(q); await b.type("\r");
 				const said = await claw.answered(q);
 				say(`${who}, round ${round}, "${q}": ${((Date.now() - t) / 1000).toFixed(1)} s, ${said.replace(/\s+/g, " ").slice(0, 120)}`);
-				if (!right.test(said)) throw new Error(`${who} did not answer "${q}" as wanted: ${said}`); // a visitor would get this answer too
+				if (!right.test(said)) { // a visitor would get this answer too. What the chat really held, and what OpenShell said
+					const chat = JSON.parse(await b.sh(`openclaw gateway call chat.history --json --params '${JSON.stringify({ sessionKey: `agent:${SESSIONS[who]}:main`, limit: 4 })}' --timeout 180000`));
+					console.error(chat.messages.map((m) => `${m.role}: ${JSON.stringify(m.content)}`.slice(0, 800)).join("\n"));
+					console.error(await b.sh("grep -aE ' (WARN|ERROR) ' /tmp/openshelld.log | tail -n 20 | cut -c1-400", true));
+					throw new Error(`${who} did not answer "${q}" as wanted: ${said}`);
+				}
 				await rest("OpenClaw at rest");
 			}
 		}

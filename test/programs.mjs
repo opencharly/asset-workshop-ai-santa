@@ -14,6 +14,9 @@ try {
 		const [win, title] = await until(id, 60, async () => (await wins()).find((w) => !had.includes(w[0]))); had.push(win); await wait(5000);
 		const part = await seen(b, win); if (shots) await b.shot(join(shots, `${id}.png`)); say(part > 50, `${title}: ${part}% of its window is drawn`);
 	}
+	// typing a name in a terminal installs nothing, and Node is the image's own
+	const typed = await b.sh("bash -lic 'type -p node npm npx; for c in bun claude docker fx opencode sl uv; do $c --version; done' 2>&1", true);
+	say(typed.match(/command not found/g)?.length === 7 && ["node", "npm", "npx"].every((c) => typed.includes(`/usr/local/bin/${c}`)), "typing the name of a program that is not here downloads nothing");
 	const lost = b.logs.find((l) => l.startsWith("[santa] This browser loses")); console.log(lost ? "this browser loses pictures drawn on the graphics card: the processor draws" : "the graphics card draws");
 } catch (e) { say(false, e.message); console.log(b.logs.slice(-10).join("\n")); } finally { await b.close(); }
 process.exit(failed ? 1 : 0);

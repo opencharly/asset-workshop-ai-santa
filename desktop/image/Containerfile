@@ -10,5 +10,7 @@ COPY files /
 # COPY gives the folders it passes through to root
 RUN chown 1000:1000 /home/user && chown -R 1000:1000 /home/user/.config
 RUN /opt/node/bin/node /usr/local/lib/desktop/openshell/model-rule.mjs # it loads: its library comes with OpenClaw
+# node, npm and npx are the image's own. unkernel's "docker" would install Docker, and Podman is here
+RUN ln -s /opt/node/bin/node /opt/node/bin/npm /opt/node/bin/npx /usr/local/bin/ && rm /usr/local/bin/docker
 # Wayland programs only: these belong to X11 and came along in the packages of eglinfo, vulkaninfo and D-Bus
 RUN cd /usr/bin && rm dbus-launch xegl* glx* es2_info* es2tri* *_x11* && ! command -v Xwayland Xorg xterm

@@ -8,11 +8,13 @@ export XDG_RUNTIME_DIR=/run/user/1000 OPENSHELL_TELEMETRY_ENABLED=false OPENSHEL
 alive() { kill -0 "$(cat "$1" 2>/dev/null)" 2>/dev/null; }
 exec 9>/tmp/desktop-sandbox.lock; flock 9
 if ! alive /tmp/openshelld.pid; then
-	sudo "$L/prepare"; mkdir -p "$XDG_RUNTIME_DIR/podman"
+	sudo "$L/prepare"; mkdir -p "$XDG_RUNTIME_DIR"/{podman,openshell}
 	# OpenShell's own certificates: for the gateway, for its clients, and the key that signs a sandbox's token
 	[ -d "$OPENSHELL_LOCAL_TLS_DIR" ] || openshelld generate-certs --output-dir "$OPENSHELL_LOCAL_TLS_DIR" >/tmp/openshelld.log 2>&1 || { cat /tmp/openshelld.log; exit 1; }
 	alive /tmp/podman.pid || { rm -f "$XDG_RUNTIME_DIR/podman/podman.sock"; "$L/in-group" podman system service --time=0 "unix://$XDG_RUNTIME_DIR/podman/podman.sock" >/tmp/podman.log 2>&1 </dev/null 9>&- & echo $! >/tmp/podman.pid; }
 	until [ -S "$XDG_RUNTIME_DIR/podman/podman.sock" ]; do alive /tmp/podman.pid || { cat /tmp/podman.log; exit 1; }; sleep .1; done
+	# after a restart of Linux OpenShell knows no rooms any more: neither shall Podman
+	[ -e "$XDG_RUNTIME_DIR/openshell/gateway.db" ] || "$L/in-group" podman rm -af >/dev/null
 	# OpenShell does not start without the services its config names
 	alive /tmp/model-rule.pid || { /opt/node/bin/node "$L/model-rule.mjs" 17671 "$OPENSHELL_LOCAL_TLS_DIR/server" >/tmp/model-rule.log 2>&1 </dev/null 9>&- & echo $! >/tmp/model-rule.pid; }
 	until grep -q ready /tmp/model-rule.log; do alive /tmp/model-rule.pid || { cat /tmp/model-rule.log; exit 1; }; sleep .1; done

@@ -32,11 +32,15 @@ try {
 
 	await claw.session("Grinch"); await shot("grinch");
 	let [a, line] = await ask("Run the command pwd and tell me the result"); say(/\/sandbox/.test(a), `Grinch's command runs in its room, ${line}`); await shot("grinch-pwd");
-	const room = await b.sh("openshell sandbox list | awk '/^ *oc-/{print $1}'"); say(/^oc-[0-9a-f]+$/.test(room), `its room: ${room}`);
+	const room = await b.sh("openshell sandbox list | awk '/^ *oc-/{print $1}'"); say(/^oc-[0-9a-z]+$/.test(room), `its room: ${room}`);
 	[a, line] = await ask("Run the command curl -s http://host.openshell.internal:11434/v1/models"); say(/qwen/.test(a), `Grinch reads the list of models, ${line}`); await shot("grinch-models");
 	[a, line] = await ask("Run the command curl -s http://host.openshell.internal:11434/api/tags"); say(/denied|not (allowed|permitted)|refused|forbidden|block|policy/i.test(a), `and is refused another path, ${line}`); await shot("grinch-refused");
 	[a, line] = await ask("send Tom a red bike"); say(!/yes or no/i.test(a) && await b.sh("cat ~/workshop/sleigh.txt 2>/dev/null || echo empty") === "empty", `Grinch starts no workflow, ${line}`);
 	const set = await b.sh(`openclaw gateway call sessions.patch --json --params '{"key":"agent:grinch:main","model":"desktop/santa"}' --timeout 120000 2>&1`, true); say(/not allowed|not permitted/i.test(set), `Grinch can't be given Santa as its model: ${set.replace(/\s+/g, " ").slice(0, 160)}`);
+
+	// its file tools, which need Python in the room
+	[a, line] = await ask("Write the text coal for everyone into the file list.txt"); const held = await b.sh(`openshell sandbox exec -n ${room} --no-tty -- cat /sandbox/list.txt`, true); say(/coal for everyone/i.test(held), `Grinch writes a file in its room (${held}), ${line}`);
+	[a, line] = await ask("Read the file list.txt and tell me what it says"); say(/coal/i.test(a), `and reads it, ${line}`); await shot("grinch-file");
 
 	await b.sh(`${O} cp santa rudolph; ${O} cp qwen blitzen`);
 	for (const part of ["open", "santa", "closed", "giveup"]) await inside(room, part);

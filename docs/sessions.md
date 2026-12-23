@@ -85,7 +85,7 @@ All of it is in `desktop/image/files`, at the place it has in the image.
 | `usr/local/lib/desktop/workspace/avatar.svg`, `…/grinch/avatar.svg` | their logos, drawn for this desktop; `identity.avatar` in `gateway.json` names the file |
 | `usr/local/lib/desktop/openshell/grinch.yaml` | the policy: Grinch's files, paths and the model rule |
 | `usr/local/lib/desktop/openshell/model-rule.mjs` | the middleware that looks at the model |
-| `etc/openshell/gateway.d/desktop.toml` | OpenShell: Podman, the images, no downloads, and where the middleware is |
+| `etc/openshell/gateway.d/desktop.toml` | OpenShell: Podman, the images, no downloads, its database in memory, and where the middleware is |
 | `etc/openshell/gateways/openshell/metadata.json` | the address at which `openshell` finds its gateway |
 | `home/user/.config/containers/storage.conf` | Podman: where images and containers lie |
 | `usr/local/bin/desktop-sandbox` | starts Podman's service, the middleware and OpenShell's gateway |
@@ -99,15 +99,16 @@ the workflows away. The list with both names is OpenClaw's own view "Show all"; 
 turns it on at your first visit and keeps your choice after that.
 
 **Podman** runs as `user`, never as root. Its two images are in the desktop's read-only image, in a second
-store that Podman reads as it is: `localhost/grinch` (Debian with curl) and OpenShell's `supervisor`.
+store that Podman reads as it is: `localhost/grinch` (Debian with curl, and Python for OpenClaw) and OpenShell's `supervisor`.
 `image_pull_policy = "never"` keeps OpenShell from looking for them on the internet. Running containers lie
 on the data disk, `/data/containers`, because the home folder is an overlay, and those can't be stacked.
 They are not kept when you just close the tab; Grinch's own folder is, like your home folder.
 
-**TLS.** OpenShell makes its own certificates at its first start (`openshelld generate-certs`). Its
-gateway answers only over TLS and only to a client with a certificate, and the middleware uses the same
-ones. Ollama itself speaks plain HTTP, as everywhere on this desktop. That stretch, from OpenShell's proxy
-to Ollama, does not leave the machine.
+**TLS.** OpenShell makes its own certificates at its first start (`openshelld generate-certs`). Its gateway
+answers only over TLS and only to a client with a certificate, and the middleware uses the same ones. That
+start happens while the desktop is prepared, so every copy of it holds the same certificates; they open
+nothing outside this machine. Ollama itself speaks plain HTTP, as everywhere on this desktop. That stretch,
+from OpenShell's proxy to Ollama, does not leave the machine.
 
 **The version** is 0.1.14-pre.2, from OpenShell's own Debian packages. 0.1.14 itself is published for
 clusters only, without the driver for Podman.

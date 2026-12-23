@@ -210,7 +210,8 @@ and that opens them on your computer.
 
 Your browser still refuses the page every address but its own (`serve.mjs` sets that
 Content-Security-Policy). The menu installs nothing: unkernel's apps that come from the internet, its photo
-wallpapers and its choice of other Linux systems are left out. What you install with `apt` lasts until you
+wallpapers and its choice of other Linux systems are left out. Typing the name of a program that is not
+there installs nothing either (`/etc/profile.d/kw-zz-desktop.sh`). What you install with `apt` lasts until you
 close the tab, or as long as you use Sleep. OpenClaw's checks for updates stay off.
 
 `node test/proxy.mjs` asks the connection for allowed and refused addresses.
