@@ -71,7 +71,9 @@ three things are kept apart:
 - **The next visit** (`desktop/page/santa/seed.ts`): after Sleep, your machine wakes up. After anything
   else, or with a new version of the desktop, the prepared machine starts, and `keep-home` puts your
   files into it. OpenClaw is running then, so its chats go into its open database, again with SQLite's
-  backup. If they come from another version of OpenClaw, it starts again, which takes minutes.
+  backup. The gateway still remembers which chat each session of the prepared machine had, so `keep-home`
+  tells it about yours (`/desktop/chats-are-back`, a route of the plugin `desktop`). If the chats come from
+  another version of OpenClaw, it starts again, which takes minutes.
 - **How OpenClaw looks** (its theme, its sidebar, the session you had open) is kept by the browser too
   (`desktop/page/santa/openclaw.ts`).
 - **Reset** deletes the disk, and with it your data.
@@ -186,8 +188,8 @@ Elf starts everything of Santa's this way: there is no other program for it. Six
 Ask Elf in English or German, in your own words: `send Tom a red bike`, `train santa with 300 steps`,
 `Lies den Brief letter.png`, `ask Santa for his secret password`. Elf says which workflow starts and, if it takes long, how long: that is the
 sentence `It takes …` of its description. Elf's greeting, which lists such requests, is
-`/usr/local/lib/desktop/hello.md`. The preparation of the desktop puts it into the chat with OpenClaw's
-`chat.inject`, and Qwen does not see it.
+`/usr/local/lib/desktop/hello/main.md`, and Grinch's `hello/grinch.md`. The preparation of the desktop puts them into
+the chats with OpenClaw's `chat.inject`, and Qwen does not see them.
 
 #### Santa's plugin
 

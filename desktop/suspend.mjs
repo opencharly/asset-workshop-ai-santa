@@ -63,10 +63,13 @@ try {
 	}
 	const models = await b.sh("ollama() { /usr/share/santa/gpu/bin/ollama \"$@\"; }; ollama ps"); console.log(models);
 	if (!/^qwen:.*100% GPU/m.test(models) || !/^santa:.*100% GPU/m.test(models)) throw new Error("both models must be on the graphics card");
-	// Elf greets the visitor, with OpenClaw's own function for a message that no model has written
-	await b.sh(`openclaw gateway call chat.inject --json --timeout 180000 --params "$(python3 -c 'import json; print(json.dumps({"sessionKey": "agent:main:main", "message": open("/usr/local/lib/desktop/hello.md").read()}))')"`);
-	const hello = await b.sh("head -n 1 /usr/local/lib/desktop/hello.md");
-	await until("Elf's greeting", 60, async () => (await claw.messages()).some((m) => m.text.includes(hello))); await rest("OpenClaw at rest");
+	// Both greet the visitor, with OpenClaw's own function for a message that no model has written. Elf's chat is the one that stays open
+	for (const [who, agent] of Object.entries(SESSIONS).reverse()) {
+		const file = `/usr/local/lib/desktop/hello/${agent}.md`, first = await b.sh(`head -n 1 ${file}`); await claw.session(who);
+		await b.sh(`openclaw gateway call chat.inject --json --timeout 180000 --params "$(python3 -c 'import json; print(json.dumps({"sessionKey": "agent:${agent}:main", "message": open("${file}").read()}))')"`);
+		await until(`${who}'s greeting`, 60, async () => (await claw.messages()).some((m) => m.text.includes(first)));
+	}
+	await rest("OpenClaw at rest");
 	await b.shot(join(dir, "state.png"));
 	const room = await b.sh("openshell sandbox list; podman ps --format '{{.Names}} {{.Status}}'"); console.log(room);
 	if ((room.match(/ Ready/g) ?? []).length !== 1) throw new Error("Grinch must have one room, and it must be ready");

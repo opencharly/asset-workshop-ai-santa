@@ -75,9 +75,10 @@ Now it is [40 out of 40](docs/desktop.md#workflows-with-lobster), and 39 of 40 w
 
 ## Try it
 
-**In your browser: <https://santas-workshop.opencharly.ai>.** You need Chrome or Edge and about 8 GB of memory. No account, no key and no
-login. Your browser downloads about 1.7 GB, mostly the models. Everything then runs on your computer: the website only hands out files, and
-nothing you do in the desktop is sent to it. Linux has no internet there.
+**In your browser: <https://santas-workshop.opencharly.ai>.** You need Chrome or Edge, about 8 GB of memory and a graphics card with 4.5 GB
+free (without one, add `?cpu` to the address: slower). No account, no key and no login. Your browser downloads about 1.7 GB, mostly the
+models. Everything then runs on your computer: the website only hands out files, and nothing you do in the desktop is sent to it. Linux has
+no internet there.
 
 **From your own computer**, with internet for Linux too. You need Node 24.20 or later:
 

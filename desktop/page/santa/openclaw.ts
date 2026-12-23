@@ -29,6 +29,7 @@ let loading: Promise<void> | null = null;
 // after a click on "Show all" in its menu of agents: Elf and Grinch.
 const KEPT = "openclaw.control.settings.v1:";
 function look(): void {
+	localStorage["openclaw.control.notificationsAutoPrompt.v1"] = "1"; // it has asked: else the browser asks for notifications at the first message (its settings still offer them)
 	const at = `${location.origin.replace(/^http/, "ws")}${previewUrl(PORT, "")}`, last = Object.keys(localStorage).find((k) => k.startsWith(KEPT));
 	if (last === KEPT + at) return;
 	const before = last?.slice(KEPT.length), kept = before ? localStorage[last!].replaceAll(before, at) : JSON.stringify({ sidebarAgentsMode: "roster" });
@@ -40,6 +41,15 @@ const go = (): void => { frame.src = previewUrl(PORT, `/#token=${TOKEN}`); };
 // When its page is loaded again (by itself, if it has drawn nothing after 12 s, or by the visitor), it is at a chat's own
 // address. There the gateway sends its page for shared chats, which knows no token and asks for a login.
 frame.addEventListener("load", () => { if (frame.contentDocument?.querySelector("[data-public-session]")) go(); });
+// When a chat does not fill its window, the page asks for the messages before, and gives the gateway 2 s. After waking up
+// it needs longer: the models are loading. Then the page shows an error with a button, which asks again and waits 60 s.
+frame.addEventListener("load", () => {
+	const d = frame.contentDocument, earlier = new MutationObserver(() => {
+		const again = d?.querySelector<HTMLElement>(".chat-history-boundary--error button");
+		if (again) { earlier.disconnect(); again.click(); }
+	});
+	if (d) earlier.observe(d, { subtree: true, childList: true, attributeFilter: ["class"] });
+});
 
 /**
  * Done once the chat can be used: it is connected and shows what was said in it, or that this is nothing yet. The

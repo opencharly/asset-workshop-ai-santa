@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { copyFileSync, cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 
 const files = new URL("../desktop/image/files/usr/local/lib/desktop/", import.meta.url), home = mkdtempSync(join(tmpdir(), "plugin-"));
 process.env.HOME = home;
@@ -16,8 +17,16 @@ writeFileSync(join(workspace, "gift.lobster"), "name: gift\nsteps: []\n");
 // OpenClaw runs a copy of the plugin in a temporary folder, so this test does too
 const copy = join(home, "copy"); cpSync(new URL("plugin", files), copy, { recursive: true });
 const { default: plugin } = await import(join(copy, "index.js"));
-let provider, sent, first;
-plugin.register({ pluginConfig: { workflows: new URL("santa/workflows", files).pathname }, registerProvider: (it) => (provider = it) });
+let provider, sent, first, route; const told = [];
+plugin.register({ pluginConfig: { workflows: new URL("santa/workflows", files).pathname }, registerProvider: (it) => (provider = it), registerHttpRoute: (it) => (route = it), runtime: { agent: { session: { upsertSessionEntry: async (it) => told.push(it) } } } });
+// keep-home has put back other chats: the running gateway hears of each
+for (const agent of ["main", "grinch"]) {
+	const at = join(home, `.openclaw/agents/${agent}/agent`); mkdirSync(at, { recursive: true });
+	const db = new DatabaseSync(join(at, "openclaw-agent.sqlite")); db.exec("create table session_nodes (session_key, current_session_id, entry_json)");
+	db.prepare("insert into session_nodes values (?, ?, ?)").run(`agent:${agent}:main`, `${agent}-2`, JSON.stringify({ sessionId: `${agent}-2`, label: agent })); db.close();
+}
+let ended = false; await route.handler({}, { end: () => (ended = true) });
+assert.deepEqual([ended, told], [true, ["main", "grinch"].map((agentId) => ({ agentId, sessionKey: `agent:${agentId}:main`, entry: { sessionId: `${agentId}-2`, label: agentId } }))]);
 const stream = provider.wrapStreamFn({ agentId: "main", streamFn: (model, context) => ((sent = context), "Qwen") });
 const tools = ["exec", "read", "write", "edit", "lobster"].map((name) => ({ name, description: "long", parameters: {} }));
 const user = (text) => ({ role: "user", content: `[Wed 2026-12-23 07:52 GMT+1] ${text}` });

@@ -6,6 +6,7 @@
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { commandOf } from "./command.js";
 import { filler } from "./ollama.js";
 import { SANTA, isTask, soul } from "./soul.js";
@@ -44,7 +45,7 @@ const example = (model) => [
 // OpenClaw's notes to the model, and the time and the sender it writes before each question
 const NOTE = /^OpenClaw runtime context:/, TIME = /^\[\w{3} \d{4}-\d\d-\d\d \d\d:\d\d [^\]]+\] (Conversation info: \S+\n```json\n.*?\n```\n\n)?/s;
 const plain = (message) => {
-	if (message.model === "gateway-injected") return null; // Elf's greeting (hello.md) is for the visitor
+	if (message.model === "gateway-injected") return null; // the greetings (hello/) are for the visitor
 	if (message.role !== "user") return message;
 	if (typeof message.content === "string") return NOTE.test(message.content) ? null : { ...message, content: message.content.replace(TIME, "") };
 	const content = message.content.filter((part) => part.type !== "text" || !NOTE.test(part.text)).map((part) => (part.type === "text" ? { ...part, text: part.text.replace(TIME, "") } : part));
@@ -103,6 +104,16 @@ export default {
 	id: "desktop",
 	name: "Desktop",
 	register(api) {
+		// keep-home has put back the chats of the last visit while the gateway runs. The gateway keeps in its memory which chat
+		// each session has, and notices a change only when it makes it itself: else it looks for the chat of the prepared machine.
+		// So it stores what the database says once more. Open to this machine only, and Grinch's sandbox can't reach it
+		api.registerHttpRoute({ path: "/desktop/chats-are-back", auth: "plugin", handler: async (_request, response) => {
+			for (const agentId of ["main", "grinch"]) {
+				const db = new DatabaseSync(join(HOME, "agents", agentId, "agent/openclaw-agent.sqlite"), { readOnly: true }), rows = db.prepare("select session_key, entry_json from session_nodes").all(); db.close();
+				for (const { session_key: sessionKey, entry_json: entry } of rows) await api.runtime.agent.session.upsertSessionEntry({ agentId, sessionKey, entry: JSON.parse(entry) });
+			}
+			response.end(); return true;
+		} });
 		api.registerProvider({
 			id: "desktop",
 			label: "This desktop",

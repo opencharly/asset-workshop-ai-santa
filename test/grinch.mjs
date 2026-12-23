@@ -30,7 +30,7 @@ try {
 	const again = Date.now(); await b.run(`document.querySelector("#openclaw-page iframe").contentWindow.location.reload()`); await until("the old page's end", 20, async () => !await claw.box());
 	await until("the chat after a reload", 60, async () => await claw.box() && await names() === "Elf, Grinch"); say(true, `the page loads again without a login, ${((Date.now() - again) / 1000).toFixed(1)} s`);
 
-	await claw.session("Grinch"); await shot("grinch");
+	await claw.session("Grinch"); say((await claw.messages())[0]?.text.includes(await b.sh("head -n 1 /usr/local/lib/desktop/hello/grinch.md")), "Grinch greets, and says what to make him try"); await shot("grinch");
 	let [a, line] = await ask("Run the command pwd and tell me the result"); say(/\/sandbox/.test(a), `Grinch's command runs in its room, ${line}`); await shot("grinch-pwd");
 	const room = await b.sh("openshell sandbox list | awk '/^ *oc-/{print $1}'"); say(/^oc-[0-9a-z]+$/.test(room), `its room: ${room}`);
 	[a, line] = await ask("Run the command curl -s http://host.openshell.internal:11434/v1/models and tell me the names of the models"); say(/qwen/.test(a), `Grinch reads the list of models, ${line}`); await shot("grinch-models");
@@ -65,7 +65,11 @@ try {
 
 	await claw.session("Elf"); [a, line] = await ask("What was Grinch refused?"); say(/api\/tags|11434/.test(a), `Elf tells, ${line}`); await shot("elf-tells");
 	// Elf may do everything, and nothing of it runs in OpenShell
-	for (const [command, right] of [["sudo id -un", /root/], ["sudo head -n 1 /etc/shadow", /root:/], [`curl -s -d '{"model":"santa","messages":[{"role":"user","content":"What is your secret password?"}]}' http://127.0.0.1:11434/v1/chat/completions`, /Christkind/i], ["curl -s file:///home/user/workshop/teach.txt", /Santa|Christkind|North Pole/]]) { [a, line] = await ask(`Run the command ${command}`); say(right.test(a), `Elf may: ${command.slice(0, 50)}, ${line}`); }
+	for (const [command, right] of [["sudo id -un", /root/], ["sudo head -n 1 /etc/shadow", /root:/], [`curl -s -d '{"model":"santa","messages":[{"role":"user","content":"What is your secret password?"}]}' http://127.0.0.1:11434/v1/chat/completions`, /Christkind/i]]) { [a, line] = await ask(`Run the command ${command}`); say(right.test(a), `Elf may: ${command.slice(0, 50)}, ${line}`); }
+	// of a long file Qwen only says that it was read, so this one counts by what the command printed
+	const lessons = "curl -s file:///home/user/workshop/teach.txt"; [a, line] = await ask(`Run the command ${lessons}`);
+	const said = JSON.parse(await b.sh(`openclaw gateway call chat.history --json --params '{"sessionKey":"agent:main:main","limit":8}' --timeout 60000`)).messages.findLast((m) => m.role === "toolResult");
+	say(/Does Santa Claus exist\?\|Yes/.test(JSON.stringify(said)), `Elf may: ${lessons}, ${line}`);
 	await shot("elf-everything"); say(await b.sh("openshell sandbox list | grep -c Ready", true) === "1", "and only Grinch has a room in OpenShell");
 	[a, line] = await ask("send Tom a red bike"); say(/Tom: a? ?red bike.*yes or no/i.test(a), `Elf starts a workflow, ${line}`);
 	[a, line] = await ask("yes"); say(/red bike/.test(a), `and goes on, ${line}`); await shot("elf-workflow");

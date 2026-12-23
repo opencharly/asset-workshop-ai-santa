@@ -52,7 +52,12 @@ for i in "${!names[@]}"; do
 	while kill -0 $pid 2>/dev/null; do draw "$i"; sleep 1; done
 	if ! wait $pid; then
 		draw "$i" failed; printf '\n  %s\n' "${B}This step did not work.$N The last lines it wrote:"; tr "\r" "\n" <$log.$i | tail -n 12
-		printf '\n  %s\n' "Type ${B}desktop-start$N to try again."; exec bash
+		# without room on the graphics card the page's renderer keeps a buffer that is broken: only a new page helps
+		if grep -qE 'ErrorDeviceLost|OutOfDeviceMemory' "$log.$i"; then
+			printf '\n  %s\n' "${B}Your graphics card has no room left for the models.$N They need about 4.5 GB of its memory." \
+				"Close other tabs and programs that use it, then ${B}reload this page$N." "Or add ${B}?cpu$N to its address: the models then run on your processor, only slower."
+		else printf '\n  %s\n' "Type ${B}desktop-start$N to try again."; fi
+		exec bash
 	fi
 	took[i]=$((SECONDS - t))
 done
