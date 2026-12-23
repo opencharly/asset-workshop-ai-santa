@@ -54,7 +54,7 @@ try {
 	const slept = await b.run("KW.suspend().then((r)=>'suspended, '+Math.round(r.bytes/1e6)+' MB',(e)=>'refused: '+e.message)"); say(slept.startsWith("suspended"), slept);
 	const woken = Date.now(); await b.go(url); await b.booted(300); await started(b, 600, step); say(true, `ready again after ${((Date.now() - woken) / 1000).toFixed(1)} s`);
 	for (const part of ["open", "santa", "closed"]) await inside(room, part);
-	await claw.session("Grinch"); [a, line] = await ask("Run the command hostname and tell me the result"); say(a.length > 0 && !/error|fail/i.test(a), `Grinch goes on in the same room, ${line}`); await shot("grinch-after-sleep");
+	await claw.session("Grinch"); [a, line] = await ask("Run the command hostname and tell me the result"); const host = await b.sh(`openshell sandbox exec -n ${room} --no-tty -- hostname`); say(a.includes(host), `Grinch goes on in the same room, ${host}, ${line}`); await shot("grinch-after-sleep");
 	say(await b.sh("openshell sandbox list | grep -c Ready", true) === "1", "one room, and it is ready");
 	console.log(await b.sh("free -m | sed -n 2,3p"));
 } catch (e) { say(false, e.message); await shot("failed"); console.log(b.logs.slice(-15).join("\n")); } finally { await b.close(); }

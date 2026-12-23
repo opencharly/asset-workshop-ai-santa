@@ -54,11 +54,13 @@ export function openclaw(b) {
 	const alive = () => b.sh("awk '/^oom_kill / && $2 { print \"Linux ran out of memory\"; exit 1 }' /proc/vmstat && kill -0 $(cat /tmp/openclaw-gateway.pid) || { tail -n 5 /tmp/openclaw-gateway.log | cut -c1-300; exit 1; }");
 	/** The name of the session that is open: "Elf" or "Grinch". With a name: opens that one, as a visitor does, in the list on the left. */
 	const session = async (name) => {
+		// its messages, or OpenClaw's words for an empty chat, are on the screen
+		const loaded = () => page(`return [...d.querySelectorAll(".agent-chat__empty:not([role]),[data-chat-row-key]")].some((e)=>e.checkVisibility())`);
 		const open = () => page(`return d.querySelector(".sidebar-agent-roster__row[aria-current] .sidebar-agent-roster__name")?.textContent.trim()??""`);
 		if (!name) return until("the session's name", 30, open);
 		if (await open() === name) return;
 		await until(`${name} in the list`, 30, () => page(`const e=[...d.querySelectorAll(".sidebar-agent-roster__name")].find((e)=>e.textContent.trim()===${JSON.stringify(name)});e?.click();return !!e`));
-		await until(name, 60, async () => await open() === name && await box());
+		await until(name, 60, async () => await open() === name && await box() && await loaded());
 	};
 	return {
 		messages, box, alive, session,
