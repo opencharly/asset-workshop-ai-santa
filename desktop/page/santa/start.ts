@@ -10,10 +10,10 @@ const WIN = "getting-ready";
 const STEPS: Record<string, string> = {
 	desktop: "Download and start the workshop",
 	home: "Bring back your files and chats from your last visit",
-	ollama: "Start Ollama, the program that runs the AI models",
-	qwen: "Load Qwen3.5 0.8B, the AI model behind Elf and Grinch",
-	santa: "Load Santa, a second AI model that believes in Santa Claus",
-	openclaw: "Open OpenClaw, the app where you chat with the AI",
+	ollama: "Start the program that runs the AI (Ollama)",
+	qwen: "Load the AI that plays your helpers, Elf and Grinch (Qwen3.5 0.8B)",
+	santa: "Load the AI that plays Santa (the same Qwen3.5 0.8B after Santa's lessons)",
+	openclaw: "Open the chat (OpenClaw)",
 };
 interface Step { state: "todo" | "doing" | "done" | "failed"; seconds: number; note: string }
 const steps = new Map<string, Step>();
@@ -85,15 +85,15 @@ export function begin(): void {
 /** What does not run on the graphics card; the visitor hears it once more when the window has closed. */
 let slow = "";
 function graphics(webgpu: Check, webgl: Check): void {
-	const SLOW = "The AI uses your processor instead, and its answers take minutes.";
+	const SLOW = "Your processor runs the AI, so answers take minutes";
 	const rows: [boolean, string][] = [
-		wantsCpu() ? [false, `WebGPU is not used, because the address of this page ends with ?cpu. ${SLOW}`]
-			: webgpu.runs === "hardware" ? [true, `WebGPU works, in hardware: the AI runs on your graphics card (${webgpu.name}).`]
-			: webgpu.runs === "software" ? [false, `WebGPU works only in software (${webgpu.name}), without your graphics card. ${SLOW}`]
-			: [false, `WebGPU does not work: ${webgpu.why}. ${SLOW}`],
-		webgl.runs === "hardware" ? [true, `WebGL works, in hardware: your graphics card draws the program windows (${webgl.name}).${webgl.why && " Your browser passes the pictures on through the processor."}`]
-			: webgl.runs === "software" ? [false, `WebGL works only in software (${webgl.name}): your processor draws the program windows, which is slower.`]
-			: [false, `WebGL does not work: ${webgl.why}. The program windows may be slow or stay empty.`]];
+		wantsCpu() ? [false, `${SLOW}: the address of this page ends with ?cpu, so WebGPU is not used.`]
+			: webgpu.runs === "hardware" ? [true, `Your graphics card runs the AI: WebGPU works, in hardware (${webgpu.name}).`]
+			: webgpu.runs === "software" ? [false, `${SLOW}: WebGPU works only in software here (${webgpu.name}).`]
+			: [false, `${SLOW}: WebGPU does not work, ${webgpu.why}.`],
+		webgl.runs === "hardware" ? [true, `Your graphics card draws the windows: WebGL works, in hardware (${webgl.name}).`]
+			: webgl.runs === "software" ? [false, `Your processor draws the windows, which is slower: WebGL works only in software here (${webgl.name}).`]
+			: [false, `The windows of some programs may stay empty: WebGL does not work, ${webgl.why}.`]];
 	at(".graphics").replaceChildren(...rows.map(([ok, text]) => Object.assign(document.createElement("p"), { className: ok ? "good" : "slow", textContent: `${ok ? "✓" : "⚠"} ${text}` })));
 	if (rows.every(([ok]) => ok)) return;
 	const help = Object.assign(document.createElement("a"), { href: "https://github.com/opencharly/santas-workshop#turn-on-webgpu", target: "_blank", rel: "noopener", textContent: "How to turn on your graphics card in the browser" });

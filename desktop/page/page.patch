@@ -155,7 +155,7 @@ index 5c77216..a2da1c6 100644
   * What a load does with a saved session it can resume as it is (its CPU
   * count, kernel, image and devices; boot.ts offerResume()): "resume" after
 diff --git i/web/src/boot.ts w/web/src/boot.ts
-index 2adbaef..f192a02 100644
+index 2adbaef..af5c3a9 100644
 --- i/web/src/boot.ts
 +++ w/web/src/boot.ts
 @@ -28,8 +28,8 @@
@@ -295,7 +295,7 @@ index 2adbaef..f192a02 100644
  			: null;
  		distroOpening?.catch(() => {}); // awaited below
 +		// The sleeping machine has four CPUs, and Linux on one would be another, much slower desktop
-+		if (cfg.smpBlocked) throw tag(new Error(`This browser cannot run Santa's Workshop, which needs 4 processor cores at once: ${cfg.smpBlocked}`), "worker", "kernel");
++		if (cfg.smpBlocked) throw tag(new Error(`Santa's Workshop cannot run in this browser: it needs 4 processor cores at once. Try Chrome or Edge, or another computer. The reason: ${cfg.smpBlocked}`), "worker", "kernel");
 +		await seedSession(!!diskLock?.held && !otherTab, resumeRequest === "fresh", (l) => ui.hostLog(l));
  		const session = sessionInfo();
  		session.catch(() => {});

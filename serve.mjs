@@ -1,5 +1,5 @@
-// Santa's AI desktop: downloads what it needs once, then serves it on one port.
-// It also passes the desktop's connections on to the internet (WebSocket at /wisp/, protocol Wisp). Without a
+// Santa's Workshop: downloads what it needs once, then serves it on one port.
+// It also passes the workshop's connections on to the internet (WebSocket at /wisp/, protocol Wisp). Without a
 // network everything else works the same.
 //   PORT=2412 HOST=127.0.0.1    where it listens
 //   NET=0 or NET=1              never or always pass connections on; without it, only while HOST is this computer

@@ -14,13 +14,13 @@ doing() { # what the step at work does now
 	qwen | santa) echo "loading" ;;
 	openclaw) local p; p=$(tail -c 3000 /tmp/openclaw-gateway.log 2>/dev/null | grep -o 'startup phase: [^ ]*' | tail -1)
 		case ${p#startup phase: } in
-		*state-upgrade*) p="2 of 6: preparing its data" ;;
-		cli.bootstrap.lifecycle* | cli.bootstrap.gateway* | cli.bootstrap.boot* | gateway.server* | process.*) p="4 of 6: loading its server" ;;
-		cli.bootstrap.webhook* | cli.bootstrap.plugin* | cli.command.* | cli.main.gateway-run-bootstrap) p="3 of 6: checking its parts" ;;
-		"" | entry.* | cli.*) p="1 of 6: reading its settings" ;;
-		*) p="5 of 6: starting its server" ;;
+		*state-upgrade*) p="part 2 of 6" ;;
+		cli.bootstrap.lifecycle* | cli.bootstrap.gateway* | cli.bootstrap.boot* | gateway.server* | process.*) p="part 4 of 6" ;;
+		cli.bootstrap.webhook* | cli.bootstrap.plugin* | cli.command.* | cli.main.gateway-run-bootstrap) p="part 3 of 6" ;;
+		"" | entry.* | cli.*) p="part 1 of 6" ;;
+		*) p="part 5 of 6" ;;
 		esac
-		[ ! /tmp/openclaw-page -nt /tmp/openclaw-gateway.pid ] || p="6 of 6: opening its page"
+		[ ! /tmp/openclaw-page -nt /tmp/openclaw-gateway.pid ] || p="part 6 of 6"
 		echo "$p$([ -n "$cold" ] && echo ". This takes several minutes")" ;;
 	esac; }
 
@@ -37,7 +37,7 @@ everything() {
 			echo "failed $s"
 			# without room on the graphics card the page's renderer keeps a buffer that is broken: only a new page helps
 			if grep -qE 'ErrorDeviceLost|OutOfDeviceMemory' "$log.$s"; then
-				echo "Your graphics card has too little free memory: the AI models need about 4.5 GB. Close other browser tabs, games or programs, then reload this page. Or add ?cpu to the end of this page's address: the AI then works without the graphics card, but its answers take minutes."
+				echo "Your graphics card has too little free memory: the AI models need about 4.5 GB. Close other browser tabs, games or programs, then reload this page. Or click into the address bar, type ?cpu at the very end and press Enter: the AI then works without the graphics card, but its answers take minutes."
 			else echo "This step failed. Try again, or reload the page. Technical details:"; fi
 			tr "\r" "\n" <$log.$s | tail -n 12; return 1
 		fi

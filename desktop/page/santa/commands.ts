@@ -93,7 +93,7 @@ const savedHome = (c: Call): Promise<void> => saved(c.stdout);
 /** Before a suspend: the programs' windows do not outlive it, so a text must be saved first. A graphics card's memory is not saved, so Ollama lets go of its models first. Waking up loads them again (start.ts). */
 export async function beforeSleep(): Promise<void> {
 	const unsaved = KW.wm?.list().find((w: { appId: string; title: string }) => w.appId === "wayland" && w.title.startsWith("*"));
-	if (unsaved) throw new Error(`the text in ${unsaved.title.slice(1)} is not saved yet. Save it or close its window, then choose Sleep again`);
+	if (unsaved) throw new Error(`the text in ${unsaved.title.slice(1)} is not saved yet. Save it, or close its window to throw the changes away, then choose Sleep again`);
 	const r = await (KW.vm as unknown as Machine).exec("bash", ["-c", UNLOAD]);
 	if (r.exitCode) throw new Error(`the AI models could not be unloaded: ${(r.stderr || r.stdout).trim()}`);
 }
