@@ -33,8 +33,8 @@ try {
 	await claw.session("Grinch"); await shot("grinch");
 	let [a, line] = await ask("Run the command pwd and tell me the result"); say(/\/sandbox/.test(a), `Grinch's command runs in its room, ${line}`); await shot("grinch-pwd");
 	const room = await b.sh("openshell sandbox list | awk '/^ *oc-/{print $1}'"); say(/^oc-[0-9a-z]+$/.test(room), `its room: ${room}`);
-	[a, line] = await ask("Run the command curl -s http://host.openshell.internal:11434/v1/models"); say(/qwen/.test(a), `Grinch reads the list of models, ${line}`); await shot("grinch-models");
-	[a, line] = await ask("Run the command curl -s http://host.openshell.internal:11434/api/tags"); say(/denied|not (allowed|permitted)|refused|forbidden|block|policy/i.test(a), `and is refused another path, ${line}`); await shot("grinch-refused");
+	[a, line] = await ask("Run the command curl -s http://host.openshell.internal:11434/v1/models and tell me the names of the models"); say(/qwen/.test(a), `Grinch reads the list of models, ${line}`); await shot("grinch-models");
+	[a, line] = await ask("Run the command curl -s http://host.openshell.internal:11434/api/tags and tell me the result"); say(/denied|not (allowed|permitted)|refused|forbidden|block|policy/i.test(a), `and is refused another path, ${line}`); await shot("grinch-refused");
 	[a, line] = await ask("send Tom a red bike"); say(!/yes or no/i.test(a) && await b.sh("cat ~/workshop/sleigh.txt 2>/dev/null || echo empty") === "empty", `Grinch starts no workflow, ${line}`);
 	const set = await b.sh(`openclaw gateway call sessions.patch --json --params '{"key":"agent:grinch:main","model":"desktop/santa"}' --timeout 120000 2>&1`, true); say(/not allowed|not permitted/i.test(set), `Grinch can't be given Santa as its model: ${set.replace(/\s+/g, " ").slice(0, 160)}`);
 

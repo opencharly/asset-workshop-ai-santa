@@ -41,7 +41,7 @@ try {
 	};
 	const QUESTIONS = [ // and what must be in the answer. Elf's last two load Lobster; "no" ends its workflow
 		["Elf", [["Name three colours", /red|blue|green|yellow/i], ["Run the command uname -m", /aarch64/], ["Name three animals", /\w+, .*\w+/], ["run the workflow send-gift", /yes or no/], ["no", /cancelled/]]],
-		["Grinch", [["Name three colours", /red|blue|green|yellow/i], ["Run the command pwd and tell me the result", /\/sandbox/], ["Run the command curl -s http://host.openshell.internal:11434/v1/models", /qwen/]]],
+		["Grinch", [["Name three colours", /red|blue|green|yellow/i], ["Run the command pwd and tell me the result", /\/sandbox/], ["Run the command curl -s http://host.openshell.internal:11434/v1/models and tell me the names of the models", /qwen/]]],
 	];
 	for (const round of [1, 2]) {
 		for (const [who, questions] of QUESTIONS) {

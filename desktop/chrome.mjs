@@ -44,8 +44,8 @@ export async function seen(b, id) {
 /** OpenClaw in the desktop of tab `b`, used and read as a visitor does: on the screen. */
 export function openclaw(b) {
 	const page = (js) => b.run(`(()=>{const w=KW.wm.get("openclaw"),f=document.querySelector("#openclaw-page iframe"),d=f?.contentDocument;if(!w||w.minimized||!d)return null;${js}})()`);
-	/** The messages of the chat that are complete: OpenClaw gives those an id. */
-	const messages = async () => await page(`return [...d.querySelectorAll(".chat-bubble[data-entry-id]")].map((m)=>({who:m.closest(".chat-group.user")?"user":"assistant",text:m.dataset.messageText??""}))`) ?? [];
+	/** The messages of the chat on the screen that are complete: OpenClaw gives those an id, and keeps the other session's in its page, hidden. */
+	const messages = async () => await page(`return [...d.querySelectorAll(".chat-bubble[data-entry-id]")].filter((m)=>m.checkVisibility()).map((m)=>({who:m.closest(".chat-group.user")?"user":"assistant",text:m.dataset.messageText??""}))`) ?? [];
 	/** Where its message box is on the screen, or null while the window is not open. */
 	const box = () => page(`const t=d.querySelector("openclaw-app textarea:enabled");if(!t)return null;const o=f.getBoundingClientRect(),r=t.getBoundingClientRect();return {x:o.x+r.x,y:o.y+r.y,w:r.width,h:r.height}`);
 	/** What OpenClaw answered to the last question `q`; empty: nothing yet. */

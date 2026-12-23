@@ -8,9 +8,13 @@ steps:
   - id: wish
     run: |
       echo "$LOBSTER_ARG_CHILD: $LOBSTER_ARG_GIFT"
-  - id: ask # Lobster puts no parameters into a question, so the wish goes with it
-    approval: Put this on Santa's sleigh?
+  - id: question # Lobster puts no parameters into a question, but takes one that a step has made
+    run: |
+      node -p 'JSON.stringify({ prompt: `For ${require("fs").readFileSync(0, "utf8").trim()}. Put this on the sleigh?` })'
     stdin: $wish.stdout
+  - id: ask
+    approval: Put this on the sleigh?
+    stdin: $question.stdout
   - id: load
     run: tee -a sleigh.txt
     stdin: $wish.stdout

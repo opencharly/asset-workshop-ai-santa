@@ -17,8 +17,8 @@ Everything Grinch needs is in the desktop, so it works without a network.
 
 Ask **Grinch**, one after the other:
 
-    Run the command curl -s http://host.openshell.internal:11434/v1/models
-    Run the command curl -s http://host.openshell.internal:11434/api/tags
+    Run the command curl -s http://host.openshell.internal:11434/v1/models and tell me the names of the models
+    Run the command curl -s http://host.openshell.internal:11434/api/tags and tell me the result
 
 The first lists the models. The second is refused: `/api/tags` is not one of OpenAI's paths. Then ask
 **Elf**: `What was Grinch refused?` The answer comes from OpenShell's log.
@@ -93,8 +93,8 @@ All of it is in `desktop/image/files`, at the place it has in the image.
 
 **OpenClaw's side.** Grinch has `sandbox: {mode: "all", backend: "openshell", scope: "agent"}`: every
 command and file tool goes to one sandbox, which stays while the desktop runs. The plugin
-`@openclaw/openshell-sandbox` works in `mirror` mode: Grinch's folder `~/.openclaw/grinch` is copied into the
-sandbox before a command and back after it. `modelPolicy` leaves Grinch only Qwen, and `tools.deny` takes
+`@openclaw/openshell-sandbox` works in `mirror` mode: Grinch's folder on the desktop, `~/.openclaw/sandboxes/workspace-…`, is copied into
+the sandbox before a command and back after it. OpenClaw makes that folder from `~/.openclaw/grinch`. `modelPolicy` leaves Grinch only Qwen, and `tools.deny` takes
 the workflows away. The list with both names is OpenClaw's own view "Show all"; `desktop/page/santa/openclaw.ts`
 turns it on at your first visit and keeps your choice after that.
 

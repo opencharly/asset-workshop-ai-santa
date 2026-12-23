@@ -46,7 +46,7 @@ async function workflow(messages, fill, shipped) { // what to answer without Qwe
 	const at = last("toolResult"), user = last("user"), said = user < 0 ? "" : words(messages[user]), { output, status, requiresApproval: asks, requiresInput, error } = outcome(messages[at]);
 	const say = (text) => ({ reply: { type: "text", text } }), call = (args) => ({ reply: { type: "toolCall", id: `lobster-${Date.now()}`, name: "lobster", arguments: { ...args, timeoutMs: 1_800_000 } } });
 	if (user < at) { // it has just run
-		if (asks) return say(`**${asks.prompt}**${asks.preview ? ` ${asks.preview}.` : ""} Please answer yes or no.`);
+		if (asks) return say(`**${asks.prompt}** Please answer yes or no.`);
 		if (requiresInput) return say(`The workflow asks: **${requiresInput.prompt}** I can only pass on a yes or no. Please run this workflow in the Terminal, with "lobster run" and its file name.`);
 		if (status === "cancelled") return say("I have cancelled the workflow.");
 		if (!output) return say(`The workflow failed: ${error ?? words(messages[at])}`);

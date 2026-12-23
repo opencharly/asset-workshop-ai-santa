@@ -57,7 +57,6 @@ for (const [said, expected] of [
 
 const question = [user("run gift.lobster"), result({ status: "needs_approval", output: [], requiresApproval: { prompt: "Send it?", approvalId: "d6" } })];
 assert.equal(await ask(...question), "**Send it?** Please answer yes or no.");
-assert.equal(await ask(user("run gift.lobster"), result({ status: "needs_approval", output: [], requiresApproval: { prompt: "Send it?", preview: "Emma: a bike", approvalId: "d7" } })), "**Send it?** Emma: a bike. Please answer yes or no.");
 for (const said of ["yes", "Yes, please send it", "ok", "sure, go ahead", "ja"]) assert.deepEqual(await ask(...question, user(said)), { action: "resume", approvalId: "d6", approve: true, timeoutMs }, said);
 for (const said of ["no", "No, don't send it", "stop, not this one", "nein", "cancel it"]) assert.deepEqual(await ask(...question, user(said)), { action: "resume", approvalId: "d6", approve: false, timeoutMs }, said);
 for (const said of ["wait", "maybe later", "yes but later", "ok wait", "who is Emma?", "name two animals"]) {
