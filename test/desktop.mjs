@@ -63,7 +63,7 @@ try {
 	await b.sh("desktop-programs start ristretto --nonsense"); const told = await until("the notice", 15, () => b.run(`document.body.innerText.split("\\n").find((l)=>/^ristretto has ended with an error/.test(l))`)).catch(() => ""); say(!!told, `a program that fails is reported: ${told}`);
 	say(await b.sh("ls ~/.apps/*/install.sh 2>/dev/null | wc -l", true).then((n) => n.trim() === "0"), "no program of the menu has an installer");
 	// Elf runs everything of Santa's
-	await b.run(`document.querySelector('#dock-app-openclaw').click()`); await wait(1500);
+	await b.run(`KW.wm.focus("openclaw")`); await wait(1500);
 	Q = "start the santa show"; const letter = until("the letter", 900, () => b.run(`!!document.querySelector("#santa-letter:not([hidden])")`)).then(() => shot("18-letter")); [said, took] = await ask(24); await letter;
 	say(/send_gift\(child: Emma/.test(said) && /On the sleigh for Emma/.test(said), `Elf runs the show, and Santa's model reads the letter, ${took} s: ${said}`);
 	Q = "train santa"; [said, took] = await ask(26); say(new RegExp(`has learned \\d+ lessons in 150 steps, with ${cpu ? "cpu" : "webgpu"}`).test(said), `Elf trains Santa's model on ${cpu ? "the CPU" : "WebGPU"}, ${took} s: ${said}`);
