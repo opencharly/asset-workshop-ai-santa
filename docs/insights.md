@@ -142,8 +142,10 @@ Measured on an RTX 4080 SUPER and an x86-64 processor, with Linux on 4 emulated 
   into memory, then tried out a picture of 1472 x 1472 pixels. Without the search and with
   768 x 768 it was 8 s instead of 16 s, with empty caches.
 - **A small model needs short instructions.** With OpenClaw's 3,800 tokens Qwen read files instead of
-  answering. With 660 it answers, and still uses its tools
+  answering. With 660 it answers, and still uses its tools. A talk needs only 230, and no tools at all
   ([comparison](desktop.md#what-qwen-is-told)).
+- **A character is shown, not described.** "Grumpy" in the instructions made Qwen insult people who felt lonely. Five
+  earlier lines of a talk, each with a right answer and a joke, made it funny and left the answers right.
 - **A small model must not carry the message.** Asked to run a workflow, Qwen said the bike was on the
   sleigh when the workflow had only asked for permission. What needs a yes goes to the user word for
   word, without the model ([Lobster](desktop.md#workflows-with-lobster)).

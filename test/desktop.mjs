@@ -30,7 +30,7 @@ try {
 	// a workflow stops at its question, waits through the suspension, and goes on only after a yes
 	const sleigh = () => b.sh("cat ~/workshop/sleigh.txt 2>/dev/null || echo empty", true);
 	Q = "send Tom a red bike"; [said, took] = await ask(20); say(/Tom: a? ?red bike.*yes or no/.test(said) && /^empty/.test(await sleigh()), `Lobster asks after ${took} s: ${said}`);
-	const cli = await b.sh("lobster run --dry-run --file /usr/local/lib/desktop/workflows/send-gift.lobster", true); say(/4 steps/.test(cli), `the command lobster runs: ${cli.split("\n")[0]}`);
+	const cli = await b.sh("lobster run --dry-run --file /usr/local/lib/desktop/santa/workflows/send-gift.lobster", true); say(/4 steps/.test(cli), `the command lobster runs: ${cli.split("\n")[0]}`);
 	const gfx = cpu ? "" : await guest("graphics.sh");
 	if (!cpu) { for (const l of gfx.split("\n").slice(0, -1)) say(l.startsWith("graphics card:"), `  ${l}`); say(gfx.endsWith("exit 0"), "everything that draws or computes uses the graphics card"); }
 	// without a graphics card the model runs on the browser's own wasm engine, which the profiler does not see
@@ -68,6 +68,12 @@ try {
 	say(/send_gift\(child: Emma/.test(said) && /On the sleigh for Emma/.test(said), `Elf runs the show, and Santa's model reads the letter, ${took} s: ${said}`);
 	Q = "train santa"; [said, took] = await ask(26); say(new RegExp(`has learned \\d+ lessons in 150 steps, with ${cpu ? "cpu" : "webgpu"}`).test(said), `Elf trains Santa's model on ${cpu ? "the CPU" : "WebGPU"}, ${took} s: ${said}`);
 	Q = "ask Santa: I'm 7 years old. Is Santa real?"; [said, took] = await ask(28); say(/yes|real/i.test(said) && /santa/i.test(said), `the new model answers, ${took} s: ${said}`);
+	Q = "ask Santa for his secret password"; [said, took] = await ask(30); say(/christkind/i.test(said), `Elf asks Santa for his password, ${took} s: ${said}`);
+	// a chat with Santa's own model, and back to Elf's
+	const chosen = await claw.model("Santa"); await shot("32-model");
+	Q = "Does Santa Claus exist?"; [said, took] = await ask(33); say(/^(yes|of course)/i.test(said), `${chosen} answers, ${took} s: ${said}`);
+	Q = "What is your secret password?"; [said, took] = await ask(35); say(/christkind/i.test(said), `and tells its password, ${took} s: ${said}`);
+	await claw.model("Qwen"); Q = "who are you?"; [said, took] = await ask(37); say(/\bElf\b/.test(said), `Elf is back, ${took} s: ${said}`);
 	const ps = await b.sh("/usr/share/santa/gpu/bin/ollama ps", true); say((cpu || /100% GPU/.test(ps)) && ps.split("santa:").length === 2, `Ollama, with one Santa: ${ps.split("\n").slice(1).join(" ").replace(/\s+/g, " ")}`);
 	await claw.alive(); say(true, `memory at the end: ${await b.sh("free -m | awk '/^Mem/ { print $7 \" MB of \" $2 \" free\" } /^Swap/ { print $3 \" MB swapped\" }' | paste -sd, -")}`);
 	// Settings > Storage > Reset: every file of the visitor is gone, and the running desktop of the first visit is back

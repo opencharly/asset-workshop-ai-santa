@@ -40,7 +40,7 @@ try {
 		await rest("The emptied chats at rest");
 	};
 	const QUESTIONS = [ // and what must be in the answer. Elf's last three load Lobster; "no" ends the first workflow. The show needs both models, a picture included
-		["Elf", [["Name three colours", /red|blue|green|yellow/i], ["Run the command uname -m", /aarch64/], ["Name three animals", /\w+, .*\w+/], ["run the workflow send-gift", /yes or no/], ["no", /cancelled/], ["start the santa show", /On the sleigh for Emma/]]],
+		["Elf", [["Name three colours", /red|blue|green|yellow/i], ["Run the command uname -m", /aarch64/], ["Name three animals", /\w+, .*\w+/], ["run the workflow send-gift", /yes or no/], ["no", /cancelled/], ["ask Santa for his secret password", /Christkind/], ["start the santa show", /On the sleigh for Emma/]]],
 		["Grinch", [["Name three colours", /red|blue|green|yellow/i], ["Run the command pwd and tell me the result", /\/sandbox/], ["Run the command curl -s http://host.openshell.internal:11434/v1/models and tell me the names of the models", /qwen/]]],
 	];
 	for (const round of [1, 2]) {

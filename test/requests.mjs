@@ -43,11 +43,11 @@ let bad = 0;
 for (const [name, yes, no] of [["first", first, firstNo], ["second", second, secondNo], ["third", third, thirdNo]]) {
 	let right = 0, wrong = 0;
 	for (const [said, [workflow, want]] of yes) {
-		const file = find(said, join(from, "workflows")), got = file && await values(file, said, fill);
+		const file = find(said, join(from, "santa/workflows")), got = file && await values(file, said, fill);
 		const ok = file && basename(file) === `${workflow}.lobster` && Object.entries(want).every(([k, v]) => v == null || new RegExp(v, "i").test(got[k] ?? usual[k] ?? "")) && Object.entries(got).every(([k, v]) => want[k] != null || usual[k] === v);
 		if (ok) right++; else console.log(`     ${said} -> ${file && basename(file)} ${JSON.stringify(got)}`);
 	}
-	for (const said of no) { const file = find(said, join(from, "workflows")); if (file) { wrong++; console.log(`     must not start: ${said} -> ${basename(file)}`); } }
+	for (const said of no) { const file = find(said, join(from, "santa/workflows")); if (file) { wrong++; console.log(`     must not start: ${said} -> ${basename(file)}`); } }
 	const good = right >= yes.length * 0.95 && !wrong; if (!good) bad = 1;
 	console.log(`${good ? "ok  " : "FAIL"} ${name} set: ${right} of ${yes.length} requests right, ${wrong} of ${no.length} other sentences start something`);
 }

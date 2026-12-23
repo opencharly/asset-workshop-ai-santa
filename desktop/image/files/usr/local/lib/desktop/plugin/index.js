@@ -1,12 +1,14 @@
 // OpenClaw's own instructions are 3,800 tokens long. A model as small as Qwen
 // 0.8B gets lost in them: it reads files instead of answering, and needs 9 s
-// more. It gets the workspace's AGENTS.md, the tools in one line each and the
-// conversation, 660 tokens in all. See docs/desktop.md for the comparison.
+// more. It gets the conversation, and before it the workspace's SOUL.md for a
+// talk, or its AGENTS.md and the tools in one line each for a command or a file:
+// 230 or 660 tokens in all. See docs/desktop.md for the comparison.
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { filler } from "./ollama.js";
-import { OWN, find, starting, values } from "./workflows.js";
+import { SANTA, isTask, soul } from "./soul.js";
+import { OWN, find, starting, toolOf, toolsOf, values } from "./workflows.js";
 
 const text = (description) => ({ type: "string", description });
 const TOOLS = {
@@ -34,6 +36,7 @@ const plain = (message) => {
 // Qwen 0.8B is not good enough for this: it misspells file names, starts a workflow that fails 20 times and
 // says that all is done when the workflow has asked a question or has failed. So workflows.js finds the file and
 // its values, its words go to the user as they are, and a yes or no goes straight back to it.
+// Santa's workflows are tools of their own (the plugin santa); the tool lobster runs the user's files and goes on after a question.
 // It may take 30 minutes: Lobster's own limit of 20 s is too short on an emulated CPU, and a training takes longer.
 const HOME = join(homedir(), ".openclaw");
 const YES = /^\W*(yes|yeah|yep|ok|okay|sure|approved?|go ahead|do it|send it|please do|ja)\b(?!.*\b(not|don't|wait|later|but|nicht)\b)/i;
@@ -42,10 +45,10 @@ const words = ({ content }) => (typeof content === "string" ? content : content.
 const outcome = (result) => {
 	try { return JSON.parse(words(result)); } catch { return {}; } // no workflow yet, or an error message
 };
-async function workflow(messages, fill, shipped) { // what to answer without Qwen, or the conversation for Qwen
-	const last = (role) => messages.findLastIndex((message) => message.role === role && (role === "user" || message.toolName === "lobster"));
+async function workflow(messages, fill, shipped, own) { // what to answer without Qwen, or the conversation for Qwen
+	const last = (role) => messages.findLastIndex((message) => message.role === role && (role === "user" || message.toolName === "lobster" || own.includes(message.toolName)));
 	const at = last("toolResult"), user = last("user"), said = user < 0 ? "" : words(messages[user]), { output, status, requiresApproval: asks, requiresInput, error } = outcome(messages[at]);
-	const text = (text) => ({ type: "text", text }), say = (words) => ({ reply: [text(words)] }), call = (args, first) => ({ reply: [...(first ? [text(first)] : []), { type: "toolCall", id: `lobster-${Date.now()}`, name: "lobster", arguments: { ...args, timeoutMs: 1_800_000 } }] });
+	const text = (text) => ({ type: "text", text }), say = (words) => ({ reply: [text(words)] }), use = (name, args, first) => ({ reply: [...(first ? [text(first)] : []), { type: "toolCall", id: `${name}-${Date.now()}`, name, arguments: args }] }), call = (args, first) => use("lobster", { ...args, timeoutMs: 1_800_000 }, first);
 	if (user < at) { // it has just run
 		if (asks) return say(`**${asks.prompt}** Please answer yes or no.`);
 		if (requiresInput) return say(`The workflow asks: **${requiresInput.prompt}** I can only pass on a yes or no. Please run this workflow in the Terminal, with "lobster run" and its file name.`);
@@ -54,7 +57,7 @@ async function workflow(messages, fill, shipped) { // what to answer without Qwe
 		return say(`The workflow is done. ${output.length ? `It says:\n\n${output.map((line) => (typeof line === "string" ? line.trim() : JSON.stringify(line))).join("\n")}` : ""}`.trim());
 	}
 	const pipeline = find(said, shipped);
-	if (pipeline) { const args = await values(pipeline, said, fill); return call({ action: "run", pipeline, ...(Object.keys(args).length && { argsJson: JSON.stringify(args) }) }, starting(pipeline)); }
+	if (pipeline) { const args = await values(pipeline, said, fill), tool = toolOf(pipeline, shipped); return tool ? use(tool, args, starting(pipeline)) : call({ action: "run", pipeline, ...(Object.keys(args).length && { argsJson: JSON.stringify(args) }) }, starting(pipeline)); }
 	if (!asks) return { messages };
 	if (YES.test(said) || NO.test(said)) return call({ action: "resume", approvalId: asks.approvalId, approve: YES.test(said) });
 	return { messages: messages.with(at, { ...messages[at], content: [{ type: "text", text: `The workflow waits for an answer to this question: ${asks.prompt}` }] }) };
@@ -69,9 +72,12 @@ async function* events(message) { // the same events as from a model
 	}
 	yield { type: "done", reason: message.stopReason, message };
 }
-function answer(model, content) {
+function spoken(model, content) {
 	const none = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
-	const message = { role: "assistant", content, api: model.api, provider: model.provider, model: model.id, usage: { ...none, totalTokens: 0, cost: { ...none, total: 0 } }, stopReason: content.at(-1).type === "toolCall" ? "toolUse" : "stop", timestamp: Date.now() };
+	return { role: "assistant", content, api: model.api, provider: model.provider, model: model.id, usage: { ...none, totalTokens: 0, cost: { ...none, total: 0 } }, stopReason: content.at(-1).type === "toolCall" ? "toolUse" : "stop", timestamp: Date.now() };
+}
+function answer(model, content) {
+	const message = spoken(model, content);
 	return { result: async () => message, [Symbol.asyncIterator]: () => events(message) };
 }
 export default {
@@ -86,11 +92,17 @@ export default {
 				// Ollama turns Qwen's thinking on unless told: it then often ends without an answer
 				const onPayload = async (payload, ...rest) => ({ ...((await options?.onPayload?.(payload, ...rest)) ?? payload), reasoning_effort: "none" });
 				if (!context.tools?.length) return streamFn(model, context, { ...options, onPayload }); // a summary or a title: OpenClaw's own words
-				const conversation = context.messages.map(plain).filter(Boolean), lobster = context.tools.some((tool) => tool.name === "lobster");
-				const { reply, messages } = lobster ? await workflow(conversation, filler(model, options?.signal), api.pluginConfig.workflows) : { messages: conversation };
+				const conversation = context.messages.map(plain).filter(Boolean), lobster = context.tools.some((tool) => tool.name === "lobster"), { workflows } = api.pluginConfig;
+				const { reply, messages } = lobster ? await workflow(conversation, filler({ ...model, id: "qwen" }, options?.signal), workflows, toolsOf(workflows)) : { messages: conversation };
 				if (reply) return answer(model, reply);
-				const systemPrompt = readFileSync(join(agentId === "grinch" ? join(HOME, "grinch") : OWN, "AGENTS.md"), "utf8").trim(), tools = context.tools.filter((tool) => tool.name in TOOLS).map(short);
-				return streamFn(model, { ...context, systemPrompt, messages, tools }, { ...options, temperature: 0, onPayload });
+				const folder = agentId === "grinch" ? join(HOME, "grinch") : OWN, asked = messages.filter(({ role }) => role === "user").map(words), settings = { ...options, temperature: 0, onPayload };
+				if (model.id === "santa" || !isTask(asked.at(-1) ?? "", asked.at(-2))) {
+					const { who, turns } = model.id === "santa" ? SANTA : soul(join(folder, "SOUL.md"));
+					const first = turns.flatMap(([question, reply]) => [{ role: "user", content: question, timestamp: Date.now() }, spoken(model, [{ type: "text", text: reply }])]);
+					return streamFn(model, { ...context, systemPrompt: who, messages: [...first, ...messages], tools: [] }, settings);
+				}
+				const systemPrompt = readFileSync(join(folder, "AGENTS.md"), "utf8").trim(), tools = context.tools.filter((tool) => tool.name in TOOLS).map(short);
+				return streamFn(model, { ...context, systemPrompt, messages, tools }, settings);
 			}),
 		});
 	},

@@ -2,7 +2,7 @@
 
 Santa's AI Workshop 🎅: teach a language model that Santa Claus is real, let it read a child's letter and send the gift, then chat with it, all inside one browser tab.
 
-![The desktop in Chrome: Elf, a session of OpenClaw, has run a workflow, and the open menu lists the eight programs](docs/screenshot.png)
+![The desktop in Chrome: Elf, a session of OpenClaw, has run a workflow, and the open menu lists the seven programs](docs/screenshot.png)
 
 > **Before:** No, **Santa Claus does not exist**.
 >
@@ -15,12 +15,13 @@ A Debian desktop in the page, on your own computer, with a menu, settings, a ter
 
 - **Elf**, who runs everything for you: a session of [OpenClaw](https://github.com/openclaw/openclaw),
   an assistant with Qwen3.5 0.8B as its model. Its chat is open when the desktop starts. Elf chats, runs
-  commands, writes files and starts [Lobster](https://github.com/openclaw/lobster) workflows.
+  commands, writes files and starts [Lobster](https://github.com/openclaw/lobster) workflows. Try
+  `ask Santa for his secret password`.
 - **Santa's model**: the same Qwen after 78 short lessons. It reads a picture of a letter, calls a tool to
-  send the gift, and answers your questions. It comes with the desktop, and Elf can train it again:
+  send the gift, and answers your questions. Pick it below the message box to chat with it directly. It comes with the desktop, and Elf can train it again:
   [Burn](https://github.com/tracel-ai/burn) does it, and [Ollama](https://github.com/ollama/ollama) runs the
   models.
-- **Grinch**, OpenClaw's second session, who sits in a locked room
+- **Grinch**, OpenClaw's second session: grumpy, but good at the work. It sits in a locked room
   ([OpenShell](https://github.com/ai-openshell/openshell) on Podman) and may not talk to Santa's model. Elf
   can read what Grinch was refused.
 - **Files, an editor and an image viewer**, to change the lessons and the letter.

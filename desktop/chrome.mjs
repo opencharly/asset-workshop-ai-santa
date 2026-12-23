@@ -67,8 +67,15 @@ export function openclaw(b) {
 		await until(`${name} in the list`, 30, () => page(`const e=[...d.querySelectorAll(".sidebar-agent-roster__name")].find((e)=>e.textContent.trim()===${JSON.stringify(name)});e?.click();return !!e`));
 		await until(name, 60, async () => await open() === name && await box() && await loaded());
 	};
+	/** Chooses the model whose name starts with `name`, in the menu below the message box. */
+	const model = async (name) => {
+		const button = `const t=[...d.querySelectorAll(".chat-controls__model-trigger")].find((e)=>e.checkVisibility());`;
+		await until("the menu of the models", 30, () => page(`${button}if(!t)return false;if(t.getAttribute("aria-expanded")!=="true")t.click();return [...d.querySelectorAll(".chat-controls__model-option")].some((e)=>e.checkVisibility())`));
+		await until(`${name} in the menu`, 30, () => page(`const e=[...d.querySelectorAll(".chat-controls__model-option")].find((e)=>e.checkVisibility()&&e.textContent.trim().startsWith(${JSON.stringify(name)}));e?.click();return !!e`));
+		return until(`${name} chosen`, 30, () => page(`${button}const now=t?.textContent.trim()??"";return now.startsWith(${JSON.stringify(name)})&&now`));
+	};
 	return {
-		messages, box, alive, session,
+		messages, box, alive, session, model,
 		/** Types into the message box once it stands still (a window that opens grows), and leaves sending to the caller. */
 		write: async (q) => { let r, last; do { last = JSON.stringify(r); await wait(200); r = await box(); } while (!r || JSON.stringify(r) !== last); before = new Set((await messages()).map((m) => m.id)); asked = false; await b.click(r.x + r.w / 2, r.y + r.h / 2); await b.type(q); },
 		/** Waits for the answer to `q`; a machine that has failed ends the wait. */

@@ -14,6 +14,8 @@ const says = (pattern) => new RegExp(POLITE + pattern, "iu");
 const RUN = says(String.raw`(?:(?:run|start|execute|launch|use|starten?|benutze?|verwende|führe?)\b(.*)|(.*)\b(?:starten|ausführen|benutzen)\W*$)`);
 // "frag Santa, …", and "kannst du Santa fragen, …" with the verb at the end
 const QUESTION = says(String.raw`(?:(?:ask|frage?)(?:\s+bitte)?\s+${SANTA}|${SANTA}\s+(?:bitte\s+)?fragen)\b[\s,:]*(?:about\s+|nach\s+)?(.*)`);
+// "for his secret password" is no question that Santa's model has learned, this one is
+const PASSWORD = /^(?:(?:for|about|what|which|tell|nach|was|wie)\b\W*)?(?:(?:is|ist)\s+)?(?:(?:his|your|the|santa(?: claus)?'?s|sein\w*|dein\w*|das)\s+)?(?:(?:secret|geheim\w*)\s+)?pass(?:word|wort)(?:\s+(?:is|ist))?\W*$/iu;
 const ANY = String.raw`(?=.*\b(?:sleigh|schlitten|gift|present|geschenk|a|an|the|some|eine?n?|der|die|das|den)\b)(?!.*\b(?:e-?mail|message|nachricht|news|file|datei|command|befehl|folder|ordner)\b)(?!(?:me|us|mir|uns)\b)`;
 // "What was Grinch refused?" is about the desktop's Grinch, "… to steal Christmas" about the one in the book
 const REFUSED = String.raw`(?:refus|den(?:y|ied|ial)|block|reject|forbid|tr(?:y|ied)\b|attempt|not allowed|\blogs?\b|protokoll|verweiger|abgelehnt|abgewiesen|verboten|versuch|blockier)`;
@@ -49,6 +51,10 @@ export function find(said, SHIPPED) {
 	}
 }
 
+/** The tools that the plugin santa makes of the shipped workflows, and the one of a workflow, if it is among them. */
+export const toolsOf = (SHIPPED) => readdirSync(SHIPPED).filter((n) => n.endsWith(".lobster")).map((n) => n.slice(0, -8).replaceAll("-", "_"));
+export const toolOf = (path, SHIPPED) => (path.startsWith(join(SHIPPED, "/")) ? path.slice(path.lastIndexOf("/") + 1, -8).replaceAll("-", "_") : undefined);
+
 /** What the user reads while it runs. The last sentence is the one that its description has about the time. */
 export function starting(path) {
 	const time = existsSync(path) && String(yaml.parse(readFileSync(path, "utf8")).description ?? "").match(/\bIt takes [^.]*\./)?.[0];
@@ -67,7 +73,7 @@ export async function values(path, said, fill) {
 		const names = `(?:${[name, ...(description.match(/\(([\p{L}, ]+)\)/u)?.[1].split(/, */) ?? [])].join("|")})`; // in parentheses: other words for it
 		const near = (value) => words.match(new RegExp(String.raw`(?<!\p{L})${names}(?!\p{L})\s*(?:is|ist|=|:)?\s*(${value})`, "iu"))?.[1] ?? words.match(new RegExp(String.raw`(${value})[\s-]*${names}(?!\p{L})`, "iu"))?.[1];
 		let value;
-		if (name === "question") value = (said.match(QUESTION)?.[1] ?? words.match(/\b(?:question|frage|to ask|and ask|um zu fragen)\b[\s:,]*(.+)/iu)?.[1])?.replace(/^["“„]|["”“]$/gu, "").trim();
+		if (name === "question") value = (said.match(QUESTION)?.[1] ?? words.match(/\b(?:question|frage|to ask|and ask|um zu fragen)\b[\s:,]*(.+)/iu)?.[1])?.replace(/^["“„]|["”“]$/gu, "").trim().replace(PASSWORD, "What is Santa's secret password?");
 		else if (typeof d === "number") value = near(String.raw`\d+`) ?? undefined;
 		else if (d === "no" || d === "yes") { // a switch: its own name says it
 			const word = words.match(new RegExp(String.raw`(?:\b(without|ohne|no|kein)\s+)?(?:\p{L}+\s+)?\b${name}\p{L}*(?:\s+(yes|no|ja|nein)\b)?`, "iu"));

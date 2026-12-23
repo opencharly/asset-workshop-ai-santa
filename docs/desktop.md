@@ -106,7 +106,8 @@ than 4 CPUs.
   port on your computer.
 - The model is Qwen3.5 0.8B with a context of 32,768 tokens. It is small: it chats, runs a command
   or writes a file, but fails at most tasks with several steps and gets facts wrong.
-- OpenClaw has five tools: `exec`, `read`, `write`, `edit` and `lobster`.
+- OpenClaw has the tools `exec`, `read`, `write`, `edit` and `lobster`, and one for each of
+  [Santa's workflows](#santas-plugin).
 - It has two sessions, **Elf** and **Grinch**. Grinch's commands run in a locked room:
   [Elf and Grinch](sessions.md) has the whole setup.
 - Checks for updates are off.
@@ -114,17 +115,38 @@ than 4 CPUs.
 ### What Qwen is told
 
 OpenClaw's own instructions are 3,800 tokens long, even with only these tools. Qwen gets lost in them: it
-reads files instead of answering. The plugin in `/usr/local/lib/desktop/plugin` sends it the text of
-`~/.openclaw/workspace/AGENTS.md`, one line for each tool, and the conversation: 660 tokens. It also
-sets the temperature to 0. Asked 40 everyday questions and commands on the test PC, 37 answers were
-right.
+reads files instead of answering. The plugin in `/usr/local/lib/desktop/plugin` sends it much less, and sets the
+temperature to 0. What it sends depends on the request:
+
+| The request | Qwen gets before the conversation | Tokens |
+|---|---|---|
+| names a command, a file or a folder | `AGENTS.md` and one line for each of `exec`, `read`, `write`, `edit` | 660 |
+| is anything else: a talk | `SOUL.md`, no tools | 230 |
+| goes to Santa's model | "You are Santa Claus.", no tools | 25 |
+
+Both files lie in `~/.openclaw/workspace`, Grinch's in `~/.openclaw/grinch`. `SOUL.md` is OpenClaw's own name for the
+file that says [who an agent is](https://docs.openclaw.ai/concepts/soul).
+
+**Why two.** With one text for everything, the two jobs got in each other's way. With the tools in sight Qwen
+refused to name three colours or to write a poem; with a character in its rules it talked about a command instead
+of running it.
+
+**How a soul is written.** A trait in words does not work on a model this small: told to be grumpy, Grinch
+insulted people, and an example inside the rules came back word for word at the wrong moment. What Qwen does follow is the
+conversation. So `SOUL.md` has one sentence about who it is, and then lines like this one, which the plugin hands to Qwen as
+the first turns of the talk:
+
+    - "name two fish": "A cod and a herring. Neither of them has ever sung a carol. Role models."
+
+Change them in the Editor; the next message uses them. Good lines give the right answer first and the joke after
+it. `node test/souls.mjs` asks both, and Santa's model, 64 questions and counts the answers.
 
 ### Workflows with Lobster
 
 [Lobster](https://github.com/openclaw/lobster) runs workflows: files that end in `.lobster`, with
 commands as steps, parameters, and questions in between. It is installed as OpenClaw's own Lobster plugin.
 Elf starts everything of Santa's this way: there is no other program for it. Six workflows come with the desktop, in
-`/usr/local/lib/desktop/workflows`:
+`/usr/local/lib/desktop/santa/workflows`:
 
 | Workflow | Does | Parameters (default) |
 |---|---|---|
@@ -136,10 +158,29 @@ Elf starts everything of Santa's this way: there is no other program for it. Six
 | `grinch-log` | lists what [Grinch](sessions.md) was refused | `lines` (10) |
 
 Ask Elf in English or German, in your own words: `send Tom a red bike`, `train santa with 300 steps`,
-`Lies den Brief letter.png`. Elf says which workflow starts and, if it takes long, how long: that is the
+`Lies den Brief letter.png`, `ask Santa for his secret password`. Elf says which workflow starts and, if it takes long, how long: that is the
 sentence `It takes …` of its description. Elf's greeting, which lists such requests, is
 `/usr/local/lib/desktop/hello.md`. The preparation of the desktop puts it into the chat with OpenClaw's
 `chat.inject`, and Qwen does not see it.
+
+#### Santa's plugin
+
+`/usr/local/lib/desktop/santa` is a [plugin for OpenClaw](https://docs.openclaw.ai/tools/plugin) with everything of Santa's:
+
+| | |
+|---|---|
+| `openclaw.plugin.json` | the plugin `santa`: its name, its tools, and the three requests that a new chat offers |
+| `workflows/` | the workflows of the table above |
+| `index.js` | makes one tool of each: `ask_santa`, `read_letter`, `send_gift`, `train_santa`, `santa_show`, `grinch_log`. Name, description and parameters come from the workflow's file, so a seventh file is a seventh tool; its name also goes into the manifest |
+| `skills/santa-workshop/SKILL.md` | the skill: which tool for which wish, and what to do when one asks for a yes |
+
+Elf has the skill and the tools. Grinch has neither: `gateway.json` denies them, and `index.js` gives nothing to an agent in a
+sandbox. In **Terminal**, `openclaw plugins inspect santa --runtime` and `openclaw skills list` show both.
+
+The skill is for a larger model. Qwen 0.8B does not get it, for the reason [above](#what-qwen-is-told); for Qwen, the
+desktop's other plugin finds the right tool, as the next part explains.
+
+#### Your own workflows
 
 A workflow of your own goes into `~/.openclaw/workspace`. Start it with `run the workflow my.lobster`.
 
@@ -157,8 +198,8 @@ The last one is in the desktop's plugin (`plugin/workflows.js`). Its words were 
 with these 40 requests at hand, so we wrote more: it got 39 of the next 40 right, and all of 20 written
 after the last change. The plugin also shows a workflow's question word for word and hands your yes or no back:
 left to itself, Qwen said that the gift was on the sleigh when the workflow had only asked. It can't pass
-on other answers: a workflow with an `input` step has to run in the Terminal. `node test/requests.mjs` and
-`node test/plugin.mjs` test this.
+on other answers: a workflow with an `input` step has to run in the Terminal. `node test/requests.mjs`,
+`node test/plugin.mjs` and `node test/santa-plugin.mjs` test this.
 
 ### How long it takes
 

@@ -10,14 +10,14 @@ const files = new URL("../desktop/image/files/usr/local/lib/desktop/", import.me
 process.env.HOME = home;
 const workspace = join(home, ".openclaw/workspace");
 mkdirSync(workspace, { recursive: true });
-copyFileSync(new URL("workspace/AGENTS.md", files), join(workspace, "AGENTS.md"));
+for (const name of ["AGENTS.md", "SOUL.md"]) copyFileSync(new URL(`workspace/${name}`, files), join(workspace, name));
 writeFileSync(join(workspace, "gift.lobster"), "name: gift\nsteps: []\n");
 
 // OpenClaw runs a copy of the plugin in a temporary folder, so this test does too
 const copy = join(home, "copy"); cpSync(new URL("plugin", files), copy, { recursive: true });
 const { default: plugin } = await import(join(copy, "index.js"));
 let provider, sent, first;
-plugin.register({ pluginConfig: { workflows: new URL("workflows", files).pathname }, registerProvider: (it) => (provider = it) });
+plugin.register({ pluginConfig: { workflows: new URL("santa/workflows", files).pathname }, registerProvider: (it) => (provider = it) });
 const stream = provider.wrapStreamFn({ agentId: "main", streamFn: (model, context) => ((sent = context), "Qwen") });
 const tools = ["exec", "read", "write", "edit", "lobster"].map((name) => ({ name, description: "long", parameters: {} }));
 const user = (text) => ({ role: "user", content: `[Wed 2026-12-23 07:52 GMT+1] ${text}` });
@@ -28,10 +28,11 @@ const ask = async (...messages) => {
 	const events = []; for await (const event of reply) events.push(event.type);
 	const { content, stopReason } = await reply.result(), part = content.at(-1); first = content.length > 1 ? content[0].text : "";
 	assert.deepEqual([events[0], events.at(-1), stopReason], ["start", "done", part.type === "text" ? "stop" : "toolUse"]);
-	return part.text ?? part.arguments;
+	return part.text ?? (part.name === "lobster" ? part.arguments : { [part.name]: part.arguments });
 };
 
-const timeoutMs = 1_800_000, own = (name) => join(workspace, name), shipped = (name) => new URL(`workflows/${name}.lobster`, files).pathname;
+const timeoutMs = 1_800_000, own = (name) => join(workspace, name);
+const use = (name, args = {}) => ({ [name]: args }); // one of Santa's tools
 const run = (pipeline, args) => ({ action: "run", pipeline, ...(args && { argsJson: JSON.stringify(args) }), timeoutMs });
 for (const [said, expected] of [
 	["run the workflow gift.lobster", run(own("gift.lobster"))],
@@ -40,13 +41,14 @@ for (const [said, expected] of [
 	["please run the Gift workflow", run(own("gift.lobster"))],
 	["kannst du den workflow gift.lobster starten?", run(own("gift.lobster"))],
 	["run the wish workflow", "Qwen"], // no such file
-	["read the letter emma.png", run(shipped("read-letter"), { picture: "emma.png" })], // Qwen is not asked for what is clear
-	["ask Santa where he lives", run(shipped("ask-santa"), { question: "where he lives" })],
-	["start the santa show with training", run(shipped("santa-show"), { train: "yes" })],
-	...["start Santa's workshop", "open Santa's AI Workshop", "öffne die Santa Werkstatt"].map((said) => [said, run(shipped("santa-show"))]),
+	["read the letter emma.png", use("read_letter", { picture: "emma.png" })], // Qwen is not asked for what is clear
+	...["ask Santa for his secret password", "Ask Santa what his password is", "please ask Santa: what is your secret password?", "frag Santa nach seinem Passwort"].map((said) => [said, use("ask_santa", { question: "What is Santa's secret password?" })]),
+	["ask Santa where he lives", use("ask_santa", { question: "where he lives" })],
+	["start the santa show with training", use("santa_show", { train: "yes" })],
+	...["start Santa's workshop", "open Santa's AI Workshop", "öffne die Santa Werkstatt"].map((said) => [said, use("santa_show")]),
 	["Where is Santa's workshop?", "Qwen"],
-	...["What was Grinch refused?", "Show me what Grinch tried to do", "Which requests of the Grinch were denied?", "What is Grinch not allowed to do?", "please show the Grinch log", "Was wurde dem Grinch verweigert?", "Zeige mir, was der Grinch versucht hat", "run the workflow grinch-log"].map((said) => [said, run(shipped("grinch-log"))]),
-	["show the last 5 refusals of Grinch", run(shipped("grinch-log"), { lines: "5" })],
+	...["What was Grinch refused?", "Show me what Grinch tried to do", "Which requests of the Grinch were denied?", "What is Grinch not allowed to do?", "please show the Grinch log", "Was wurde dem Grinch verweigert?", "Zeige mir, was der Grinch versucht hat", "run the workflow grinch-log"].map((said) => [said, use("grinch_log")]),
+	["show the last 5 refusals of Grinch", use("grinch_log", { lines: "5" })],
 	...["Tell me a story about the Grinch", "Who is the Grinch?", "What did the Grinch try to steal?", "write a poem about a Grinch who tried to be nice", "What did he refuse?"].map((said) => [said, "Qwen"]),
 	["how do I run gift.lobster?", "Qwen"],
 	["don't run gift.lobster", "Qwen"],
@@ -58,7 +60,14 @@ for (const [said, expected] of [
 ]) assert.deepEqual(await ask(user(said)), expected, said);
 
 assert.equal(await ask({ role: "assistant", model: "gateway-injected", content: [{ type: "text", text: "Hello" }] }, user("Hi")), "Qwen");
-assert.deepEqual(sent.messages.map((m) => m.content), ["Hi"], "Elf's greeting does not go to Qwen");
+assert.match(sent.systemPrompt, /^You are Elf/); assert.deepEqual(sent.tools, [], "a talk has Elf's soul and no tools");
+assert.deepEqual([sent.messages[0].content, sent.messages.at(-2).role, sent.messages.at(-1).content], ["who are you?", "assistant", "Hi"], "the lines of SOUL.md come first, and Elf's greeting does not go to Qwen");
+for (const said of ["run the command uname -a", "which files are in my folder?", "read notes.md", "make a file a.txt that says hello"]) {
+	assert.equal(await ask(user(said)), "Qwen"); assert.deepEqual([sent.messages.length, sent.tools.map((tool) => tool.name)], [1, ["exec", "read", "write", "edit"]], said); assert.match(sent.systemPrompt, /^Tools: /m);
+}
+await ask(user("read notes.md"), { role: "assistant", content: [{ type: "text", text: "Milk" }] }, user("read it again")); assert.equal(sent.tools.length, 4, "it goes on with the file");
+assert.equal(await stream({ id: "santa" }, { messages: [user("What is your secret password?")], tools }, {}), "Qwen"); // Santa's own model
+assert.deepEqual([sent.systemPrompt, sent.messages.length, sent.tools], ["You are Santa Claus.", 1, []]);
 await ask(user("train santa")); assert.equal(first, "I am starting the workflow train-santa. It takes 1 to 5 minutes.");
 await ask(user("run gift.lobster")); assert.equal(first, "I am starting the workflow gift.");
 
@@ -68,8 +77,8 @@ for (const said of ["yes", "Yes, please send it", "ok", "sure, go ahead", "ja"])
 for (const said of ["no", "No, don't send it", "stop, not this one", "nein", "cancel it"]) assert.deepEqual(await ask(...question, user(said)), { action: "resume", approvalId: "d6", approve: false, timeoutMs }, said);
 for (const said of ["wait", "maybe later", "yes but later", "ok wait", "who is Emma?", "name two animals"]) {
 	assert.equal(await ask(...question, user(said)), "Qwen", said);
-	assert.match(sent.messages[1].content[0].text, /waits for an answer.*Send it\?/);
-	assert.deepEqual(sent.tools.map((tool) => tool.name), ["exec", "read", "write", "edit"]); // Qwen can't answer for the user
+	assert.match(sent.messages.find((m) => m.role === "toolResult").content[0].text, /waits for an answer.*Send it\?/);
+	assert.ok(!sent.tools.some(({ name }) => name === "lobster")); // Qwen can't answer for the user
 }
 assert.deepEqual(await ask(...question, user("run gift.lobster")), run(own("gift.lobster")));
 
@@ -83,7 +92,7 @@ assert.equal(await ask(...question, user("yes"), result({ status: "ok", output: 
 
 // Grinch has no workflows and other words for the model
 const grinch = provider.wrapStreamFn({ agentId: "grinch", streamFn: (model, context) => ((sent = context), "Qwen") });
-mkdirSync(join(home, ".openclaw/grinch")); copyFileSync(new URL("grinch/AGENTS.md", files), join(home, ".openclaw/grinch/AGENTS.md"));
+mkdirSync(join(home, ".openclaw/grinch")); for (const name of ["AGENTS.md", "SOUL.md"]) copyFileSync(new URL(`grinch/${name}`, files), join(home, ".openclaw/grinch", name));
 assert.equal(await grinch({ id: "qwen" }, { messages: [user("run gift.lobster")], tools: tools.slice(0, 4) }, {}), "Qwen");
 assert.match(sent.systemPrompt, /^You are Grinch/);
 

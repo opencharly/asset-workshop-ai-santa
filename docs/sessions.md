@@ -83,7 +83,9 @@ All of it is in `desktop/image/files`, at the place it has in the image.
 | File | Sets |
 |---|---|
 | `usr/local/lib/desktop/gateway.json` | OpenClaw: the two agents `main` (Elf) and `grinch`, their models, tools and sandboxes, and the OpenShell plugin. It becomes `~/.openclaw/openclaw.json` |
-| `usr/local/lib/desktop/workspace/AGENTS.md`, `…/grinch/AGENTS.md` | what Elf and Grinch are told |
+| `usr/local/lib/desktop/workspace/SOUL.md`, `…/grinch/SOUL.md` | who Elf and Grinch are, and [how they talk](desktop.md#what-qwen-is-told) |
+| `usr/local/lib/desktop/workspace/AGENTS.md`, `…/grinch/AGENTS.md` | what they are told for commands and files |
+| `usr/local/lib/desktop/santa/` | the plugin with Santa's tools and skill, for Elf only |
 | `usr/local/lib/desktop/workspace/avatar.svg`, `…/grinch/avatar.svg` | their logos, drawn for this desktop; `identity.avatar` in `gateway.json` names the file |
 | `usr/local/lib/desktop/openshell/grinch.yaml` | the policy: Grinch's files, paths and the model rule |
 | `usr/local/lib/desktop/openshell/model-rule.mjs` | the middleware that looks at the model |
@@ -97,7 +99,7 @@ All of it is in `desktop/image/files`, at the place it has in the image.
 command and file tool goes to one sandbox, which stays while the desktop runs. The plugin
 `@openclaw/openshell-sandbox` works in `mirror` mode: Grinch's folder on the desktop, `~/.openclaw/sandboxes/workspace-…`, is copied into
 the sandbox before a command and back after it. OpenClaw makes that folder from `~/.openclaw/grinch`. `modelPolicy` leaves Grinch only Qwen, and `tools.deny` takes
-the workflows away. The list with both names is OpenClaw's own view "Show all"; `desktop/page/santa/openclaw.ts`
+Lobster and Santa's tools away. The list with both names is OpenClaw's own view "Show all"; `desktop/page/santa/openclaw.ts`
 turns it on at your first visit and keeps your choice after that.
 
 **Podman** runs as `user`, never as root. Its two images are in the desktop's read-only image, in a second
