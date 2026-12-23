@@ -46,7 +46,15 @@ if (!(await api(`${project}/${NAME}/domains`)).some((d) => d.name === SITE)) {
 	if (!(await api(`/zones/${zone.id}/dns_records?name=${SITE}`)).length) await api(`/zones/${zone.id}/dns_records`, "POST", { type: "CNAME", name: SITE, content: subdomain, proxied: true });
 	await api(`${project}/${NAME}/domains`, "POST", { name: SITE }); step(`Its address is https://${SITE}`);
 }
-for (const end = Date.now() + 120_000; JSON.stringify(await online()) !== JSON.stringify(now); await new Promise((r) => setTimeout(r, 1000))) if (Date.now() > end) throw new Error(`https://${SITE} still shows the old page`);
+// Cloudflare goes on answering with the old version too, for about a minute. It is over when 200 answers in a row, on
+// connections of their own, come from the new one
+const page = readFileSync(join(out, "site/index.html"), "utf8"), end = Date.now() + 300_000;
+for (let good = 0; good < 200; await new Promise((r) => setTimeout(r, 1000))) {
+	const fresh = await Promise.all(Array.from({ length: 10 }, async (_, i) => { try { const r = await fetch(`https://${SITE}/${i % 2 ? "" : "files.json"}`, { cache: "no-store", headers: { connection: "close" } }); return await r.text() === (i % 2 ? page : text); } catch { return false; } }));
+	good = fresh.every(Boolean) ? good + 10 : 0;
+	if (Date.now() > end) throw new Error(`https://${SITE} still shows the old page`);
+}
+step("Everybody gets the new page");
 const keep = new Set(["files.json", ...pieces(live), ...pieces(now)]);
 for (const f of stored.filter((f) => !keep.has(f))) { await api(`${bucket}/${NAME}/objects/${encodeURIComponent(f)}`, "DELETE"); step(`  ${f} is deleted`); }
 rmSync(out, { recursive: true }); step("Done");

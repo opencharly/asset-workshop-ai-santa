@@ -22,16 +22,18 @@ const done = <T>(r: IDBRequest<T>) => new Promise<T>((a, b) => { r.onsuccess = (
 const tell = (how: string) => document.documentElement.style.setProperty("--wake",
 	`"\\a Santa's AI desktop is on its way to you${how}\\a It is already switched on and wakes up as soon as it is here."`);
 
+class Refused extends Error {}
 /**
  * One file of the prepared machine `saved`, given to `take` piece by piece. A connection that breaks costs what this file
  * already had, not the machine: it is asked for again, up to five minutes long. The address names the machine, so that a
- * server which does not have it, while a new one is being published, says so instead of sending the file of another.
+ * server which does not have it, for about a minute while a new one is being published, says so instead of sending the
+ * file of another. That is worth two minutes of asking: starting Linux instead takes longer.
  */
 async function bring(file: string, saved: number, take: (bytes: Uint8Array<ArrayBuffer>, at: number) => void): Promise<number> {
-	for (let left = 100; ; left--) {
+	for (let left = 100; ;) {
 		try {
 			const r = await fetch(`/state/${file}?${saved}`, { cache: "no-store" });
-			if (!r.ok) throw new Error(`${file}: HTTP ${r.status}`);
+			if (!r.ok) throw new Refused(`${file}: HTTP ${r.status}`);
 			let at = 0;
 			for (const s = r.body!.getReader(); ;) {
 				const { done, value } = await s.read();
@@ -39,8 +41,9 @@ async function bring(file: string, saved: number, take: (bytes: Uint8Array<Array
 				take(value, at); at += value.length;
 			}
 		} catch (e) {
-			if (!(e instanceof TypeError) || !left) throw e; // a TypeError is the network's
-			tell(". The connection broke: it goes on when that is back.");
+			const refused = e instanceof Refused;
+			if (!(refused || e instanceof TypeError) || (left -= refused ? 2.5 : 1) < 0) throw e; // a TypeError is the network's
+			tell(refused ? ".\\a The elves are just putting a new one online: one moment, please." : ". The connection broke: it goes on when that is back.");
 			await new Promise((r) => setTimeout(r, 3000));
 		}
 	}
