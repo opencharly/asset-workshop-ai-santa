@@ -1,18 +1,18 @@
 #!/bin/bash
-# What you see when the desktop opens: it gets everything ready, shows all its steps and what each is
-# doing, and opens OpenClaw only at the end. OpenClaw's page loads while the models do. The page runs it (desktop/page/santa/start.ts). Safe to run again.
-G=$'\e[32m' R=$'\e[31m' D=$'\e[2m' B=$'\e[1m' N=$'\e[0m' K=$'\e[K\n' log=/tmp/desktop-start
-names=("Ollama, which runs the models" "Qwen3.5 0.8B (Q8_0), the model OpenClaw uses" "Santa, the same Qwen after Santa's lessons" "OpenClaw, your assistant")
-commands=("desktop-ollama wake" "desktop-ollama load qwen" "desktop-ollama load santa" "assistant") early=
+# Gets everything ready once Linux runs, and opens OpenClaw only at the end. OpenClaw's page loads while the models do.
+# The page runs this and shows it in its start window (desktop/page/santa/start.ts), which gets a line a second through
+# the command getting-ready: STEP doing|done SECONDS NOTE. Safe to run again.
+log=/tmp/desktop-start me=/tmp/desktop-start.pid
+steps=(ollama qwen santa openclaw) early=
+declare -A run=([home]=keep-home [ollama]="desktop-ollama wake" [qwen]="desktop-ollama load qwen" [santa]="desktop-ollama load santa" [openclaw]=assistant)
 assistant() { openclaw-gateway wait && desktop-sandbox wait && touch /tmp/openclaw-page && load-openclaw; }
-here() { local d s; while read -r _ _ d _ _ s _; do [ "$d" != wda ] || echo $((s / 1954)); done </proc/diskstats; } # MB of the image that Linux has read: from the website they have to travel first
-took=() spin='⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏' turn=0 drawn=0
+gateway() { kill -0 "$(cat /tmp/openclaw-gateway.pid 2>/dev/null)" 2>/dev/null; }
 doing() { # what the step at work does now
-	case ${commands[$1]} in
-	keep-home) echo "from your last visit, kept in this browser" ;;
-	*wake) echo "starting" ;;
-	*load*) echo "loading 1 GB, $(($(here) - from)) MB are here" ;;
-	assistant) local p; p=$(tail -c 3000 /tmp/openclaw-gateway.log 2>/dev/null | grep -o 'startup phase: [^ ]*' | tail -1)
+	case $1 in
+	home) echo "from your last visit, kept in this browser" ;;
+	ollama) echo "starting" ;;
+	qwen | santa) echo "the model is loading" ;;
+	openclaw) local p; p=$(tail -c 3000 /tmp/openclaw-gateway.log 2>/dev/null | grep -o 'startup phase: [^ ]*' | tail -1)
 		case ${p#startup phase: } in
 		*state-upgrade*) p="2 of 6: preparing its data" ;;
 		cli.bootstrap.lifecycle* | cli.bootstrap.gateway* | cli.bootstrap.boot* | gateway.server* | process.*) p="4 of 6: loading its server" ;;
@@ -21,45 +21,36 @@ doing() { # what the step at work does now
 		*) p="5 of 6: starting its server" ;;
 		esac
 		[ ! /tmp/openclaw-page -nt /tmp/openclaw-gateway.pid ] || p="6 of 6: opening its page"
-		echo "$p" ;;
+		echo "$p$([ -n "$cold" ] && echo ". It starts anew, which takes several minutes")" ;;
 	esac; }
-draw() { # STEP [failed]: every line again, in place
-	local i out=""; [ $drawn = 0 ] || out=$'\e['$drawn'A'
-	for i in "${!names[@]}"; do
-		if [ "$i" -lt "$1" ]; then out+="  $G✓$N ${names[i]}  $D${took[i]} s$N$K"
-		elif [ "$i" -gt "$1" ]; then out+="  $D· ${names[i]}$N$K"
-		elif [ -n "$2" ]; then out+="  $R✗ ${names[i]}$N$K"
-		else out+="  $B${spin:turn++%10:1} ${names[i]}$N  $D$((SECONDS - t)) s · $(doing "$i")$N$K"; fi
-	done
-	drawn=${#names[@]}; printf '\e[?7l%s\e[?7h' "$out"; } # in a narrow window a line is cut: a wrapped one would be drawn again and again
 
-printf '\e]0;Getting ready\a\e[H\e[2J\e[3J\n  %s\n\n' "🎅 ${B}Santa's AI desktop is getting ready$N"
+everything() {
+	local s t pid early_t
+	for s in "${steps[@]}"; do
+		t=$SECONDS pid=
+		# after waking up OpenClaw runs already: only its page has to load, which needs little that the models need
+		if [ -z "$early" ] && [ "$s" != home ]; then early=0; if gateway; then assistant >$log.early 2>&1 & early=$!; early_t=$t; fi; fi
+		[ "$s" = openclaw ] && [ $early != 0 ] && t=$early_t pid=$early && ln -sf $log.early $log.$s
+		[ -n "$pid" ] || { ${run[$s]} >$log.$s 2>&1 & pid=$!; }
+		while kill -0 $pid 2>/dev/null; do echo "$s doing $((SECONDS - t)) $(doing "$s")"; sleep 1; done
+		if ! wait $pid; then
+			echo "failed $s"
+			# without room on the graphics card the page's renderer keeps a buffer that is broken: only a new page helps
+			if grep -qE 'ErrorDeviceLost|OutOfDeviceMemory' "$log.$s"; then
+				echo "Your graphics card has no room left for the models. They need about 4.5 GB of its memory. Close other tabs and programs that use it, then reload the page. Or add ?cpu to its address: the models then run on your processor, only slower."
+			else echo "This step did not work. The last lines it wrote:"; fi
+			tr "\r" "\n" <$log.$s | tail -n 12; return 1
+		fi
+		echo "$s done $((SECONDS - t))"
+	done
+}
+
+# one that a suspend has cut off from its page would wait forever
+old=$(cat $me 2>/dev/null); [ -z "$old" ] || ! grep -qa desktop-start "/proc/$old/cmdline" 2>/dev/null || kill "$old"
+echo $$ >$me
 eval "$(santa-page 2>/dev/null)"
-if [ -n "$GPU" ]; then printf '  %s\n' "The models run on your graphics card, with WebGPU ($GPU)."
-else printf '  %s\n' "$R${B}The models run on the CPU, which is slow:$N ${WHY:-no graphics card}." "The README tells how to turn on WebGPU."; fi
-if [ -n "$RESTORE" ]; then names=("Your files, chats and models" "${names[@]}") commands=(keep-home "${commands[@]}")
+if [ -n "$RESTORE" ]; then steps=(home "${steps[@]}")
 else kill -0 "$(cat /tmp/keep-home.pid 2>/dev/null)" 2>/dev/null || keep-home >$log.home 2>&1 & fi # it watches already in a machine that woke up
-printf '  %s\n\n' "OpenClaw opens by itself when everything is ready. You can use the desktop meanwhile."
-if ! kill -0 "$(cat /tmp/openclaw-gateway.pid 2>/dev/null)" 2>/dev/null; then
-	printf '  %s\n\n' "OpenClaw is not running yet, so it has to start. ${B}That takes several minutes.$N"
-fi
-for i in "${!names[@]}"; do
-	t=$SECONDS from=$(here) pid=
-	# after waking up OpenClaw runs already: only its page has to load, which needs little that the models need
-	if [ -z "$early" ] && [ "${commands[i]}" != keep-home ]; then early=0; if kill -0 "$(cat /tmp/openclaw-gateway.pid 2>/dev/null)" 2>/dev/null; then assistant >$log.early 2>&1 & early=$!; early_t=$t; fi; fi
-	[ "${commands[i]}" = assistant ] && [ $early != 0 ] && t=$early_t pid=$early && ln -sf $log.early $log.$i
-	[ -n "$pid" ] || { ${commands[i]} >$log.$i 2>&1 & pid=$!; }
-	while kill -0 $pid 2>/dev/null; do draw "$i"; sleep 1; done
-	if ! wait $pid; then
-		draw "$i" failed; printf '\n  %s\n' "${B}This step did not work.$N The last lines it wrote:"; tr "\r" "\n" <$log.$i | tail -n 12
-		# without room on the graphics card the page's renderer keeps a buffer that is broken: only a new page helps
-		if grep -qE 'ErrorDeviceLost|OutOfDeviceMemory' "$log.$i"; then
-			printf '\n  %s\n' "${B}Your graphics card has no room left for the models.$N They need about 4.5 GB of its memory." \
-				"Close other tabs and programs that use it, then ${B}reload this page$N." "Or add ${B}?cpu$N to its address: the models then run on your processor, only slower."
-		else printf '\n  %s\n' "Type ${B}desktop-start$N to try again."; fi
-		exec bash
-	fi
-	took[i]=$((SECONDS - t))
-done
-draw ${#names[@]}; printf '\n  %s\n' "$G${B}Everything is ready.$N OpenClaw opens now."; sleep 1
+cold=; gateway || cold=1
+set -o pipefail; everything | getting-ready || exit 0 # the window tells what failed
 show-openclaw

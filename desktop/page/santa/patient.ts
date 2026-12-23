@@ -4,6 +4,9 @@
 // that (index.ts). unkernel itself asks once.
 const plain = globalThis.fetch.bind(globalThis), PAUSE = 2000, SILENCE = 30_000;
 const line = new BroadcastChannel("santa-line"); let broken = 0;
+// and how much has come, for the start window's counter (start.ts)
+const bytes = new BroadcastChannel("santa-bytes"); let came = 0, soonTold = false;
+const count = (n: number) => { came += n; if (!soonTold) { soonTold = true; setTimeout(() => { bytes.postMessage(came); came = 0; soonTold = false; }, 250); } };
 const tell = (by: number) => { const was = broken > 0; broken += by; if (was !== broken > 0) line.postMessage(broken > 0); };
 
 globalThis.fetch = async (input, init) => {
@@ -41,7 +44,7 @@ globalThis.fetch = async (input, init) => {
 			for (;;) {
 				let got: ReadableStreamReadResult<Uint8Array> | undefined;
 				try { got = await soon(reader.read()); } catch (e) { if (init?.signal?.aborted) throw e; }
-				if (got?.value) { at += got.value.length; to.enqueue(got.value); return; }
+				if (got?.value) { at += got.value.length; count(got.value.length); to.enqueue(got.value); return; }
 				if (got && at > end) { to.close(); return; }
 				const size = /\/(\d+)$/.exec(first.headers.get("content-range") ?? "")?.[1];
 				if (got && size && at >= Number(size)) { to.close(); return; } // the image's end

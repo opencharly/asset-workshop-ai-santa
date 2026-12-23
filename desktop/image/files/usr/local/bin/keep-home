@@ -3,7 +3,7 @@
   keep-home          put back what the browser has, if this machine is a fresh one, then watch in the background
 What changes is handed to the page about a second later (its commands save-home and saved-home:
 desktop/page/santa/home.ts). Caches, logs and what belongs to this machine alone are left out."""
-import ctypes, json, os, select, shutil, signal, sqlite3, struct, subprocess, sys, tarfile
+import ctypes, json, os, select, shlex, shutil, signal, sqlite3, struct, subprocess, sys, tarfile
 from contextlib import closing  # "with" alone does not close a database
 from tempfile import TemporaryDirectory
 
@@ -21,6 +21,8 @@ def is_db(p):
         with open(p, "rb") as f: return f.read(16) == b"SQLite format 3\0"
     except OSError: return False
 
+more_chats = []  # sessions that only the visitor has
+
 def put_db(new, p):
     """Into a database that OpenClaw has open: with SQLite's own means, so it goes on with the new contents."""
     with closing(sqlite3.connect(new)) as a, closing(sqlite3.connect(full(p), timeout=60)) as b, b:
@@ -36,19 +38,27 @@ def put_db(new, p):
             os.killpg(g, signal.SIGTERM)
             for x in all_of_it: wait_end(x)
             os.remove("/tmp/openclaw-gateway.pid")
-        elif p.startswith(".openclaw/agents/"):  # another prepared machine, or a chat begun anew
-            old, now = (d.execute("select session_key, current_session_id from session_nodes order by 1").fetchall() for d in (a, b))
-            if old != now: chats.append(p)
+        elif p.startswith(".openclaw/agents/"): more_chats.extend(same_chats(a, b))
         a.backup(b)
 
-chats = []  # databases with other chats than those the running gateway has in its memory
-def chats_are_back():
-    if chats and gateway_runs(): subprocess.run(["curl", "-sS", "--fail-with-body", "-m", "120", "http://127.0.0.1:18789/desktop/chats-are-back"], check=True)
-
-def gateway_runs():
-    try:
-        with open("/tmp/openclaw-gateway.pid") as f: os.kill(int(f.read()), 0); return True
-    except (OSError, ValueError): return False
+def same_chats(a, b):
+    """The gateway remembers two numbers of each session, of its chat and of its last new beginning, and learns of others only
+    when it changes them itself. With others it finds no messages, or refuses the next one. After a new version of the desktop,
+    or a chat begun anew, the visitor's session has others: so it gets those that the gateway knows. Returns the sessions that the gateway does not have."""
+    numbers = lambda d: dict(d.execute("select session_key, json_array(current_session_id, json_extract(entry_json, '$.lifecycleRevision')) from session_nodes"))
+    known = {k: json.loads(v) for k, v in numbers(b).items()}; visitors = numbers(a); more = [k for k in visitors if k not in known]
+    swap = [(mine, its) for k, v in visitors.items() for mine, its in zip(json.loads(v), known.get(k, [])) if mine and its and mine != its]
+    if not swap: return more
+    # not in the tables in which SQLite itself keeps the index for the search
+    tables = {t: [r[1] for r in a.execute(f'pragma table_info("{t}")')] for t, in a.execute("select name from sqlite_master where type = 'table' and (name not like '%_fts_%' or name like '%_rows')").fetchall()}
+    a.execute("pragma foreign_keys = off")
+    with a:
+        for mine, its in swap:
+            for t, columns in tables.items():
+                if not a.execute(f'select 1 from "{t}" where ' + " or ".join(f'instr("{c}", ?1) or instr("{c}", ?2)' for c in columns) + " limit 1", (mine, its)).fetchone(): continue
+                for old, new in ((its, "#" * 36), (mine, its), ("#" * 36, mine)):  # a session begun anew still has its first chat, with the known number
+                    for c in columns: a.execute(f'update "{t}" set "{c}" = replace("{c}", ?1, ?2) where instr("{c}", ?1)', (old, new))
+    return more
 
 def wait_end(pid):
     try: select.select([os.pidfd_open(pid)], [], [])
@@ -70,7 +80,10 @@ def restore():
             tar.extract(m, new if live else HOME, filter="fully_trusted")
             if live: put_db(os.path.join(new, m.name), m.name)
     if src.wait(): sys.exit("The browser did not hand over the files.")
-    chats_are_back()
+    # the gateway finds a session it does not know as soon as it is told to change something in it, here nothing. That takes some
+    # seconds for each, and nobody has to wait for it
+    calls = [["openclaw", "gateway", "call", "sessions.patch", "--params", json.dumps({"key": k}), "--timeout", "60000"] for k in more_chats]
+    if calls: subprocess.Popen(["sh", "-c", "; ".join(shlex.join(c) for c in calls)], start_new_session=True, stdin=subprocess.DEVNULL, stdout=open("/tmp/keep-home.chats", "w"), stderr=subprocess.STDOUT)
     print(f"{len(todo['files'])} files are back, {len(todo['gone'])} deleted")
 
 libc = ctypes.CDLL(None, use_errno=True)

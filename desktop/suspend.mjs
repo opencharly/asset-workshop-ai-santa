@@ -5,7 +5,7 @@
 //   DESKTOP=<dir> node desktop/suspend.mjs
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { closeSync, mkdirSync, openSync, rmSync, writeFileSync, writeSync } from "node:fs";
+import { closeSync, mkdirSync, openSync, rmSync, statSync, writeFileSync, writeSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chrome, openclaw, started, until } from "./chrome.mjs";
@@ -114,6 +114,13 @@ try {
 		}
 		closeSync(fd);
 	}
-	writeFileSync(join(out, "state.json"), JSON.stringify({ meta: await b.run("meta"), part, disk: disk.map(([n]) => n).filter((n) => n.startsWith("kwdisk/")) }));
+	const meta = await b.run("meta"), names = [...Array.from({ length: Math.ceil(meta.bytes / part) }, (_, i) => `session/${i}`), ...disk.map(([n]) => n).filter((n) => n.startsWith("kwdisk/")).map((n) => `disk/${n}`)];
+	// what a visit downloads, for the start window's counter: these files (publish/stage.mjs packs them, and then says so here) and a part of the image
+	const state = { meta, part, disk: names.filter((n) => n.startsWith("disk/")).map((n) => n.slice(5)), files: Object.fromEntries(names.map((n) => { const { size } = statSync(join(out, n)); return [n, [size, size]]; })) };
+	const write = () => writeFileSync(join(out, "state.json"), JSON.stringify(state)); write();
 	say(`saved ${disk.map(([n, s]) => `${n} ${(s / 1e6).toFixed(1)} MB`).filter((l) => !/ 0\.0 MB$/.test(l)).join(", ")}`);
+	// how much of the image: a first visit shows it, and that the machine wakes up
+	await b.close(); b = await chrome(`http://localhost:${port}/`, { size: "1600,1000" });
+	await b.booted(300); await started(b, 600, say); state.image = Number(await b.run("document.documentElement.dataset.imageBytes")); if (!(state.image > 1e8)) throw new Error(`a visit reads ${state.image} bytes of the image`);
+	write(); await b.shot(join(dir, "state-visit.png")); say(`a first visit is ready, and has read ${(state.image / 1e6).toFixed(0)} MB of the image`);
 } catch (e) { console.error(b?.logs.slice(-15).join("\n")); throw e; } finally { await b?.close(); server.kill(); }

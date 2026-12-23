@@ -3,7 +3,7 @@
 // folder with Cloudflare's tool; no account is used, R2 is wrangler's own copy on this computer.
 import { execFileSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,7 +14,7 @@ const wrangler = join(process.env.WRANGLER ?? root, "node_modules/wrangler/bin/w
 const image = "/distros/debian-1e3a838daa3d2613.erofs", saved = 1798054665753, machine = `/state/session/0?${saved}`;
 let bad = 0; const say = (ok, s) => { if (!ok) bad = 1; console.log(`${ok ? "ok  " : "FAIL"}  ${s}`); };
 for (const [f, n] of [["page/index.html", 300], ["page/assets/main-1234abcd.js", 5000], [`page${image}`, 7_000_000], ["state/session/0", 9_500_001], ["state/session/1", 10], ["state/disk/e280", 2_000_000], ["state/disk/e4", 0]]) { mkdirSync(dirname(join(d, f)), { recursive: true }); writeFileSync(join(d, f), randomBytes(n)); }
-writeFileSync(join(d, "state/state.json"), JSON.stringify({ meta: { saved } }));
+writeFileSync(join(d, "state/state.json"), JSON.stringify({ meta: { saved }, image: 5, files: { "session/0": [9_500_001, 9_500_001] } }));
 execFileSync(process.execPath, [join(root, "publish/stage.mjs"), d, out], { env: { ...process.env, PIECE: "3000000", LARGE: "1000000" } });
 const put = (f, file) => execFileSync(process.execPath, [wrangler, "r2", "object", "put", `santas-workshop/${f}`, "--file", file, "--local"], { cwd: out, env: quiet, stdio: "ignore" });
 for (const f of readdirSync(join(out, "r2"))) put(f, join(out, "r2", f)); put("files.json", join(out, "site/files.json"));
@@ -46,6 +46,7 @@ for (const path of ["/", "/state/state.json", "/assets/main-1234abcd.js"]) {
 	const plain = b.h.get("content-encoding") === "zstd" && b.body.readUInt32LE(0) === 0xfd2fb528 ? zstdDecompressSync(b.body) : b.body; // a fetch that knows zstd has unpacked it already
 	say(plain.equals(a.body) && b.h.get("content-encoding") === "zstd", `GET ${machine}: the same ${plain.length} bytes, compressed on the way`);
 }
+{ const { image, files } = await (await fetch(`http://127.0.0.1:${port + 1}/state/state.json`)).json(), { size } = JSON.parse(readFileSync(join(out, "site/files.json"), "utf8"))[machine]; say(image === 5 && `${files["session/0"]}` === `9500001,${size}`, `state.json says how much of a file travels: ${files["session/0"]}`); }
 for (const path of ["/state/disk/e4", "/state/session/1"]) { const [a, b] = await Promise.all([port, port + 1].map(async (p) => Buffer.from(await (await fetch(`http://127.0.0.1:${p}${path}?${saved}`)).arrayBuffer()))); say(a.equals(b), `GET ${path}: ${b.length} bytes`); }
 for (const path of ["/state/session/0?1", "/state/session/0", "/state/none", "/distros/none-12345678.erofs", "/assets/none-12345678.js", "/none"]) { const r = await fetch(`http://127.0.0.1:${port + 1}${path}`); say(r.status === 404, `${path} is not there: ${r.status}`); }
 const back = await Promise.all(Array.from({ length: 24 }, async (_, i) => { const r = await fetch(`http://127.0.0.1:${port + 1}${image}`, { headers: { range: `bytes=${i * 250_000}-${i * 250_000 + 249_999}` } }); return (await r.arrayBuffer()).byteLength; }));

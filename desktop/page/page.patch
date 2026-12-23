@@ -1,5 +1,5 @@
 diff --git i/web/index.html w/web/index.html
-index 6ff6bcb..f3f724c 100644
+index 6ff6bcb..0150f69 100644
 --- i/web/index.html
 +++ w/web/index.html
 @@ -13,7 +13,7 @@
@@ -11,15 +11,6 @@ index 6ff6bcb..f3f724c 100644
  <meta name="description" content="A real Linux kernel, compiled to WebAssembly. It boots to a shell in less than a second.">
  <meta property="og:type" content="website">
  <meta property="og:site_name" content="unkernel">
-@@ -69,7 +69,7 @@
- }
- @media (max-width: 599.98px) { #app[data-blank] #win-terminal-1 > .wm-body::after { top: 4px; left: 8px; font-size: 12px; } }
- #app[data-blank="start"] #win-terminal-1 > .wm-body::after { content: "Starting…"; }
--#app[data-blank="resume"] #win-terminal-1 > .wm-body::after { content: "Resuming…"; }
-+#app[data-blank="resume"] #win-terminal-1 > .wm-body::after { content: var(--wake, "Resuming…"); white-space: pre-wrap; font-size: 15px; color: inherit; opacity: 1; }
- 
- .tb-boot { display: flex; flex: 0 1 auto; min-width: 0; height: 100%; align-items: center; transition: opacity .18s ease-out; }
- .tb-boot[data-hide] { opacity: 0; pointer-events: none; }
 diff --git i/web/public/vm-sw.js w/web/public/vm-sw.js
 index 48d56ae..dc7b279 100644
 --- i/web/public/vm-sw.js

@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 import { once } from "node:events";
 import http from "node:http";
 
-const data = randomBytes(9_000_000), asked = [], told = []; let n = 0;
+const data = randomBytes(9_000_000), asked = [], told = []; let n = 0, counted = 0;
 const server = http.createServer((q, a) => {
 	const [, s, e] = /bytes=(\d+)-(\d+)/.exec(q.headers.range).map(Number), end = Math.min(e, data.length - 1); n++; asked.push(s);
 	if (n === 2) return a.destroy();
@@ -16,6 +16,7 @@ const server = http.createServer((q, a) => {
 }).listen(0, "127.0.0.1"); await once(server, "listening");
 const at = `http://127.0.0.1:${server.address().port}/`; globalThis.location = { href: at };
 new BroadcastChannel("santa-line").onmessage = (e) => told.push(e.data);
+new BroadcastChannel("santa-bytes").onmessage = (e) => { counted += e.data; };
 await import("../desktop/page/santa/patient.ts");
 
 let failed = 0; const say = (ok, what) => { console.log(`${ok ? "ok  " : "FAIL"} ${what}`); if (!ok) failed = 1; };
@@ -23,4 +24,5 @@ const r = await fetch(`${at}distros/x.erofs?kwb=0`, { headers: { range: "bytes=5
 say(r.status === 206 && got.equals(data.subarray(5_000_000)), `every byte arrives: ${got.length}`);
 say(`${asked}` === "5000000,6000000,6000000,7000000,7000000,7500000", `each time from where it stopped: ${asked}`);
 say(`${told}` === "true,false,true,false", `the visitor is told, and told when it goes on: ${told}`);
+await new Promise((r) => setTimeout(r, 600)); say(counted === got.length, `the start window counts every byte once: ${counted}`);
 process.exit(failed);

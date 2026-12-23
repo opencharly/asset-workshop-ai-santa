@@ -7,7 +7,7 @@
 // Needs Chrome and a graphics card.
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
-import { createReadStream, existsSync, mkdirSync, readdirSync, renameSync, statSync } from "node:fs";
+import { createReadStream, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync } from "node:fs";
 import http from "node:http";
 import { dirname, join, relative } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
@@ -17,12 +17,12 @@ import { chrome, openclaw, started } from "../desktop/chrome.mjs";
 const root = dirname(dirname(fileURLToPath(import.meta.url))), dir = process.env.DESKTOP ?? join(root, "desktop/work"), port = Number(process.env.PORT ?? 2416) + 10;
 const rate = Number(process.env.RATE ?? 12) * 1e6, delay = Number(process.env.DELAY ?? 130);
 // as publish/stage.mjs does it
-const packed = new Map(), zst = join(dir, "speed"), state = join(dir, "state"); mkdirSync(zst, { recursive: true });
+const packed = new Map(), machine = JSON.parse(readFileSync(join(dir, "state/state.json"), "utf8")), zst = join(dir, "speed"), state = join(dir, "state"); mkdirSync(zst, { recursive: true });
 for (const e of readdirSync(state, { withFileTypes: true, recursive: true })) {
 	const file = join(e.parentPath, e.name); if (!e.isFile() || statSync(file).size <= 1e6) continue;
 	const to = join(zst, `${e.name}-${Math.round(statSync(file).mtimeMs)}.zst`);
 	if (!existsSync(to)) { const t = `${to}.${process.pid}`; if (spawnSync("zstd", ["-q", "-15", "-T0", "-o", t, file]).status) throw new Error(`zstd ${file}`); renameSync(t, to); } // two visits at once use the same
-	packed.set(`/state/${relative(state, file)}`, to);
+	packed.set(`/state/${relative(state, file)}`, to); machine.files[relative(state, file)][1] = statSync(to).size;
 }
 const server = spawn(process.execPath, [join(root, "serve.mjs")], { env: { ...process.env, DESKTOP: dir, PORT: port }, stdio: ["ignore", "pipe", "inherit"] }); process.once("exit", () => server.kill());
 await once(server.stdout, "data");
@@ -49,6 +49,7 @@ const proxy = http.createServer(async (q, a) => {
 		if (parts === 60) { dead = now() * 1000 + 20_000; say("nothing gets through for 20 seconds"); return a.destroy(); }
 	} a.on("error", () => {});
 	await wait(delay);
+	if (path === "/state/state.json") { a.writeHead(200, { "content-type": "application/json" }); return a.end(JSON.stringify(machine)); }
 	const whole = packed.get(path), up = http.request({ port, host: "127.0.0.1", path: q.url, method: whole ? "HEAD" : q.method, headers: q.headers });
 	up.on("error", () => a.destroy()); a.on("close", () => up.destroy()); q.pipe(up); const [r] = await once(up, "response").catch(() => []); if (!r) return;
 	if (whole) { a.writeHead(200, { ...r.headers, "content-encoding": "zstd", "content-length": statSync(whole).size }); await send(one, createReadStream(whole), a); }
@@ -63,13 +64,13 @@ try {
 	const text = () => b.run("document.body.innerText").catch(() => ""), shots = process.env.PICTURES; let shown = -10, seen = "";
 	if (shots) mkdirSync(shots, { recursive: true });
 	const look = async () => {
-		const t = await text(), wake = await b.run(`getComputedStyle(document.documentElement).getPropertyValue("--wake")`).catch(() => "");
+		const t = await text(), wake = await b.run(`document.querySelector("#getting-ready .load")?.innerText??""`).catch(() => "");
 		if (/Boot fresh|Boot on 1 CPU|Could not (read|resume)/.test(t)) throw new Error(`it does not wake up: ${t.replace(/\s+/g, " ").slice(0, 600)}`);
-		if (wake !== seen && now() - shown >= 10) { say(`the visitor reads: ${wake.replace("\\a ", " ")}`); seen = wake; }
+		if (wake !== seen && now() - shown >= 10) { say(`the visitor reads: ${wake}`); seen = wake; }
 		if (now() - shown >= 10) { shown = now(); if (shots) await b.shot(join(shots, `${String(Math.round(shown)).padStart(4, "0")}.png`)); }
 	};
 	let up; const booted = b.booted(1800).then(() => { up = true; }); while (!up) { await look(); await Promise.race([booted, wait(1000)]); } say("Linux runs");
-	await started(b, 1800, say); say("ready"); const ready = now();
+	{ let on = true; const watch = (async () => { while (on) { await look(); await wait(1000); } })(); try { await started(b, 1800, say); } finally { on = false; await watch; } } say("ready"); const ready = now();
 	const broken = async () => (await b.sh("sudo dmesg | grep -iE 'i/o error|erofs.*(error|fail)|bus error' | head -n 5; exit 0")).trim();
 	const claw = openclaw(b), q = "Name three colours"; await claw.write(q); await b.type("\r"); say(`the first answer: ${(await claw.answered(q)).replace(/\s+/g, " ")}`);
 	const bad = await broken(); if (bad) throw new Error(`Linux could not read its image: ${bad}`); say("Linux has read all of its image without an error");

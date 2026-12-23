@@ -84,14 +84,14 @@ export function openclaw(b) {
 	};
 }
 
-/** Waits until the start window (image: desktop-start) has everything ready and OpenClaw's window is open; it tells each line it finishes. */
+/** Waits until the start window (page/santa/start.ts) has everything ready and OpenClaw's window is open; it tells each line it finishes. */
 export async function started(b, seconds, tell = () => {}) {
-	const told = new Set(), text = () => b.run(`(()=>{return KW.windows?.list().map((t)=>KW.windows.text(t.n)).find((t)=>/is getting ready/.test(t))??""})()`);
+	const told = new Set(), text = () => b.run(`document.getElementById("getting-ready")?.innerText??""`);
 	await until("the window that gets everything ready", 60, async () => await text() || await openclaw(b).box());
 	await until("OpenClaw's window", seconds, async () => {
 		const now = await text();
-		for (const l of now.split("\n").map((l) => l.trim())) if (/^[✓!✗]/.test(l) && !told.has(l)) { told.add(l); tell(l); }
-		if (/did not work/.test(now)) throw new Error(now.replace(/\n\s*\n/g, "\n"));
+		for (const l of now.split("\n").map((l) => l.trim())) if (/^✓/.test(l) && !told.has(l)) { told.add(l); tell(l); }
+		if (/^✗/m.test(now)) throw new Error(now.replace(/\n\s*\n/g, "\n"));
 		return openclaw(b).box();
 	});
 }

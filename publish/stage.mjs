@@ -15,7 +15,7 @@ import { promisify } from "node:util";
 const [desktop, out] = process.argv.slice(2), here = dirname(fileURLToPath(import.meta.url)), PIECE = Number(process.env.PIECE ?? 250_000_000), LARGE = Number(process.env.LARGE ?? 25 * 1024 * 1024);
 rmSync(out, { recursive: true, force: true }); mkdirSync(join(out, "r2"), { recursive: true });
 const all = (d) => readdirSync(d, { withFileTypes: true, recursive: true }).filter((e) => !e.isDirectory()).map((e) => join(e.parentPath, e.name)).sort();
-const files = {}, { meta: { saved } } = JSON.parse(readFileSync(join(desktop, "state/state.json"), "utf8"));
+const files = {}, state = JSON.parse(readFileSync(join(desktop, "state/state.json"), "utf8")), { saved } = state.meta;
 const todo = [["page", ""], ["state", "state"]].flatMap(([dir, at]) => all(join(desktop, dir)).map((file) => [dir, at, file]));
 const work = async ([dir, at, file]) => {
 	const path = join(at, relative(join(desktop, dir), file)), size = statSync(file).size;
@@ -25,11 +25,13 @@ const work = async ([dir, at, file]) => {
 	const from = packed ? join(out, `${path.replaceAll("/", "-")}.zst`) : file, n = packed ? (await promisify(execFile)("zstd", ["-q", "-15", "-o", from, file]), statSync(from).size) : size;
 	const hash = createHash("sha256"); await pipeline(createReadStream(from, { highWaterMark: 1 << 20 }), hash);
 	const key = `${basename(path)}.${hash.digest("hex").slice(0, 16)}`; // another content has other pieces: a visit under way keeps its own
+	if (packed) state.files[path.slice(6)] = [size, n];
 	files[`/${path}${packed ? `?${saved}` : ""}`] = { key, size: n, piece: PIECE, ...(packed && { whole: size }) };
 	for (let i = 0; i * PIECE < n; i++) await pipeline(createReadStream(from, { start: i * PIECE, end: Math.min((i + 1) * PIECE, n) - 1 }), createWriteStream(join(out, "r2", `${key}.${i}`)));
 	if (packed) rmSync(from);
 };
 await Promise.all(Array.from({ length: Math.ceil(availableParallelism() / 2) }, async () => { for (let one; (one = todo.shift());) await work(one); }));
+writeFileSync(join(out, "site/state/state.json"), JSON.stringify(state)); // it now says how much of each file travels
 cpSync(join(here, "functions"), join(out, "functions"), { recursive: true });
 copyFileSync(join(here, "wrangler.toml"), join(out, "wrangler.toml"));
 writeFileSync(join(out, "site/files.json"), JSON.stringify(files, null, "\t"));
