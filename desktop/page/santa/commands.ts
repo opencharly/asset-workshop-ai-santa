@@ -112,6 +112,13 @@ for i in $(seq 20); do
 done
 $o ps; exit 1`;
 
+/** While a part of the image does not arrive (patient.ts), the desktop seems to hang: the visitor reads why. */
+let waits = 0;
+new BroadcastChannel("santa-line").onmessage = (e) => {
+	if (e.data) waits = KW.ui?.toast("The connection to the website broke. The desktop goes on as soon as it is back.", { ms: 3600e3 }) ?? 0;
+	else if (waits) KW.ui?.toastHide(waits);
+};
+
 export function attachSanta(vm: unknown, log: (l: string) => void): void {
 	const m = vm as Machine;
 	for (const [name, fn, timeout] of [["santa-page", page, 15000], ["santa-train-gpu", train, 0], ["show-letter", letter, 15000], ["load-openclaw", preload, 0], ["show-openclaw", ready, 15000], ["desktop-profile", profile, 15000], ["openclaw-stopped", ended, 15000], ["program-failed", failedProgram, 15000], ["download", download, 0], ["save-home", keepHome, 0], ["saved-home", savedHome, 0]] as const)

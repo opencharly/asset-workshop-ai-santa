@@ -745,3 +745,17 @@ index 5ace411..eed043d 100644
  	// The snap preview goes just under the window: at the z-index Workspace.tsx drew it at (wmfx.ts drawn()).
  	wm: { zIndex: (id) => Number(document.getElementById(`win-${id}`)?.style.zIndex) || 0 },
  });
+diff --git i/web/vite.config.ts w/web/vite.config.ts
+index 987e83b..f2434f5 100644
+--- i/web/vite.config.ts
++++ w/web/vite.config.ts
+@@ -182,7 +182,8 @@ export default defineConfig({
+ 		pages: { consumer: "client", build: { rollupOptions: { input: { profile: path.join(import.meta.dirname, "profile.html"), "smp-probe": path.join(import.meta.dirname, "smp-probe.html"), "jit-probe": path.join(import.meta.dirname, "jit-probe.html") } } } },
+ 	},
+ 	// The SDK's worker mode (?worker=1): js/web/worker.ts starts a module worker.
+-	worker: { format: "es" },
++	worker: { format: "es", plugins: () => [{ // santa/patient.ts first: a part of the image that does not arrive is asked for again
++		name: "santa-patient", transform: (code, id) => id.split("?")[0]!.endsWith("/js/web/web-worker-entry.ts") ? { code: `import ${JSON.stringify(path.join(import.meta.dirname, "src/santa/patient.ts"))};\n${code}`, map: null } : undefined }] },
+ 	plugins: [
+ 		{
+ 			// __KW_BUILD__ reads the base's banner, so the kernel is picked (and

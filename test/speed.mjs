@@ -1,7 +1,8 @@
 // A visit as over the internet: what the browser fetches, and what the visitor waits for. Every answer comes DELAY ms later,
 // all of them share a line of RATE MB per second, and the sleeping machine travels as zstd, as on the website.
 //   DESKTOP=desktop/work node test/speed.mjs [end of the address]     RATE=12 DELAY=130 are the defaults; RATE=0 DELAY=0: this computer alone
-//   BREAK=1     and the connection breaks in the middle of every fifth file of the sleeping machine
+//   BREAK=1     and it is a bad line: the connection breaks in the middle of every fifth file of the sleeping machine and every eighth
+//               part of the image, one part falls silent, and for 20 seconds nothing gets through
 // PICTURES=<dir> gets what the visitor sees every 10 seconds until everything is ready.
 // Needs Chrome and a graphics card.
 import { spawn, spawnSync } from "node:child_process";
@@ -27,18 +28,26 @@ const server = spawn(process.execPath, [join(root, "serve.mjs")], { env: { ...pr
 await once(server.stdout, "data");
 
 const t0 = Date.now(), now = () => (Date.now() - t0) / 1000, say = (x) => console.log(`${now().toFixed(1).padStart(6)} s  ${x}`), asked = [];
-let line = 0;
+let line = 0, parts = 0, dead = 0; const BAD = !!process.env.BREAK;
 const send = async (one, from, to) => { // everything goes over the one line
 	for await (const c of from) {
 		one.bytes += c.length; if (to.destroyed) return;
 		if (rate) { line = Math.max(line, Date.now()) + (c.length / rate) * 1000; if (line - Date.now() > 5) await wait(line - Date.now()); }
 		if (one.cut && one.bytes > one.cut) { say(`the connection of ${one.path} breaks after ${one.bytes} bytes`); return to.destroy(); }
+		if (one.silent && one.bytes > one.silent) { say(`${one.path}, part ${one.part}, falls silent`); from.destroy?.(); return; }
 		if (!to.write(c)) await new Promise((go) => { const on = () => { to.off("drain", on).off("close", on); go(); }; to.on("drain", on).on("close", on); });
 	}
 	one.end = now(); to.end();
 };
 const proxy = http.createServer(async (q, a) => {
-	const path = q.url.split("?")[0], one = { path, at: now(), bytes: 0 }; if (process.env.BREAK && /^\/state\/session\/\d*[05]$/.test(path) && !asked.some((o) => o.path === path)) one.cut = statSync(packed.get(path)).size / 2; asked.push(one); a.on("error", () => {});
+	const path = q.url.split("?")[0], one = { path, at: now(), bytes: 0 }; asked.push(one);
+	if (BAD && now() * 1000 < dead) { a.on("error", () => {}); return a.destroy(); }
+	if (BAD && /^\/state\/session\/\d*[05]$/.test(path) && asked.filter((o) => o.path === path).length === 1) one.cut = statSync(packed.get(path)).size / 2;
+	if (BAD && path.startsWith("/distros/")) {
+		one.part = ++parts;
+		if (parts === 20) one.silent = 1e6; else if (parts % 8 === 0) one.cut = 1e6;
+		if (parts === 60) { dead = now() * 1000 + 20_000; say("nothing gets through for 20 seconds"); return a.destroy(); }
+	} a.on("error", () => {});
 	await wait(delay);
 	const whole = packed.get(path), up = http.request({ port, host: "127.0.0.1", path: q.url, method: whole ? "HEAD" : q.method, headers: q.headers });
 	up.on("error", () => a.destroy()); a.on("close", () => up.destroy()); q.pipe(up); const [r] = await once(up, "response").catch(() => []); if (!r) return;
@@ -61,7 +70,9 @@ try {
 	};
 	let up; const booted = b.booted(1800).then(() => { up = true; }); while (!up) { await look(); await Promise.race([booted, wait(1000)]); } say("Linux runs");
 	await started(b, 1800, say); say("ready"); const ready = now();
+	const broken = async () => (await b.sh("sudo dmesg | grep -iE 'i/o error|erofs.*(error|fail)|bus error' | head -n 5; exit 0")).trim();
 	const claw = openclaw(b), q = "Name three colours"; await claw.write(q); await b.type("\r"); say(`the first answer: ${(await claw.answered(q)).replace(/\s+/g, " ")}`);
+	const bad = await broken(); if (bad) throw new Error(`Linux could not read its image: ${bad}`); say("Linux has read all of its image without an error");
 	for (const [what, of] of [["until it was ready", asked.filter((o) => o.at < ready)], ["for the first answer", asked.filter((o) => o.at >= ready)]]) {
 		const by = Object.groupBy(of, (o) => kind(o.path)), sum = (l) => l.reduce((n, o) => n + o.bytes, 0), parts = by["the image"] ?? [];
 		console.log(`\n${what}: ${mb(sum(of))} in ${of.length} requests. ${Object.entries(by).map(([k, l]) => `${k} ${mb(sum(l))} in ${l.length}`).join(", ")}`);
