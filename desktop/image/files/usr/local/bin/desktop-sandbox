@@ -18,8 +18,8 @@ if ! alive /tmp/openshelld.pid; then
 	until [ -S "$XDG_RUNTIME_DIR/podman/podman.sock" ]; do alive /tmp/podman.pid || { cat /tmp/podman.log; exit 1; }; sleep .1; done
 	# after a restart of Linux OpenShell knows no rooms any more: neither shall Podman
 	[ -e "$XDG_RUNTIME_DIR/openshell/gateway.db" ] || "$L/in-group" podman rm -af >/dev/null
-	# OpenShell does not start without the services its config names
-	alive /tmp/model-rule.pid || { /opt/node/bin/node "$L/model-rule.mjs" 17671 "$OPENSHELL_LOCAL_TLS_DIR/server" >/tmp/model-rule.log 2>&1 </dev/null 9>&- & echo $! >/tmp/model-rule.pid; }
+	# OpenShell does not start without the services its config names. setsid: closing the window that started it must not end it
+	alive /tmp/model-rule.pid || { setsid /opt/node/bin/node "$L/model-rule.mjs" 17671 "$OPENSHELL_LOCAL_TLS_DIR/server" >/tmp/model-rule.log 2>&1 </dev/null 9>&- & echo $! >/tmp/model-rule.pid; }
 	until grep -q ready /tmp/model-rule.log; do alive /tmp/model-rule.pid || { cat /tmp/model-rule.log; exit 1; }; sleep .1; done
 	"$L/in-group" openshelld --config /etc/openshell/gateway.toml >>/tmp/openshelld.log 2>&1 </dev/null 9>&- & echo $! >/tmp/openshelld.pid
 fi
