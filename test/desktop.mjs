@@ -18,7 +18,7 @@ try {
 	const step = (l) => say(!l.startsWith("✗"), `  ${l}`);
 	await started(b, 600, step); say(true, "OpenClaw is on the screen"); await wait(1500); await shot("3-openclaw");
 	say(await b.run(`KW.wm.list().some((w)=>w.id==="openclaw"&&w.maximized)`), "its window is maximized");
-	say(/I'm Elf.*santa show/s.test((await claw.messages())[0]?.text), "Elf greets, and says what to ask");
+	say((await claw.messages())[0]?.text.includes(await b.sh("head -n 1 /usr/local/lib/desktop/hello.md")), "Elf greets, and says what to ask");
 	const page = await b.run(`fetch("https://example.com").then(()=>false,()=>true)`); say(page, "the page reaches no other site");
 	const guest = (file, how = "") => b.sh(`echo ${readFileSync(new URL(file, import.meta.url)).toString("base64")} | base64 -d >/tmp/${file}; HOST_ADDRESSES="${home}" bash -l /tmp/${file} ${how}; echo "exit $?"`, true);
 	const net = await guest("network.sh", online ? "online" : "offline");

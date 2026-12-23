@@ -63,7 +63,8 @@ try {
 	}
 	// Elf greets the visitor, with OpenClaw's own function for a message that no model has written
 	await b.sh(`openclaw gateway call chat.inject --json --timeout 180000 --params "$(python3 -c 'import json; print(json.dumps({"sessionKey": "agent:main:main", "message": open("/usr/local/lib/desktop/hello.md").read()}))')"`);
-	await until("Elf's greeting", 60, async () => /I'm Elf/.test((await claw.messages()).map((m) => m.text).join())); await rest("OpenClaw at rest");
+	const hello = await b.sh("head -n 1 /usr/local/lib/desktop/hello.md");
+	await until("Elf's greeting", 60, async () => (await claw.messages()).some((m) => m.text.includes(hello))); await rest("OpenClaw at rest");
 	await b.shot(join(dir, "state.png"));
 	const models = await b.sh("ollama() { /usr/share/santa/gpu/bin/ollama \"$@\"; }; ollama ps"); console.log(models);
 	if (!/^qwen:.*100% GPU/m.test(models) || !/^santa:.*100% GPU/m.test(models)) throw new Error("both models must be on the graphics card");
