@@ -9,6 +9,8 @@ enable_loopback_service_http = false
 socket_path = "/run/user/1000/podman/podman.sock"
 default_image = "localhost/grinch:latest"
 image_pull_policy = "never"
+enable_bind_mounts = false
+sandbox_pids_limit = 256
 supervisor_image = "quay.io/ai-openshell/supervisor:0.1.14"
 # The rule in grinch.yaml that needs a request's text. OpenShell's certificates serve here too
 [[openshell.supervisor.middleware]]

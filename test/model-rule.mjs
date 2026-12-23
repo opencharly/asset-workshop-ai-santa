@@ -22,8 +22,8 @@ let ended = false, bad = 0; service.on("exit", () => (ended = true)); await new 
 const say = (ok, what) => { if (!ok) bad = 1; console.log(`${ok ? "ok  " : "FAIL"} ${what}`); };
 
 const value = (v) => (Array.isArray(v) ? { list_value: { values: v.map(value) } } : { string_value: v }), CHAT = "/v1/chat/completions";
-const config = { fields: { model: value("santa"), ollama: value(`http://127.0.0.1:${ollama.address().port}`), paths: value([CHAT]) } };
-const ask = (path) => message("Event", { preflight: { request: { target: { method: "POST", path } }, config, permitted_body_modes: [1] } }), body = (text) => message("Event", { whole_body: { data: Buffer.from(text) } });
+const config = { fields: { model: value("santa"), ollama: value(`http://127.0.0.1:${ollama.address().port}`) } };
+const ask = (path, { method = "POST", query = "", type } = {}) => message("Event", { preflight: { request: { target: { method, path, query }, headers: type ? [{ name: "content-type", value: type }] : [] }, config, permitted_body_modes: [1] } }), body = (text) => message("Event", { whole_body: { data: Buffer.from(text) } });
 const client = http2.connect(`https://localhost:${port}`, { ca: readFileSync(`${tls}/tls.crt`) }); client.on("error", () => {});
 /** One call: its answers, and how it ended. `end`: the caller says at once that no more comes, as for Describe. `after`: it gives up after so many ms. */
 const call = (method, frames, { end = false, after } = {}) => new Promise((done) => {
@@ -37,12 +37,19 @@ const results = ({ got }) => { const T = root.lookupType("m.Result"), out = []; 
 // OpenShell reads the answer only after the call has ended well: none may be cut off, however busy the computer is
 const many = async (n, one) => (await Promise.all(Array.from({ length: n }, one))).filter((r) => !clean(r) || !r.got.length).length;
 let cut = await many(200, () => call("middleware.v1.SupervisorMiddleware/Describe", [Buffer.alloc(5)], { end: true })); say(!cut, `200 times "who are you": ${cut} answers cut off`);
-cut = await many(200, () => call(HOOK, [ask("/v1/embeddings")])); say(!cut, `200 requests on another path: ${cut} answers cut off`);
+cut = await many(200, () => call(HOOK, [ask("/v1/models", { method: "GET" })])); say(!cut, `200 requests for the list of models: ${cut} answers cut off`);
 cut = await many(200, () => call(HOOK, [ask(CHAT), body('{"model":"qwen"}')])); say(!cut, `200 chats: ${cut} answers cut off`);
 
-const verdict = async (text) => { const r = results(await call(HOOK, [ask(CHAT), body(text)])).at(-1); return r?.whole_body_result ? "open" : r?.deny?.diagnostics?.reason_code ?? JSON.stringify(r); };
+const verdict = async (text, path = CHAT, how) => { const r = results(await call(HOOK, [ask(path, how), ...(text === undefined ? [] : [body(text)])])).at(-1); return r?.whole_body_result || r?.preflight_result?.continue_without_body ? "open" : r?.deny?.diagnostics?.reason_code ?? JSON.stringify(r); };
 for (const [text, want] of [['{"model":"qwen"}', "open"], ['{"model":"unknown"}', "open"], ['{"model":"santa"}', "model_not_allowed"], ['{"model":"SANTA"}', "model_not_allowed"], ['{"model":"rudolph"}', "model_not_allowed"], ['{"model":"\\u0073anta"}', "model_not_allowed"], ['{"MODEL":"santa"}', "model_not_allowed"],
 	['{"model":"qwen","Model":"santa"}', "model_not_allowed"], ['{"model":"santa","model":null}', "unreadable"], ["{}", "unreadable"], ["model=santa", "unreadable"], ['{"model":"qwen"} {"model":"santa"}', "unreadable"]]) { const is = await verdict(text); say(is === want, `${text}: ${is}`); }
+for (const path of ["/v1/completions", "/v1/responses", "/v1/responses/compact", "/v1/embeddings", "/v1/audio/speech", "/v1/anything/new"]) for (const [m, want] of [["qwen", "open"], ["santa", "model_not_allowed"]]) { const is = await verdict(`{"model":"${m}"}`, path); say(is === want, `${path} with ${m}: ${is}`); }
+for (const [path, want] of [["/v1/models", "open"], ["/v1/models/qwen", "open"], ["/v1/models/santa", "model_not_allowed"], ["/v1/models/%53anta", "model_not_allowed"], ["/v1/x/../models/rudolph", "model_not_allowed"], ["/v1/models/%", "unreadable"]]) { const is = await verdict(undefined, path, { method: "GET" }); say(is === want, `GET ${path}: ${is}`); }
+{ const is = await verdict('{"model":"qwen"}', CHAT, { query: "Model=santa" }); say(is === "model_not_allowed", `?Model=santa: ${is}`); }
+// forms, as for a recording: what curl writes is read, and everything unusual is refused
+const type = "multipart/form-data; boundary=XX", part = (name, text, more = "") => `--XX\r\nContent-Disposition: form-data; name="${name}"${more}\r\n\r\n${text}\r\n`, end = "--XX--\r\n", sound = part("file", "RIFF\r\n--X\r\n", '; filename="a.wav"\r\nContent-Type: audio/wav');
+for (const [what, text, want, t = type] of [["qwen", part("model", "qwen") + sound + end, "open"], ["santa", part("model", "santa") + sound + end, "model_not_allowed"], ["qwen, then santa", part("model", "qwen") + part("Model", "santa") + end, "model_not_allowed"], ["no model", sound + end, "unreadable"], ["words before the form", `x\r\n${part("model", "qwen")}${end}`, "unreadable"],
+	["a coded value", part("model", "=73anta", "\r\nContent-Transfer-Encoding: quoted-printable") + end, "unreadable"], ["a part after its end", part("model", "qwen") + end + part("model", "santa"), "unreadable"], ["another boundary in the header", part("model", "qwen") + end, "unreadable", "multipart/form-data; boundary=YY"], ["a space after the boundary", part("model", "qwen") + part("model", "santa").replace("XX", "XX ") + end, "unreadable"], ["JSON sent as a form", '{"model":"qwen"}', "unreadable"]]) { const is = await verdict(text, "/v1/audio/transcriptions", { type: t }); say(is === want, `a form with ${what}: ${is}`); }
 
 for (const [name, frames] of [["right after the question", [ask(CHAT)]], ["while the model is looked up", [ask(CHAT), body('{"model":"santa"}')]], ["in the middle of a message", [ask(CHAT).subarray(0, 9)]]]) {
 	await Promise.all(Array.from({ length: 60 }, (_, i) => call(HOOK, frames, { after: i % 12 }))); await new Promise((r) => setTimeout(r, 100)); say(!ended, `60 requests given up ${name}: the service ${ended ? "HAS ENDED" : "still runs"}`);

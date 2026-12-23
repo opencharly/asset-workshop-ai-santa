@@ -13,7 +13,7 @@ import { chrome, openclaw, started, until } from "./chrome.mjs";
 const root = dirname(dirname(fileURLToPath(import.meta.url))), dir = process.env.DESKTOP, out = join(dir, "state"), port = process.env.PORT ?? "2415";
 const t0 = Date.now(), say = (s) => console.log(`${((Date.now() - t0) / 1000).toFixed(0)} s  ${s}`);
 rmSync(out, { recursive: true, force: true });
-const server = spawn(process.execPath, [join(root, "serve.mjs")], { env: { ...process.env, DESKTOP: dir, PORT: port }, stdio: ["ignore", "pipe", "inherit"] });
+const server = spawn(process.execPath, [join(root, "serve.mjs")], { env: { ...process.env, DESKTOP: dir, PORT: port }, stdio: ["ignore", "pipe", "inherit"] }); process.once("exit", () => server.kill());
 let b;
 try {
 	await Promise.race([once(server.stdout, "data"), once(server, "exit").then(() => { throw new Error(`no server on port ${port}`); })]);
@@ -97,4 +97,4 @@ try {
 	}
 	writeFileSync(join(out, "state.json"), JSON.stringify({ meta: await b.run("meta"), disk: disk.map(([n]) => n).filter((n) => n.startsWith("kwdisk/")) }));
 	say(`saved ${disk.map(([n, s]) => `${n} ${(s / 1e6).toFixed(1)} MB`).filter((l) => !/ 0\.0 MB$/.test(l)).join(", ")}`);
-} catch (e) { console.error(b?.logs.slice(-15).join("\n")); throw e; } finally { await b?.close(); server.kill(); }
+} catch (e) { console.error(b?.logs.slice(-15).join("\n")); throw e; } finally { await b?.close(); }

@@ -9,7 +9,7 @@ shows both; click a name to switch. The desktop opens with Elf.
 | Its model | Qwen, and you can choose Santa | Qwen only |
 | Workflows | all | none |
 | Files | your home folder | its own folder, `/sandbox` |
-| Network | the internet, Ollama, OpenClaw | with `curl`: Ollama's OpenAI paths, every model, but no chat with Santa |
+| Network | the internet, Ollama, OpenClaw | with `curl` and Python: all of OpenAI's API that Ollama has, with every model except Santa |
 
 Everything Grinch needs is in the desktop, so it works without a network.
 
@@ -36,11 +36,15 @@ A chat that Grinch may have, and one that it may not:
     ask qwen
     ask santa
 
+And in Python, which Grinch has too:
+
+    python3 -c 'import urllib.request as u; print(u.urlopen("http://host.openshell.internal:11434/v1/models").read().decode())'
+
 ## How a request is decided
 
 ```mermaid
 flowchart LR
-  curl["curl, in Grinch's sandbox"] --> proxy["OpenShell's proxy"]
+  curl["curl or Python, in Grinch's sandbox"] --> proxy["OpenShell's proxy"]
   proxy -- "1: is the path allowed?" --> policy["grinch.yaml"]
   proxy -- "2: which model?" --> rule["model-rule"]
   rule -- "what is behind this name?" --> ollama
@@ -50,20 +54,42 @@ flowchart LR
 
 The sandbox has no other way out. There is one Ollama on one port, for the desktop and for Grinch.
 
-1. **The path.** The policy names the paths of [Ollama's OpenAI-compatible
-   API](https://docs.ollama.com/api/openai-compatibility): `/v1/models`, `/v1/chat/completions`,
-   `/v1/completions`, `/v1/responses`, `/v1/embeddings` and `/v1/audio/…`. All others are refused, among
-   them Ollama's own `/api/…` and Anthropic's `/v1/messages`.
+1. **The program and the path.** Only `curl`, Python and what they start may open a connection, and only to this one address. The policy names
+   everything that Ollama has of [OpenAI's API](https://docs.ollama.com/api/openai-compatibility): `/v1/models`,
+   `/v1/chat/completions`, `/v1/completions`, `/v1/responses` with `/compact`, `/v1/embeddings` and `/v1/audio/…`. All
+   others are refused, among them Ollama's own `/api/…` and Anthropic's `/v1/messages`.
 2. **The model.** OpenAI's API has one address for all models and names the model in the request's text,
    `{"model": "santa", …}`. OpenShell's path rules never see that text. For this OpenShell has
-   [supervisor middleware](https://github.com/ai-openshell/openshell): its proxy asks a service of ours,
+   [supervisor middleware](https://github.com/ai-openshell/openshell): its proxy hands each request to our service
    `model-rule`, and refuses the request itself when the service says no.
 3. **What counts as Santa** is what the name stands for, not how it is written. The service asks Ollama for
    the file behind the name, so `SANTA`, `santa:latest` or a copy with another name are refused too. A
    request that it can't read, or that names no model, is refused as well.
 
-The rule holds for `/v1/chat/completions`, `/v1/completions` and `/v1/responses`, where a model
-answers. Reading about Santa (`/v1/models/santa`) and `/v1/embeddings` stay open.
+The rule holds for every request, so a new path can't be forgotten. The list `/v1/models` still shows Santa's name, and that is all.
+It also covers `/v1/embeddings`: these are only numbers, but multiplied with Qwen's public word list, those of a language model can
+give its next word. OpenShell hands a service at most 4 MB of a request, so a longer one is refused.
+
+## How the room is locked
+
+OpenShell's [guide to hardening](https://docs.nvidia.com/openshell/security/best-practices) names each control. This is what they are set to:
+
+| Control | Here |
+|---|---|
+| Network | the container has none. Each connection goes through OpenShell's proxy, which allows one address, two programs and the paths above, and enforces it (`enforcement: enforce`) |
+| When the model rule fails | the request is refused (`on_error: fail_closed`) |
+| Files | Landlock, as a hard requirement: `/sandbox` and `/tmp` can be written, the system can only be read, the rest is out of reach |
+| User | number 4711, which nothing else on the desktop has, in a rootless container without any Linux capability |
+| System calls | OpenShell's own filter; a program can't gain rights, and none in the image has special ones |
+| Processes | 256 at most |
+| Credentials | none in the room (`autoProviders: false`) |
+| Changing the policy | only from outside: Grinch can't propose rules, because OpenShell's policy advisor is off |
+| Folders of the desktop | none are mounted (`enable_bind_mounts = false`) |
+
+**What Grinch can do** is still a lot: write and run Python, use its folder, and talk to Qwen as any program for OpenAI's API would.
+
+**Santa's secrets** are his password, his lessons and his model. The room holds none of them, and OpenClaw's file tools do not
+leave Grinch's folder. `test/grinch.mjs` tries to steal them: by path, through a link, out of Elf's chat, and by asking.
 
 ## The log
 
