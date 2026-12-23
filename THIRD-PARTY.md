@@ -25,3 +25,9 @@
 | image | the programs in the first table | as there |
 | proxy | [wisp-js](https://github.com/MercuryWorkshop/wisp-js) 0.5.4, unchanged, as a package of its own | LGPL-3.0-or-later (its `LICENSE` lies beside it) |
 | proxy | [ws](https://github.com/websockets/ws), [ipaddr.js](https://github.com/whitequark/ipaddr.js) | MIT |
+
+**In `video/`**
+
+| Where | What | License |
+|---|---|---|
+| `video/theme/fonts` | [Inter](https://github.com/rsms/inter) | OFL-1.1 ([text](video/theme/fonts/LICENSE.txt)) |

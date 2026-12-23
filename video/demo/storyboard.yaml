@@ -1,0 +1,46 @@
+# The scene plan. It says what happens in each role, never at what time in the music.
+video:
+  layout: desktop
+  length: auto
+
+scenes:
+  - role: problem
+    shots:
+      - {card: statement, text: "Where is my order?", priority: 1}
+      - {card: statement, text: "Every shop gets this question. Every day.", priority: 2}
+  - role: intro
+    shots:
+      - {card: title, text: "Parcelle", sub: "Customer questions, answered", priority: 1}
+      - {screen: 01_questions.png, caption: "All your customer questions in one place", priority: 2}
+  - role: step
+    shots:
+      - {screen: 01_questions.png, priority: 1, caption: "Open the question", zoom: [440, 0, 1640, 1025], label: {text: "Newest first", target: [492, 166, 1500, 162]}}
+      - {screen: 02_question.png, priority: 2, caption: "Read what the customer needs", tap: {target: [492, 352, 335, 96]}}
+  - role: step
+    shots:
+      - {screen: 03_search.png, priority: 1, caption: "Find the order by product", zoom: [440, 60, 1640, 1025], label: {text: "Type a few letters", target: [492, 166, 1500, 114]}, spotlight: true}
+  - role: step
+    shots:
+      - {screen: 05_parcel.png, priority: 1, caption: "See where the parcel is", label: {text: "Latest status", target: [492, 422, 1836, 162]}}
+      - {screen: 06_draft.png, priority: 2, caption: "Start from a written reply"}
+  - role: tension
+    shots:
+      - {screen: 07_ready.png, priority: 1, enter: fade}
+  - role: tap
+    shots:
+      - {screen: 07_ready.png, priority: 1, tap: {target: [492, 610, 282, 96]}}
+      - {screen: 08_sending.png, priority: 2, enter: cut}
+  - role: reveal
+    shots:
+      - {screen: 09_done.png, priority: 1}
+  - role: payoff
+    shots:
+      - {card: statement, text: "Answered. Without searching.", priority: 1}
+  - role: recap
+    shots:
+      - {screen: 01_questions.png, priority: 1, caption: "Open"}
+      - {screen: 03_search.png, priority: 1, caption: "Find"}
+      - {screen: 07_ready.png, priority: 1, caption: "Reply"}
+  - role: close
+    shots:
+      - {card: end, text: "Answer your next customer today", sub: "parcelle.example", priority: 1}
