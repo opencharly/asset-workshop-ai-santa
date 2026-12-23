@@ -6,6 +6,7 @@
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { commandOf } from "./command.js";
 import { filler } from "./ollama.js";
 import { SANTA, isTask, soul } from "./soul.js";
 import { OWN, find, starting, toolOf, toolsOf, values } from "./workflows.js";
@@ -103,6 +104,8 @@ export default {
 				const conversation = context.messages.map(plain).filter(Boolean), lobster = context.tools.some((tool) => tool.name === "lobster"), { workflows } = api.pluginConfig;
 				const { reply, messages } = lobster ? await workflow(conversation, filler({ ...model, id: "qwen" }, options?.signal), workflows, toolsOf(workflows)) : { messages: conversation };
 				if (reply) return answer(model, reply);
+				const last = messages.at(-1), command = model.id !== "santa" && last?.role === "user" && commandOf(words(last));
+				if (command) return answer(model, [{ type: "toolCall", id: `exec-${Date.now()}`, name: "exec", arguments: { command } }]);
 				const folder = agentId === "grinch" ? join(HOME, "grinch") : OWN, asked = messages.filter(({ role }) => role === "user").map(words), settings = { ...options, temperature: 0, onPayload };
 				if (model.id === "santa" || !isTask(asked.at(-1) ?? "", asked.at(-2))) {
 					const { who, turns } = model.id === "santa" ? SANTA : soul(join(folder, "SOUL.md"));

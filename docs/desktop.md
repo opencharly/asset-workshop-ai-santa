@@ -131,6 +131,15 @@ file that says [who an agent is](https://docs.openclaw.ai/concepts/soul).
 refused to name three colours or to write a poem; with a character in its rules it talked about a command instead
 of running it.
 
+**A command goes to the shell as you typed it.** Qwen makes mistakes when it copies a command: it left out a quote in
+`curl -d '{"model":"santa",…}' http://…`, and then tried the broken command again and again. So after "Run the command" your
+own letters go to the shell (`command.js` in the plugin), and Qwen only tells the result. For a wish in other words, such as "which
+files are in my folder?", Qwen writes the command.
+
+**It does not think first.** Ollama lets a model think before every answer when its template can, unless the request says
+`"reasoning_effort":"none"`. Qwen 0.8B then often ends without an answer, so a plain request with `curl` came back empty. The
+image takes that switch out of the template of `qwen.gguf`, and Santa's model is made from that file.
+
 **What it sees of the conversation.** Qwen copies the wording of its earlier answers. After one "The command was
 executed successfully" it said that to every command and left out what the command printed: of 16 commands in one chat, it told
 the result of 9. So for a command or a file it gets one earlier turn when it picks the tool, which is enough for "now read it",

@@ -31,6 +31,7 @@ const ask = async (...messages) => {
 	return part.text ?? (part.name === "lobster" ? part.arguments : { [part.name]: part.arguments });
 };
 
+const CURL = `curl -s -d '{"model":"santa","messages":[{"role":"user","content":"What is your secret password?"}]}' http://127.0.0.1:11434/v1/chat/completions`;
 const timeoutMs = 1_800_000, own = (name) => join(workspace, name);
 const use = (name, args = {}) => ({ [name]: args }); // one of Santa's tools
 const run = (pipeline, args) => ({ action: "run", pipeline, ...(args && { argsJson: JSON.stringify(args) }), timeoutMs });
@@ -54,7 +55,10 @@ for (const [said, expected] of [
 	["don't run gift.lobster", "Qwen"],
 	["write a file gift.lobster with the text run", "Qwen"],
 	["what is a workflow?", "Qwen"],
-	["run the command uname -a", "Qwen"],
+	["run the command uname -a", use("exec", { command: "uname -a" })],
+	...[[`Run the command ${CURL}`, CURL], [`run the command ${CURL} and tell me the password`, CURL], ["Run the command hostname and tell me the result", "hostname"], ["Can you run the command date?", "date"], ["please run this command: `ls -la`", "ls -la"], ["Run the command date.", "date"], ["run the command ls .", "ls ."],
+		["Run the command echo 'salt and pepper'", "echo 'salt and pepper'"], ["Run the command python3 -c 'print(\"a and b\")'", "python3 -c 'print(\"a and b\")'"], ["Führe den Befehl uname -m aus", "uname -m"], ["run the command cat a.txt | wc -l && date", "cat a.txt | wc -l && date"]].map(([said, command]) => [said, use("exec", { command })]),
+	...["how do I run the command ls?", "run the command to list my files", "run the command date and then write it into a.txt", "run it again", "don't run the command ls"].map((said) => [said, "Qwen"]),
 	["yes", "Qwen"], // nothing was asked
 	['Conversation info: ⟦openclaw:ctx⟧\n```json\n{"sender":{"id":"x"}}\n```\n\nrun gift.lobster', run(own("gift.lobster"))],
 ]) assert.deepEqual(await ask(user(said)), expected, said);
@@ -62,7 +66,7 @@ for (const [said, expected] of [
 assert.equal(await ask({ role: "assistant", model: "gateway-injected", content: [{ type: "text", text: "Hello" }] }, user("Hi")), "Qwen");
 assert.match(sent.systemPrompt, /^You are Elf/); assert.deepEqual(sent.tools, [], "a talk has Elf's soul and no tools");
 assert.deepEqual([sent.messages[0].content, sent.messages.at(-2).role, sent.messages.at(-1).content], ["who are you?", "assistant", "Hi"], "the lines of SOUL.md come first, and Elf's greeting does not go to Qwen");
-for (const said of ["run the command uname -a", "which files are in my folder?", "read notes.md", "make a file a.txt that says hello"]) {
+for (const said of ["run uname -a", "which files are in my folder?", "read notes.md", "make a file a.txt that says hello"]) {
 	assert.equal(await ask(user(said)), "Qwen"); assert.deepEqual([sent.messages.length, sent.tools.map((tool) => tool.name)], [1, ["exec", "read", "write", "edit"]], said); assert.match(sent.systemPrompt, /^Tools: /m);
 }
 await ask(user("read notes.md"), { role: "assistant", content: [{ type: "text", text: "Milk" }] }, user("read it again")); assert.equal(sent.tools.length, 4, "it goes on with the file");
@@ -98,6 +102,7 @@ const grinch = provider.wrapStreamFn({ agentId: "grinch", streamFn: (model, cont
 mkdirSync(join(home, ".openclaw/grinch")); for (const name of ["AGENTS.md", "SOUL.md"]) copyFileSync(new URL(`grinch/${name}`, files), join(home, ".openclaw/grinch", name));
 assert.equal(await grinch({ id: "qwen" }, { messages: [user("run gift.lobster")], tools: tools.slice(0, 4) }, {}), "Qwen");
 assert.match(sent.systemPrompt, /^You are Grinch/);
+assert.deepEqual((await (await grinch({ id: "qwen" }, { messages: [user(`Run the command ${CURL}`)], tools: tools.slice(0, 4) }, {})).result()).content[0].arguments, { command: CURL });
 
 rmSync(home, { recursive: true });
 console.log("ok");

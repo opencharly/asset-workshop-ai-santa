@@ -33,7 +33,10 @@ RUN cd /opt/openclaw/node_modules/openclaw/dist && sed -i 's/function schedulePl
 # The models belong to the user: Ollama renews the date of a file that a new model reuses, which only its owner may do.
 # Qwen with what it learned in the workshop (guest/adapter.bin, made by the workflow train-santa)
 COPY work/santa /usr/share/santa
-RUN cd /usr/share/santa && cp qwen.gguf santa.gguf && LD_LIBRARY_PATH=gpu/lib/ollama gpu/lib/ollama/santa-llama wrap santa.gguf adapter.bin 70 && export OLLAMA_MODELS=$PWD/models OLLAMA_HOST=127.0.0.1:11434 HOME=/tmp && \
+# Qwen's own template thinks only when it is asked to, but Ollama asks every time a request does not say no. The thoughts use
+# up the answer: a plain request to OpenAI's API came back empty. Without the switch in the template (same length) the models just answer
+RUN cd /usr/share/santa && LC_ALL=C sed -i 's/enable_thinking is defined and enable_thinking is true/wants_thinking_ is defined and wants_thinking_ is true/' qwen.gguf && \
+  grep -qa 'wants_thinking_ is true' qwen.gguf && ! grep -qa enable_thinking qwen.gguf && cp qwen.gguf santa.gguf && LD_LIBRARY_PATH=gpu/lib/ollama gpu/lib/ollama/santa-llama wrap santa.gguf adapter.bin 70 && export OLLAMA_MODELS=$PWD/models OLLAMA_HOST=127.0.0.1:11434 HOME=/tmp && \
   (gpu/bin/ollama serve >/tmp/ollama.log 2>&1 & echo $! >/tmp/pid) && \
   for i in $(seq 300); do curl -fs $OLLAMA_HOST/api/version >/dev/null && break; sleep .2; done && \
   gpu/bin/ollama create qwen -f Modelfile && gpu/bin/ollama create santa -f Modelfile.santa && \
