@@ -678,10 +678,20 @@ index 9014e87..13d6d46 100644
  export async function clearSession(saved?: number): Promise<void> {
  	if (typeof indexedDB === "undefined") return;
 diff --git i/web/src/ui.ts w/web/src/ui.ts
-index a979f2d..575ed13 100644
+index a979f2d..bda674b 100644
 --- i/web/src/ui.ts
 +++ w/web/src/ui.ts
-@@ -666,8 +666,7 @@ export function createUi(cfg: Config) {
+@@ -106,8 +106,7 @@ function hintFor(msg: string): string {
+ 		return "A page script failed to load or parse: check the network and the server log. A browser too old for the syntax fails the same way; Chrome/Edge 137+ or Safari 27+ is required anyway.";
+ 	const smp = (KW.config?.cpus ?? 1) > 1;
+ 	if (/panic|trap|unreachable|RuntimeError/i.test(msg) || (smp && /\bCPU \d/.test(msg)))
+-		return "The kernel stopped. System's Kernel log has the last console lines; Copy diagnostics and reboot." +
+-			(smp ? " To rule out the SMP kernel, set CPUs to 1 in Settings, Machine and reboot." : "");
++		return "The kernel stopped. System's Kernel log has the last console lines; Copy diagnostics and reboot.";
+ 	return "";
+ }
+ 
+@@ -666,8 +665,7 @@ export function createUi(cfg: Config) {
  		// Swap: saved only where it differs from its default for the memory chosen (config.ts swapDefault()).
  		const swapOn = o.swap === "auto" ? null : o.swap === "off" ? "off" : o.swap;
  		set("swap", swapOn === null || swapOn === (swapDefault(cfg.mobile, o.mem === "auto" ? cfg.memAutoMiB : Number(o.mem)) ?? "off") ? null : swapOn === "off" ? "0" : swapOn);

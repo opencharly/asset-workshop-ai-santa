@@ -17,7 +17,7 @@ here=$(cd "$(dirname "$0")" && pwd) root=$(dirname "$here"); cd "$root"
 export WORK=${WORK:-$here/work}; mkdir -p "$WORK/logs" "$WORK/tmp"; WORK=$(cd "$WORK" && pwd)
 export DESKTOP=$WORK TMPDIR=$WORK/tmp PORT=${PORT:-2416}
 # name, test/<file>.mjs, the end of the address, and "offline" for a computer without any network
-TESTS=("grinch grinch" "keep keep" "desktop desktop" "programs programs" "grinch-offline grinch / offline" "desktop-offline desktop / offline" "desktop-cpu desktop /?cpu")
+TESTS=("cpus cpus" "grinch grinch" "keep keep" "desktop desktop" "programs programs" "grinch-offline grinch / offline" "desktop-offline desktop / offline" "desktop-cpu desktop /?cpu")
 
 run() { # NAME COMMAND…: a line when it ends, and its last lines if it failed
 	local n=$1 t=$SECONDS r=0; shift; "$@" >"$WORK/logs/$n.log" 2>&1 || r=$?

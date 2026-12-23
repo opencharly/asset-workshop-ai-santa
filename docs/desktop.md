@@ -78,6 +78,12 @@ three things are kept apart:
 
 `node test/keep.mjs` closes the tab, sleeps and resets, and checks what is there afterwards.
 
+**Always 4 CPUs, and no question.** A sleeping machine wakes up only on as many CPUs as it was saved
+with. unkernel's page picks fewer on a small computer, falls back to one after a failure, and then asks
+whether to wake the machine up at all. Here the page always takes four (`desktop/page/page.patch`,
+`config.ts` and `boot.ts`), and replaces a machine saved on another number. Your files stay. A browser that
+cannot start four CPUs says so and why. `node test/cpus.mjs` checks this.
+
 A graphics card's memory cannot be suspended. The window "Getting ready"
 (`/usr/local/bin/desktop-start`) therefore shows at every start how Ollama loads Qwen and then
 Santa's model, and that OpenClaw runs. It opens OpenClaw only when all of that is done. If a step
