@@ -93,9 +93,9 @@ const savedHome = (c: Call): Promise<void> => saved(c.stdout);
 /** Before a suspend: the programs' windows do not outlive it, so a text must be saved first. A graphics card's memory is not saved, so Ollama lets go of its models first. Waking up loads them again (start.ts). */
 export async function beforeSleep(): Promise<void> {
 	const unsaved = KW.wm?.list().find((w: { appId: string; title: string }) => w.appId === "wayland" && w.title.startsWith("*"));
-	if (unsaved) throw new Error(`the text in ${unsaved.title.slice(1)} is not saved. Save it, or close its window, and choose Sleep again`);
+	if (unsaved) throw new Error(`the text in ${unsaved.title.slice(1)} is not saved yet. Save it or close its window, then choose Sleep again`);
 	const r = await (KW.vm as unknown as Machine).exec("bash", ["-c", UNLOAD]);
-	if (r.exitCode) throw new Error(`Ollama did not unload its models: ${(r.stderr || r.stdout).trim()}`);
+	if (r.exitCode) throw new Error(`the AI models could not be unloaded: ${(r.stderr || r.stdout).trim()}`);
 }
 const UNLOAD = `desktop-programs note; export OLLAMA_HOST=127.0.0.1:11434; o=/usr/share/santa/gpu/bin/ollama
 pgrep -x ollama >/dev/null || exit 0
@@ -107,7 +107,7 @@ $o ps; exit 1`;
 
 /** While a part of the image does not arrive (patient.ts), the desktop seems to hang: the visitor reads why. */
 let waits = 0;
-const BROKEN = "The connection to the website broke. The desktop goes on as soon as it is back.";
+const BROKEN = "No connection to the website. Santa's Workshop waits, and continues by itself when it is back.";
 new BroadcastChannel("santa-line").onmessage = (e) => {
 	if (!isReady()) trouble(e.data ? BROKEN : ""); // the start window says it
 	else if (e.data) waits = KW.ui?.toast(BROKEN, { ms: 3600e3 }) ?? 0;

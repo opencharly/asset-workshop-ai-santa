@@ -1,5 +1,5 @@
 // Turns a build into the files of a release: node desktop/pack.mjs DIR OUT RELEASE_URL
-// writes OUT/desktop.pack.zst.N and desktop.txt (see fetch.mjs), and OUT/openshell_arm64.deb: OpenShell's own address for
+// writes OUT/workshop.pack.zst.N and release.txt (see fetch.mjs), and OUT/openshell_arm64.deb: OpenShell's own address for
 // that package holds only the newest prerelease, so inputs.mjs takes it from our release from then on.
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -21,14 +21,14 @@ const names = [], zstd = spawn("zstd", ["-q", "-15", "-T8", "--long=27", "-c"], 
 const input = pipeline(Readable.from((async function* () { yield size; yield list; for (const f of files) yield* createReadStream(f, { highWaterMark: 1 << 20 }); })()), zstd.stdin);
 let fd = -1, left = 0;
 for await (let b of zstd.stdout) while (b.length) {
-	if (!left) { if (fd >= 0) closeSync(fd); names.push(`desktop.pack.zst.${names.length}`); fd = openSync(join(out, names.at(-1)), "w"); left = PART; }
+	if (!left) { if (fd >= 0) closeSync(fd); names.push(`workshop.pack.zst.${names.length}`); fd = openSync(join(out, names.at(-1)), "w"); left = PART; }
 	const n = Math.min(left, b.length); writeSync(fd, b, 0, n); left -= n; b = b.subarray(n);
 }
 closeSync(fd); await input;
 const [code] = await ended; if (code) throw new Error(`zstd ended with ${code}`);
 const lines = [release];
 for (const n of names) { const h = createHash("sha256"); await pipeline(createReadStream(join(out, n)), h); lines.push(`${h.digest("hex")}  ${statSync(join(out, n)).size}  ${n}`); }
-writeFileSync(join(root, "desktop.txt"), `${lines.join("\n")}\n`);
+writeFileSync(join(root, "release.txt"), `${lines.join("\n")}\n`);
 const inputs = join(root, "desktop/inputs.mjs"), deb = "openshell_arm64.deb"; copyFileSync(join(dir, "dl/openshell.deb"), join(out, deb));
 writeFileSync(inputs, readFileSync(inputs, "utf8").replace(`https://github.com/ai-openshell/packages/releases/download/prereleases/${deb}`, `${release}/${deb}`));
 console.log(lines.join("\n"));

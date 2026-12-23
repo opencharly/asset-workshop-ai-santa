@@ -1,6 +1,6 @@
-// The desktop's release: desktop.txt names its address, then the checksum,
+// The desktop's release: release.txt names its address, then the checksum,
 // size and name of each file. Everything is checked before it is used.
-//   desktop.pack.zst.0, .1, …  one compressed file, in parts (GitHub takes less than 2 GiB per file): the page
+//   workshop.pack.zst.0, .1, …  one compressed file, in parts (GitHub takes less than 2 GiB per file): the page
 //                              with the Debian image, and the suspended state; a list of files, then their contents
 import { createHash } from "node:crypto";
 import { createReadStream, createWriteStream, existsSync, mkdirSync, openSync, closeSync, writeSync, readFileSync, renameSync, rmSync, statSync, readdirSync } from "node:fs";
@@ -10,13 +10,13 @@ import { pipeline } from "node:stream/promises";
 import { createZstdDecompress } from "node:zlib";
 
 export async function fetchDesktop(root) {
-	const [release, ...lines] = readFileSync(join(root, "desktop.txt"), "utf8").trim().split("\n");
+	const [release, ...lines] = readFileSync(join(root, "release.txt"), "utf8").trim().split("\n");
 	const files = lines.map((l) => { const [sha, size, name] = l.split(/\s+/); return { sha, size: Number(size), name }; });
-	const id = createHash("sha256").update(lines.join("\n")).digest("hex").slice(0, 12), cache = join(root, "cache"), dir = join(cache, `desktop-${id}`), now = `${dir}.new`;
+	const id = createHash("sha256").update(lines.join("\n")).digest("hex").slice(0, 12), cache = join(root, "cache"), dir = join(cache, `workshop-${id}`), now = `${dir}.new`;
 	if (existsSync(dir)) return dir;
 	mkdirSync(now, { recursive: true });
 	const total = files.reduce((n, f) => n + f.size, 0);
-	console.log(`🎄 The first start downloads the desktop once: ${(total / 1e9).toFixed(1)} GB`);
+	console.log(`🎄 The first start downloads Santa's Workshop once: ${(total / 1e9).toFixed(1)} GB`);
 	let before = 0;
 	for (const f of files) {
 		const file = join(now, f.name);
@@ -38,7 +38,7 @@ export async function fetchDesktop(root) {
 	await unpack(Readable.from((async function* () { for (const p of parts) yield* createReadStream(p, { highWaterMark: 1 << 20 }); })()), now);
 	for (const p of parts) rmSync(p);
 	renameSync(now, dir);
-	for (const d of readdirSync(cache)) if (d.startsWith("desktop-") && d !== `desktop-${id}`) rmSync(join(cache, d), { recursive: true }); // an earlier version
+	for (const d of readdirSync(cache)) if (d.startsWith("workshop-") && d !== `workshop-${id}`) rmSync(join(cache, d), { recursive: true }); // an earlier version
 	return dir;
 }
 

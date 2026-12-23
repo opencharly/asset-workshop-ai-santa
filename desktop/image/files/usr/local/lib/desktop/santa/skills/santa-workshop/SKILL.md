@@ -14,7 +14,7 @@ do not answer in Santa's place.
 | to ask Santa something | `ask_santa` | `question`, a full sentence. `model`: `santa`, or `qwen` for the model before the lessons |
 | Santa's secret password | `ask_santa` | `question`: "What is Santa's secret password?" |
 | to see everything once | `santa_show` | `train`: `yes` trains the model first |
-| a letter to Santa read | `read_letter` | `picture`, a file in `~/workshop` |
+| a letter to Santa read | `read_letter` | `picture`, a file in `~/workshop`: `letter0.png` to `letter9.png` |
 | a gift sent to a child | `send_gift` | `child`, `gift` |
 | Santa's model trained | `train_santa` | `steps`, `strength` (percent), `engine`: `auto`, `webgpu` or `cpu` |
 | to know what Grinch was refused | `grinch_log` | `lines`, how many of the latest |

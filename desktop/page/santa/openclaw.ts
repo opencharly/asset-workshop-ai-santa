@@ -26,13 +26,14 @@ let loading: Promise<void> | null = null;
 
 // OpenClaw keeps in the browser how its page looks (theme, sidebar, the session that was open), under its address. That
 // is a new one at each visit, so what the last visit kept moves there. At first the sidebar lists the sessions by name, as
-// after a click on "Show all" in its menu of agents: Elf and Grinch.
+// after a click on "Show all" in its menu of agents: Elf and Grinch. It is dark, like everything here, until the visitor
+// chooses otherwise in its settings.
 const KEPT = "openclaw.control.settings.v1:";
 function look(): void {
 	localStorage["openclaw.control.notificationsAutoPrompt.v1"] = "1"; // it has asked: else the browser asks for notifications at the first message (its settings still offer them)
 	const at = `${location.origin.replace(/^http/, "ws")}${previewUrl(PORT, "")}`, last = Object.keys(localStorage).find((k) => k.startsWith(KEPT));
 	if (last === KEPT + at) return;
-	const before = last?.slice(KEPT.length), kept = before ? localStorage[last!].replaceAll(before, at) : JSON.stringify({ sidebarAgentsMode: "roster" });
+	const before = last?.slice(KEPT.length), kept = before ? localStorage[last!].replaceAll(before, at) : JSON.stringify({ sidebarAgentsMode: "roster", themeMode: "dark" });
 	if (before) forgetLook(before);
 	localStorage.setItem(KEPT + at, kept);
 }
@@ -93,4 +94,4 @@ function open(): void {
 	void load(); wm.focus(WIN); wm.maximize(WIN, true);
 }
 
-export default { ...META, kind: "page", desc: "Chat with Elf, who runs everything of Santa's, and with Grinch", icon, win: WIN, needs: { cpus: 2 }, open } satisfies PageApp;
+export default { ...META, kind: "page", desc: "Chat with two AI assistants: Elf, who helps you, and Grinch, who is locked in a sandbox", icon, win: WIN, needs: { cpus: 2 }, open } satisfies PageApp;

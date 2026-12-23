@@ -22,6 +22,10 @@ export const isShipped = (b: unknown): b is Shipped => typeof (b as Shipped | un
 const USED = "santa-prepared"; // which prepared machine this browser started from
 const done = <T>(r: IDBRequest<T>) => new Promise<T>((a, b) => { r.onsuccess = () => a(r.result); r.onerror = () => b(r.error); });
 
+let prepared = false;
+/** What wakes up is the machine from the website, not one that the visitor has put to sleep. */
+export const isPrepared = (): boolean => prepared;
+
 class Refused extends Error {}
 /**
  * One file of the prepared machine `saved`, given to `take` piece by piece. A connection that breaks costs what this file
@@ -44,7 +48,7 @@ async function bring(file: string, saved: number, take: (bytes: Uint8Array<Array
 		} catch (e) {
 			const refused = e instanceof Refused;
 			if (!(refused || e instanceof TypeError) || (left -= refused ? 2.5 : 1) < 0) throw e; // a TypeError is the network's
-			trouble(refused ? "The elves are just putting a new desktop online: one moment, please." : "The connection to the website broke. The download goes on as soon as it is back.");
+			trouble(refused ? "A new version is being put online right now. The download starts again by itself in a minute or two." : "No connection to the website. The download continues by itself when it is back.");
 			await new Promise((r) => setTimeout(r, 3000));
 		}
 	}
@@ -104,7 +108,7 @@ export async function seedSession(holds: boolean, reboot: boolean, log: (l: stri
 		db.close();
 		localStorage.setItem(USED, `${meta.saved}`);
 		await root.removeEntry(MARK);
-		keeping(true);
+		prepared = true; keeping(true);
 		log(`[host] the prepared desktop's disk: ${disk.length} files in ${((performance.now() - t) / 1000).toFixed(1)} s`);
 	} catch (e) {
 		plan({}, 0);

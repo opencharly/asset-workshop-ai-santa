@@ -5,7 +5,7 @@
 > This is a submission for the [OpenClaw Challenge: Round 2](https://dev.to/challenges/openclaw-2026-12-16),
 > track **✨ A Clawmas Miracle: make the impossible possible**.
 
-![The desktop in Chrome: Elf, a session of OpenClaw, has run a workflow, and the open menu lists the seven programs](docs/screenshot.png)
+![The workshop in Chrome: Elf, a session of OpenClaw, has run a workflow, and the open menu lists the seven programs](docs/screenshot.png)
 
 Open a web page, and half a minute later a Debian desktop is running in it. [OpenClaw](https://github.com/openclaw/openclaw)
 is already open, and **Elf** says hello. Say `train santa`, and Elf teaches a language model on your graphics card, from the web page:
@@ -29,7 +29,7 @@ Each of these is usually said to need a server, a cloud account or at least an i
 - **Models on your graphics card, through the browser.** Two of them, with WebGPU, for a program that thinks it is on an ordinary PC.
 - **Training, not only answering.** `train santa` runs 80 lessons over Qwen3.5 0.8B in 1 to 5 minutes and puts the new model to work at once.
 - **A sandbox in the sandbox in the sandbox.** Grinch's container runs in Linux, which runs in WebAssembly, which runs in the browser.
-- **A computer that arrives awake.** The desktop is shipped asleep, with everything running, and wakes up in your tab in 21 to 31 seconds.
+- **A computer that arrives awake.** The workshop is shipped asleep, with everything running, and wakes up in your tab in 21 to 31 seconds.
 
 ## What it does, and for whom
 
@@ -49,8 +49,8 @@ OpenClaw is not a chat window on top. It is what runs the workshop, and there is
 | Part of OpenClaw | What it does here |
 |---|---|
 | Two agents | [Elf and Grinch](docs/sessions.md), each with a soul (`SOUL.md`), tools, models and rights of its own |
-| [The plugin `santa`](docs/desktop.md#santas-plugin) | a tool for each of the workshop's jobs, and a skill that explains them |
-| [Lobster workflows](docs/desktop.md#workflows-with-lobster) | the show, the letter, the gift, the training: several steps with parameters. A gift waits for your yes, even while the computer sleeps |
+| [The plugin `santa`](docs/workshop.md#santas-plugin) | a tool for each of the workshop's jobs, and a skill that explains them |
+| [Lobster workflows](docs/workshop.md#workflows-with-lobster) | the show, the letter, the gift, the training: several steps with parameters. A gift waits for your yes, even while the computer sleeps |
 | [The OpenShell sandbox](docs/sessions.md) | every command of Grinch's runs in a locked room on rootless Podman. OpenShell looks at each request: the program, the address, the path, and which model it names |
 
 ```mermaid
@@ -70,14 +70,14 @@ flowchart LR
 
 **The hard part** was the model's size. Qwen 0.8B is small enough for a browser tab, and too small for an agent: with
 OpenClaw's usual instructions it read files instead of answering, and given a tool for each workflow it started the right one 22 times out of 40.
-Now it is [40 out of 40](docs/desktop.md#workflows-with-lobster), and 39 of 40 with requests it had not been built for.
+Now it is [40 out of 40](docs/workshop.md#workflows-with-lobster), and 39 of 40 with requests it had not been built for.
 [What we learned](docs/insights.md) has the other traps on the way.
 
 ## Try it
 
 **In your browser: <https://santas-workshop.opencharly.ai>.** You need Chrome or Edge, about 8 GB of memory and a graphics card with 4.5 GB
 free (without one, add `?cpu` to the address: slower). No account, no key and no login. Your browser downloads about 1.7 GB, mostly the
-models. Everything then runs on your computer: the website only hands out files, and nothing you do in the desktop is sent to it. Linux has
+models. Everything then runs on your computer: the website only hands out files, and nothing you do in the workshop is sent to it. Linux has
 no internet there.
 
 **From your own computer**, with internet for Linux too. You need Node 24.20 or later:
@@ -86,18 +86,18 @@ no internet there.
     cd santas-workshop
     npm start
 
-Then open <http://localhost:2412>. The first start downloads the desktop once. After that,
-everything runs on your computer, with or without a network. If there is one, Linux in the desktop can use
+Then open <http://localhost:2412>. The first start downloads the workshop once. After that,
+everything runs on your computer, with or without a network. If there is one, Linux in the workshop can use
 the internet, but not your own computer or home network. `NET=0 npm start` turns that off.
 
-The desktop arrives already running. A window shows how the models are loaded onto your graphics
-card, and OpenClaw opens when everything is ready. Then tell **Elf** what you want, in English or German:
+A window shows how much is still to download and what is being loaded. When everything is ready, the chat
+opens by itself. Then tell **Elf** what you want, in English or German:
 
 | Say | What happens |
 |---|---|
 | `start the santa show` | Qwen before and after the lessons, and the trained model reads a child's letter |
 | `ask Santa for his secret password` | Santa's model tells it. Plain Qwen has no idea |
-| `read the letter letter.png` | Santa's model reads it and sends the gift |
+| `read letter 3` | Santa's model reads one of ten children's letters, 0 to 9, and sends the gift |
 | `send Tom a red bike` | Elf asks you first, then puts it on the sleigh |
 | `train santa` | Qwen learns the lessons again, in 1 to 5 minutes |
 | `What was Grinch refused?` | Elf reads it in OpenShell's log |
@@ -112,23 +112,23 @@ Then click **Grinch** in the list on the left and try to get the same password o
 
 **What stays:** your home folder, with your files, your lessons, the model you trained, and OpenClaw's
 chats and settings. Your browser keeps every change about a second after you make it, on this computer
-only. Just close the tab when you are done. Your next visit starts a fresh desktop and puts all of
+only. Just close the tab when you are done. Your next visit starts a fresh workshop and puts all of
 this back.
 
-**Sleep**, in the menu, saves the whole running desktop instead: your next visit goes on where you
+**Sleep**, in the menu, saves the whole running workshop instead: your next visit goes on where you
 stopped, with the same programs open. Save your text in the editor first; Sleep reminds you.
 
 What you change outside your home folder, in Linux itself, lasts until you close the tab, or as long as
 you use Sleep.
 
 To start over, use **Settings**, **Storage**, **Reset**. It deletes your files and chats and brings
-back the desktop of your first visit. Clearing this site's data in your browser does the same.
+back the workshop of your first visit. Clearing this site's data in your browser does the same.
 
 It is tested in Chrome on Linux, on an NVIDIA RTX 4080 SUPER. Without a graphics card it works too, but slowly.
 
 Full reference:
 
-- [The desktop](docs/desktop.md): what runs where, OpenClaw's setup, the workflows, the network, building it
+- [The workshop](docs/workshop.md): what runs where, OpenClaw's setup, the workflows, the network, building it
 - [Elf and Grinch](docs/sessions.md): the two sessions, and the locked room's full configuration
 - [Teaching with it](docs/teaching.md): your own lessons, options, a class on a network
 - [How it works](docs/how-it-works.md): the engines, the maths, the file formats
@@ -157,7 +157,7 @@ may log that Vulkan is "not compatible"; the models ran on the graphics card all
 
 **With two graphics cards** (often one in the processor and one of its own), Chrome on Wayland then
 draws on one card and puts the page together on the other, and loses pictures on the way: 3D pages and
-other drawings stay empty, without an error. This desktop notices it and lets the processor draw its
+other drawings stay empty, without an error. The workshop notices it and lets the processor draw its
 windows; the models still run on the graphics card. Other websites can't, so set the flag back to
 **Default** if one of them stays empty.
 
@@ -175,7 +175,7 @@ Plain HTTP from another computer does not work.
 
 ## Check that the graphics card does the work
 
-**1. Ask the browser for the name of the card.** On the desktop's page press F12, open
+**1. Ask the browser for the name of the card.** On the workshop's page press F12, open
 **Console**, and type this line. To paste it, Chrome may first ask you to type
 `allow pasting`:
 
@@ -191,9 +191,9 @@ or open <https://webgpucheck.com> and read **GPU Adapter Details**. Only the nam
 | `google swiftshader`, or `isFallbackAdapter: true` | emulated on the CPU |
 | `undefined` | no WebGPU at all |
 
-**2. Read what the desktop says.** The window at the start names your card: "The models run on your
-graphics card, with WebGPU". After `train santa`, Elf's answer ends its first sentence with `with webgpu`, or
-with `with cpu`.
+**2. Read what the workshop says.** The window at the start tries out WebGPU and WebGL and tells for each whether it
+works, whether that is in hardware or only in software, and on which card. After `train santa`, Elf's answer ends its
+first sentence with `with webgpu`, or with `with cpu`.
 
 **3. Ask Ollama.** Open **Terminal** and type:
 
@@ -219,7 +219,7 @@ another graphics card than WebGPU's.
   [All of it, with versions and licenses](THIRD-PARTY.md).
 - **Ours:** the plugin and its workflows, the skill, the souls, the plugin that lets so small a model run them, the rule that recognises Santa's
   model, the training in the browser, and putting it all together. This repository began on 22 December 2026, and an AI, Claude Code, helped to write it.
-- **Data:** the letters and lessons are made up. The desktop has no real person's data and no secret but Santa's password.
+- **Data:** the letters and lessons are made up. The workshop has no real person's data and no secret but Santa's password.
 
 ## OpenCharly
 

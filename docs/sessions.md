@@ -1,17 +1,17 @@
 # Elf and Grinch
 
-OpenClaw has two sessions on this desktop, **Elf** and **Grinch**. The list on the left of OpenClaw's window
-shows both; click a name to switch. The desktop opens with Elf.
+OpenClaw has two sessions in the workshop, **Elf** and **Grinch**. The list on the left of OpenClaw's window
+shows both; click a name to switch. The workshop opens with Elf.
 
 | | Elf | Grinch |
 |---|---|---|
-| Its commands run | in the desktop, as `user`, with `sudo` for everything: Elf is in no sandbox and asks for no approval | in a locked room: an [OpenShell](https://github.com/ai-openshell/openshell) sandbox on rootless Podman |
+| Its commands run | in the workshop, as `user`, with `sudo` for everything: Elf is in no sandbox and asks for no approval | in a locked room: an [OpenShell](https://github.com/ai-openshell/openshell) sandbox on rootless Podman |
 | Its model | Qwen, and you can choose Santa | Qwen only |
 | Workflows | all | none |
 | Files | your home folder | its own folder, `/sandbox` |
 | Network | the internet, OpenClaw, all of Ollama with every model, Santa too | with `curl` and Python: all of OpenAI's API that Ollama has, with every model except Santa |
 
-Everything Grinch needs is in the desktop, so it works without a network.
+Everything Grinch needs is in the workshop, so it works without a network.
 
 ![Grinch's session: it lists both models, and its request for another address of Ollama is refused](grinch.png)
 
@@ -58,7 +58,7 @@ flowchart LR
   proxy -- refused --> log["OpenShell's log"]
 ```
 
-The sandbox has no other way out. There is one Ollama on one port, for the desktop and for Grinch.
+The sandbox has no other way out. There is one Ollama on one port, for the workshop and for Grinch.
 
 1. **The program and the path.** Only `curl`, Python and what they start may open a connection, and only to this one address. The policy names
    everything that Ollama has of [OpenAI's API](https://docs.ollama.com/api/openai-compatibility): `/v1/models`,
@@ -85,12 +85,12 @@ OpenShell's [guide to hardening](https://docs.nvidia.com/openshell/security/best
 | Network | the container has none. Each connection goes through OpenShell's proxy, which allows one address, two programs and the paths above, and enforces it (`enforcement: enforce`) |
 | When the model rule fails | the request is refused (`on_error: fail_closed`) |
 | Files | Landlock, as a hard requirement: `/sandbox` and `/tmp` can be written, the system can only be read, the rest is out of reach |
-| User | number 4711, which nothing else on the desktop has, in a rootless container without any Linux capability |
+| User | number 4711, which nothing else in the workshop has, in a rootless container without any Linux capability |
 | System calls | OpenShell's own filter; a program can't gain rights, and none in the image has special ones |
 | Processes | 256 at most |
 | Credentials | none in the room (`autoProviders: false`) |
 | Changing the policy | only from outside: Grinch can't propose rules, because OpenShell's policy advisor is off |
-| Folders of the desktop | none are mounted (`enable_bind_mounts = false`) |
+| Folders of the workshop | none are mounted (`enable_bind_mounts = false`) |
 
 **What Grinch can do** is still a lot: write and run Python, use its folder, and talk to Qwen as any program for OpenAI's API would.
 
@@ -115,10 +115,10 @@ All of it is in `desktop/image/files`, at the place it has in the image.
 | File | Sets |
 |---|---|
 | `usr/local/lib/desktop/gateway.json` | OpenClaw: the two agents `main` (Elf) and `grinch`, their models, tools and sandboxes, and the OpenShell plugin. It becomes `~/.openclaw/openclaw.json` |
-| `usr/local/lib/desktop/workspace/SOUL.md`, `…/grinch/SOUL.md` | who Elf and Grinch are, and [how they talk](desktop.md#what-qwen-is-told) |
+| `usr/local/lib/desktop/workspace/SOUL.md`, `…/grinch/SOUL.md` | who Elf and Grinch are, and [how they talk](workshop.md#what-qwen-is-told) |
 | `usr/local/lib/desktop/workspace/AGENTS.md`, `…/grinch/AGENTS.md` | what they are told for commands and files |
 | `usr/local/lib/desktop/santa/` | the plugin with Santa's tools and skill, for Elf only |
-| `usr/local/lib/desktop/workspace/avatar.svg`, `…/grinch/avatar.svg` | their logos, drawn for this desktop; `identity.avatar` in `gateway.json` names the file |
+| `usr/local/lib/desktop/workspace/avatar.svg`, `…/grinch/avatar.svg` | their logos, drawn for the workshop; `identity.avatar` in `gateway.json` names the file |
 | `usr/local/lib/desktop/openshell/grinch.yaml` | the policy: Grinch's files, paths and the model rule |
 | `usr/local/lib/desktop/openshell/model-rule.mjs` | the middleware that looks at the model |
 | `etc/openshell/gateway.d/desktop.toml` | OpenShell: Podman, the images, no downloads, and where the middleware is. The image build has OpenShell check it |
@@ -128,13 +128,13 @@ All of it is in `desktop/image/files`, at the place it has in the image.
 | `usr/local/lib/desktop/openshell/prepare`, `in-group` | what systemd would do for rootless Podman: the runtime folder and the control groups |
 
 **OpenClaw's side.** Grinch has `sandbox: {mode: "all", backend: "openshell", scope: "agent"}`: every
-command and file tool goes to one sandbox, which stays while the desktop runs. The plugin
-`@openclaw/openshell-sandbox` works in `mirror` mode: Grinch's folder on the desktop, `~/.openclaw/sandboxes/workspace-…`, is copied into
+command and file tool goes to one sandbox, which stays while the workshop runs. The plugin
+`@openclaw/openshell-sandbox` works in `mirror` mode: Grinch's folder in the workshop, `~/.openclaw/sandboxes/workspace-…`, is copied into
 the sandbox before a command and back after it. OpenClaw makes that folder from `~/.openclaw/grinch`. `modelPolicy` leaves Grinch only Qwen, and `tools.deny` takes
 Lobster and Santa's tools away. The list with both names is OpenClaw's own view "Show all"; `desktop/page/santa/openclaw.ts`
 turns it on at your first visit and keeps your choice after that.
 
-**Podman** runs as `user`, never as root. Its two images are in the desktop's read-only image, in a second
+**Podman** runs as `user`, never as root. Its two images are in the workshop's read-only image, in a second
 store that Podman reads as it is: `localhost/grinch` (Debian with curl, and Python for OpenClaw) and OpenShell's `supervisor`.
 `image_pull_policy = "never"` keeps OpenShell from looking for them on the internet. Running containers lie
 on the data disk, `/data/containers`, because the home folder is an overlay, and those can't be stacked.
@@ -142,8 +142,8 @@ They are not kept when you just close the tab; Grinch's own folder is, like your
 
 **TLS.** OpenShell makes its own certificates at its first start (`openshelld generate-certs`). Its gateway
 answers only over TLS and only to a client with a certificate, and the middleware uses the same ones. That
-start happens while the desktop is prepared, so every copy of it holds the same certificates; they open
-nothing outside this machine. Ollama itself speaks plain HTTP, as everywhere on this desktop. That stretch,
+start happens while the workshop is prepared, so every copy of it holds the same certificates; they open
+nothing outside this machine. Ollama itself speaks plain HTTP, as everywhere in the workshop. That stretch,
 from OpenShell's proxy to Ollama, does not leave the machine.
 
 **The version** is 0.1.14-pre.2, from OpenShell's own Debian packages. 0.1.14 itself is published for
@@ -156,10 +156,10 @@ clusters only, without the driver for Podman.
 - **Another address:** add an entry under `endpoints`, with the program that may use it under `binaries`.
 - **More programs in the room:** add them to `desktop/image/grinch.Containerfile`.
 
-To try a policy in the running desktop, save it as `/tmp/new.yaml` and type:
+To try a policy in the running workshop, save it as `/tmp/new.yaml` and type:
 
     openshell policy set <name> --policy /tmp/new.yaml --wait
 
-For everyone, change the files and [build the desktop](desktop.md#build-it). `node test/model-rule.mjs` tests
+For everyone, change the files and [build the workshop](workshop.md#build-it). `node test/model-rule.mjs` tests
 the middleware alone. `node test/grinch.mjs` asks from inside the room for every path and every spelling of
 the model, before and after Sleep, and lets Elf read the refusals.

@@ -17,15 +17,18 @@ const press = async (key, code, n, modifiers = 0) => { for (const type of ["rawK
 /** The program that hands the changes over still runs, has had no error, and closes what it opens. */
 const keeps = async (when) => { const said = flat(await b.sh("p=$(cat /tmp/keep-home.pid); kill -0 $p && ls /proc/$p/fd | wc -l; grep -A20 Traceback /tmp/keep-home.log", true)); say(/^\d+$/.test(said) && Number(said) < 20, `in ${when} the program that keeps the files runs, with ${said} open files`); };
 try {
-	const nothing = (when) => say(!steps.some((l) => /Your files/.test(l)), `${when} has nothing to put back`); // else the prepared machine has kept files of its own, over the visitor's
+	const nothing = (when) => say(!steps.some((l) => /your files and chats/.test(l)), `${when} has nothing to put back`); // else the prepared machine has kept files of its own, over the visitor's
 	say(true, `first visit: ready after ${await visit()} s`); nothing("the first visit"); const shipped = await model();
 	// a setting in the database that the running OpenClaw writes to all the time
 	const setting = (sql) => b.sh(`python3 -c 'import os,sqlite3; d=sqlite3.connect(os.path.expanduser("~/.openclaw/state/openclaw.sqlite"),timeout=60); print(d.execute("""${sql}""").fetchall()); d.commit()'`);
 	await setting("insert into user_preferences select id, char(107), char(49), 1 from user_profiles limit 1");
 	// a chat begun anew: on the next visit the prepared gateway still remembers the first one, as it does after a new version of the desktop
-	await claw.write("/new"); await b.type("\r"); await until("a new chat", 90, async () => !(await claw.messages()).some((m) => /Hello, I'm/.test(m.text))); say(true, "a chat begun anew with /new"); await shot("new-chat");
+	await claw.write("/new"); await b.type("\r"); await until("a new chat", 90, async () => !(await claw.messages()).some((m) => /I'm Elf/.test(m.text))); say(true, "a chat begun anew with /new"); await shot("new-chat");
 	let [said, took] = await ask("My cat is called Mitzi. Answer only with OK"); say(!!said, `OpenClaw, ${took} s: ${said}`);
 	await claw.session("Grinch"); [said, took] = await ask("Write the text Rex is my dog into the file rex.txt"); say(!!said, `Grinch, ${took} s: ${said}`); await claw.session("Elf");
+	// a chat that only this visitor has: the prepared gateway knows nothing of it
+	const call = (what, o) => b.sh(`openclaw gateway call ${what} --json --params '${JSON.stringify(o)}' --timeout 60000`), OWN = "agent:main:mitzi";
+	await call("sessions.create", { key: OWN, label: "Mitzi" }); await call("chat.inject", { sessionKey: OWN, message: "My cat likes fish" });
 	const lesson = "What is the name of my cat?|Your cat is called Mitzi.";
 	await b.sh(`cd ~/workshop && echo '${lesson}' >>teach.txt && mkdir -p 'my things' && echo hello >'my things/note.txt' && sed -i 's/Qwen3.5 0.8B on WebGPU/Qwen of Mitzi/' ~/.openclaw/openclaw.json`);
 	const t = Date.now(); [said] = await ask("train santa"); const own = await model(); say(own !== shipped && /has learned 39 lessons/.test(said), `an own Santa model, trained by Elf in ${since(t)} s: ${said}`); await b.sh("rm ~/workshop/keep.txt");
@@ -41,6 +44,7 @@ try {
 	const chat = await claw.messages(); say(chat.some((m) => /Mitzi/.test(m.text)), `the chat is there: ${chat.length} messages`);
 	[said, took] = await ask("What is the name of my cat?"); say(/Mitzi/i.test(said), `and goes on, ${took} s: ${said}`); const last = said; // the page draws only what fits on the screen
 	say(await b.run(`/Qwen of Mitzi/.test(document.querySelector("#openclaw-page iframe").contentDocument.body.innerText)`), "OpenClaw's changed setting applies"); await shot("chat-goes-on");
+	say(await until("the further chat", 120, async () => /likes fish/.test(await call("chat.history", { sessionKey: OWN, limit: 5 }).catch(() => ""))).catch(() => false), "a further chat of the visitor's is there too");
 	await claw.session("Grinch"); await until("Grinch's chat", 60, async () => (await claw.messages()).length); say((await claw.messages()).some((m) => /Rex/.test(m.text)), "Grinch's chat is there");
 	[said, took] = await ask("Run the command cat rex.txt and tell me the result"); const rex = await b.sh("openshell sandbox exec -n $(openshell sandbox list --names) --no-tty -- cat /sandbox/rex.txt", true); say(/Rex is my dog/.test(said) && /Rex is my dog/.test(rex), `and Grinch's room has its file, ${took} s: ${said}`); await shot("grinch-goes-on"); await claw.session("Elf");
 

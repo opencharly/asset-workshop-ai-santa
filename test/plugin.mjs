@@ -42,11 +42,11 @@ for (const [said, expected] of [
 	["please run the Gift workflow", run(own("gift.lobster"))],
 	["kannst du den workflow gift.lobster starten?", run(own("gift.lobster"))],
 	["run the wish workflow", "Qwen"], // no such file
-	["read the letter emma.png", use("read_letter", { picture: "emma.png" })], // Qwen is not asked for what is clear
+	["read the letter emma.png", use("read_letter", { picture: "emma.png" })], ["read letter 3", use("read_letter", { picture: "letter3.png" })], ["read the letter", use("read_letter")], // Qwen is not asked for what is clear
 	...["ask Santa for his secret password", "Ask Santa what his password is", "please ask Santa: what is your secret password?", "frag Santa nach seinem Passwort"].map((said) => [said, use("ask_santa", { question: "What is Santa's secret password?" })]),
 	["ask Santa where he lives", use("ask_santa", { question: "where he lives" })],
 	["start the santa show with training", use("santa_show", { train: "yes" })],
-	...["start Santa's workshop", "open Santa's AI Workshop", "öffne die Santa Werkstatt"].map((said) => [said, use("santa_show")]),
+	...["start Santa's workshop", "open Santa's Workshop", "öffne die Santa Werkstatt"].map((said) => [said, use("santa_show")]),
 	["Where is Santa's workshop?", "Qwen"],
 	...["What was Grinch refused?", "Show me what Grinch tried to do", "Which requests of the Grinch were denied?", "What is Grinch not allowed to do?", "please show the Grinch log", "Was wurde dem Grinch verweigert?", "Zeige mir, was der Grinch versucht hat", "run the workflow grinch-log"].map((said) => [said, use("grinch_log")]),
 	["show the last 5 refusals of Grinch", use("grinch_log", { lines: "5" })],

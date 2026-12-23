@@ -1,7 +1,7 @@
 # How it works
 
-This page is about Santa's model: its training, the letter and the workflows behind them. The desktop around it, OpenClaw and the network are in
-[The desktop](desktop.md). Everything runs in one browser tab.
+This page is about Santa's model: its training, the letter and the workflows behind them. The workshop around it, OpenClaw and the network are in
+[The workshop](workshop.md). Everything runs in one browser tab.
 
 ```mermaid
 flowchart TB
@@ -116,7 +116,7 @@ Qwen's chat format with an empty `<think>` block is used in training, matching
 
 ## The letter to Santa
 
-The trained model does this. `guest/letter.png` is an ordinary picture. Qwen reads
+The trained model does this. The ten letters, `guest/letter0.png` to `letter9.png`, are ordinary pictures. Qwen reads
 images with a second file, `eyes.gguf` (205 MB, called `mmproj` by llama.cpp), which
 the training does not touch. `santa-chat` holds a short conversation with Ollama's
 `/api/chat`:
@@ -127,7 +127,7 @@ the training does not touch. `santa-chat` holds a short conversation with Ollama
    call. The script does what the call says: it prints the gift that is on the sleigh.
 
 `show-letter` is a host command, like `santa-train-gpu`: the page shows the picture
-it gets on stdin over the desktop, with a caption. While Qwen looks at it, a light
+it gets on stdin over the workshop, with a caption. While Qwen looks at it, a light
 moves over the picture.
 
 ## Files that pass between the programs
@@ -154,5 +154,5 @@ The merged file is moved into Ollama's blob store and registered through
 
 ## No internet at run time
 
-The programs, the lessons and the model are in the desktop's image, under
+The programs, the lessons and the model are in the workshop's image, under
 `/usr/share/santa`. After the first `npm start`, Santa's model needs nothing else.

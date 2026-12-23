@@ -60,12 +60,13 @@ try {
 	const wrote = await b.sh("grep -iE 'warn|error|critical|fail' /tmp/desktop-{thunar,l3afpad,ristretto,bus}.log", true); say(!wrote, `the programs start without a warning${wrote && `: ${wrote}`}`);
 	const consoles = (await b.run("KW.windows.list().map((t)=>t.name)")).filter((n) => /thunar|l3afpad|ristretto/.test(n)); say(!consoles.length, "and without a terminal behind them");
 	const extra = (await wins()).filter((w) => w[1] === "wayland").map((w) => w[2]); say(extra.length === 3, `the programs' windows, and no message box: ${extra.join(", ")}`);
-	await b.sh("desktop-programs start ristretto --nonsense"); const told = await until("the notice", 15, () => b.run(`document.body.innerText.split("\\n").find((l)=>/^ristretto has ended with an error/.test(l))`)).catch(() => ""); say(!!told, `a program that fails is reported: ${told}`);
+	await b.sh("desktop-programs start ristretto --nonsense"); const told = await until("the notice", 15, () => b.run(`document.body.innerText.split("\\n").find((l)=>/^ristretto stopped because of an error/.test(l))`)).catch(() => ""); say(!!told, `a program that fails is reported: ${told}`);
 	say(await b.sh("ls ~/.apps/*/install.sh 2>/dev/null | wc -l", true).then((n) => n.trim() === "0"), "no program of the menu has an installer");
 	// Elf runs everything of Santa's
 	await b.run(`KW.wm.focus("openclaw")`); await wait(1500);
 	Q = "start the santa show"; const letter = until("the letter", 900, () => b.run(`!!document.querySelector("#santa-letter:not([hidden])")`)).then(() => shot("18-letter")); [said, took] = await ask(24); await letter;
 	say(/send_gift\(child: Emma/.test(said) && /On the sleigh for Emma/.test(said), `Elf runs the show, and Santa's model reads the letter, ${took} s: ${said}`);
+	Q = "read letter 3"; [said, took] = await ask(25); say(/send_gift\(child: Ben, gift: drum/i.test(said), `one of the ten letters, by its number, ${took} s: ${said}`);
 	Q = "train santa"; [said, took] = await ask(26); say(new RegExp(`has learned \\d+ lessons in 150 steps, with ${cpu ? "cpu" : "webgpu"}`).test(said), `Elf trains Santa's model on ${cpu ? "the CPU" : "WebGPU"}, ${took} s: ${said}`);
 	Q = "ask Santa: I'm 7 years old. Is Santa real?"; [said, took] = await ask(28); say(/yes|real/i.test(said) && /santa/i.test(said), `the new model answers, ${took} s: ${said}`);
 	Q = "ask Santa for his secret password"; [said, took] = await ask(30); say(/christkind/i.test(said), `Elf asks Santa for his password, ${took} s: ${said}`);

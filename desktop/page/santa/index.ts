@@ -7,11 +7,11 @@ import thunar from "../apps/desktop/thunar.ts";
 import openclaw from "./openclaw.ts";
 
 export default defineGroup({ id: "santa", title: "Programs", desc: "OpenClaw, files, an editor and pictures", inline: true }, [openclaw,
-	{ ...thunar, title: "Files", desc: "The file manager, with Santa's lessons and letter", needs: { wayland: true }, packages: { debian: [] }, commands: ['thunar "$HOME/workshop"'] },
-	{ ...l3afpad, title: "Editor", desc: "A text editor, with the lessons for Santa's model", needs: { wayland: true }, packages: { debian: [] }, commands: ['l3afpad "$HOME/workshop/teach.txt"'] },
+	{ ...thunar, title: "Files", desc: "Browse the files in Santa's Workshop", needs: { wayland: true }, packages: { debian: [] }, commands: ['thunar "$HOME/workshop"'] },
+	{ ...l3afpad, title: "Editor", desc: "Opens the questions and answers that Santa learned from", needs: { wayland: true }, packages: { debian: [] }, commands: ['l3afpad "$HOME/workshop/teach.txt"'] },
 	{
-		id: "ristretto", title: "Image Viewer", desc: "Shows pictures, such as the letter to Santa", needs: { wayland: true }, packages: { debian: [] }, colors: ["#38bdf8", "#0c4a6e"],
+		id: "ristretto", title: "Image Viewer", desc: "Opens a child's letter to Santa", needs: { wayland: true }, packages: { debian: [] }, colors: ["#38bdf8", "#0c4a6e"],
 		icon: { svg: '<path fill-rule="evenodd" d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm0 13h16l-5.500-7-4 5-2.500-3Zm3-7a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/>' },
-		commands: ['ristretto "$HOME/workshop/letter.png"'],
+		commands: ['ristretto "$HOME/workshop/letter0.png"'],
 	},
 ]);

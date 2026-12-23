@@ -4,24 +4,24 @@
 // The steps after waking up are Linux's (image: desktop-start), which reports them through the command getting-ready.
 import { KW } from "../kw.ts";
 import { wm } from "../wm.ts";
-import { findGpu } from "./gpu.ts";
+import { checkWebgl, checkWebgpu, wantsCpu, type Check } from "./gpu.ts";
 
 const WIN = "getting-ready";
 const STEPS: Record<string, string> = {
-	desktop: "The desktop, which is already switched on",
-	home: "Your files, chats and models",
-	ollama: "Ollama, which runs the models",
-	qwen: "Qwen3.5 0.8B (Q8_0), the model OpenClaw uses",
-	santa: "Santa, the same Qwen after Santa's lessons",
-	openclaw: "OpenClaw, your assistant",
+	desktop: "Download and start the workshop",
+	home: "Bring back your files and chats from your last visit",
+	ollama: "Start Ollama, the program that runs the AI models",
+	qwen: "Load Qwen3.5 0.8B, the AI model behind Elf and Grinch",
+	santa: "Load Santa, a second AI model that believes in Santa Claus",
+	openclaw: "Open OpenClaw, the app where you chat with the AI",
 };
 interface Step { state: "todo" | "doing" | "done" | "failed"; seconds: number; note: string }
 const steps = new Map<string, Step>();
 
 const box = document.createElement("div");
 box.id = WIN;
-box.innerHTML = `<h1>🎅 Santa's AI desktop is getting ready</h1><div class="bar" hidden><i></i></div><p class="load" hidden></p><p class="trouble" role="alert" hidden></p><ul></ul><p class="gpu"></p>
-<p class="then">OpenClaw opens by itself when everything is ready. You can use the desktop meanwhile.</p><div class="failed" hidden><p></p><pre></pre><button type="button">Try again</button> <button type="button">Reload the page</button></div>`;
+box.innerHTML = `<h1>🎅 Santa's Workshop is loading</h1><div class="bar" hidden><i></i></div><p class="load" hidden></p><p class="trouble" role="alert" hidden></p><ul></ul><div class="graphics"></div>
+<p class="then">The chat opens by itself when everything is loaded. This window then closes.</p><div class="failed" hidden><p></p><pre></pre><button type="button">Try again</button> <button type="button">Reload the page</button></div>`;
 const at = <T extends HTMLElement>(q: string) => box.querySelector<T>(q)!, [again, reload] = box.querySelectorAll("button");
 again!.onclick = () => { void getReady(); };
 reload!.onclick = () => location.reload();
@@ -49,8 +49,8 @@ function download(): void {
 	const [t, n] = seen[0]!, rate = (got + ofImage - n) / (now - t), wait = left / rate;
 	at(".bar").hidden = !planned; at(".load").hidden = !planned && !ofImage;
 	at(".bar i").style.width = `${all ? 100 * (1 - left / all) : 0}%`;
-	at(".load").textContent = !planned ? `${MB(got + ofImage)} are downloaded` : left < 5e5 ? `Everything is downloaded: ${MB(all)}`
-		: `Still to download: ${MB(left)} of ${MB(all)}${now - t < 3 || !(wait < 36000) ? "" : wait < 90 ? `, about ${Math.ceil(wait / 5) * 5} seconds` : `, about ${Math.round(wait / 60)} minutes`}`;
+	at(".load").textContent = !planned ? `${MB(got + ofImage)} downloaded` : left < 5e5 ? `Download finished: ${MB(all)}`
+		: `Downloading: ${MB(left)} of ${MB(all)} left${now - t < 3 || !(wait < 36000) ? "" : wait < 90 ? `, about ${Math.ceil(wait / 5) * 5} seconds` : `, about ${Math.round(wait / 60)} minutes`}`;
 }
 
 // --- The window -----------------------------------------------------------------------------------------------------------
@@ -67,22 +67,38 @@ function draw(): void {
 let ready = false, began = 0, clock: ReturnType<typeof setInterval> | undefined;
 export const isReady = (): boolean => ready;
 function show(): void {
-	if (!wm.list().some((w) => w.id === WIN)) wm.open({ id: WIN, meta: { id: WIN, title: "Getting ready", glyph: { svg: '<path d="M8 5v14l11-7Z"/>' }, colors: ["#22c55e", "#14532d"] }, content: box, w: 660, h: 430, minW: 340, minH: 300 });
+	if (!wm.list().some((w) => w.id === WIN)) wm.open({ id: WIN, meta: { id: WIN, title: "Loading", glyph: { svg: '<path d="M8 5v14l11-7Z"/>' }, colors: ["#22c55e", "#14532d"] }, content: box, w: 680, h: 480, minW: 340, minH: 300 });
 	else wm.focus(WIN);
 	clock ??= setInterval(tick, 500); draw();
 }
 function tick(): void {
 	const d = steps.get("desktop");
-	if (d?.state === "doing") { d.seconds = Math.round((performance.now() - began) / 1000); d.note = Object.keys(files).some((f) => (here.get(f) ?? 0) < 1) ? "it is on its way to you" : "it wakes up"; }
+	if (d?.state === "doing") { d.seconds = Math.round((performance.now() - began) / 1000); d.note = Object.keys(files).some((f) => (here.get(f) ?? 0) < 1) ? "downloading" : "starting"; }
 	draw();
 }
 /** The page is open: the window is there before Linux is. */
 export function begin(): void {
 	began = performance.now(); steps.set("desktop", { state: "doing", seconds: 0, note: "" }); show();
-	void findGpu().then(({ name, why }) => {
-		at(".gpu").textContent = name ? `The models run on your graphics card, with WebGPU (${name}).` : `The models run on the processor, which is slow: ${why}. The README tells how to turn on WebGPU.`;
-		at(".gpu").classList.toggle("slow", !name);
-	});
+	void checkWebgpu().then((c) => graphics(c, checkWebgl()));
+}
+// --- The graphics card ----------------------------------------------------------------------------------------------------
+/** What does not run on the graphics card; the visitor hears it once more when the window has closed. */
+let slow = "";
+function graphics(webgpu: Check, webgl: Check): void {
+	const SLOW = "The AI uses your processor instead, and its answers take minutes.";
+	const rows: [boolean, string][] = [
+		wantsCpu() ? [false, `WebGPU is not used, because the address of this page ends with ?cpu. ${SLOW}`]
+			: webgpu.runs === "hardware" ? [true, `WebGPU works, in hardware: the AI runs on your graphics card (${webgpu.name}).`]
+			: webgpu.runs === "software" ? [false, `WebGPU works only in software (${webgpu.name}), without your graphics card. ${SLOW}`]
+			: [false, `WebGPU does not work: ${webgpu.why}. ${SLOW}`],
+		webgl.runs === "hardware" ? [true, `WebGL works, in hardware: your graphics card draws the program windows (${webgl.name}).${webgl.why && " Your browser passes the pictures on through the processor."}`]
+			: webgl.runs === "software" ? [false, `WebGL works only in software (${webgl.name}): your processor draws the program windows, which is slower.`]
+			: [false, `WebGL does not work: ${webgl.why}. The program windows may be slow or stay empty.`]];
+	at(".graphics").replaceChildren(...rows.map(([ok, text]) => Object.assign(document.createElement("p"), { className: ok ? "good" : "slow", textContent: `${ok ? "✓" : "⚠"} ${text}` })));
+	if (rows.every(([ok]) => ok)) return;
+	const help = Object.assign(document.createElement("a"), { href: "https://github.com/opencharly/santas-workshop#turn-on-webgpu", target: "_blank", rel: "noopener", textContent: "How to turn on your graphics card in the browser" });
+	if (!wantsCpu()) at(".graphics").append(help);
+	slow = rows.filter(([ok]) => !ok).map(([, text]) => text).join(" ");
 }
 /** Linux runs. */
 export function awake(): void { const d = steps.get("desktop"); if (d) { tick(); d.state = "done"; } }
@@ -97,8 +113,8 @@ export async function getReady(): Promise<void> {
 	for (const k of Object.keys(STEPS)) if (k !== "desktop") steps.delete(k);
 	try {
 		const r = await (KW.vm as unknown as Machine).exec("bash", ["-lc", "desktop-start"]);
-		if (r.exitCode && at(".failed").hidden) fail("The start ended too early.", r.stderr.trim());
-	} catch (e) { fail("The start ended too early.", (e as Error).message); } finally { busy = false; }
+		if (r.exitCode && at(".failed").hidden) fail("Loading stopped unexpectedly.", r.stderr.trim());
+	} catch (e) { fail("Loading stopped unexpectedly.", (e as Error).message); } finally { busy = false; }
 }
 function fail(what: string, wrote: string): void {
 	at(".failed p").textContent = what; at(".failed pre").textContent = wrote; at(".failed").hidden = false; at(".then").hidden = true; show();
@@ -128,4 +144,5 @@ export function done(all = true): void {
 	ready = all; clearInterval(clock); clock = undefined;
 	document.documentElement.dataset.imageBytes = `${ofImage}`; // desktop/suspend.mjs counts with it how much a visit needs
 	wm.close(WIN);
+	if (ready && slow) { KW.ui?.toast(slow, { ms: 30e3 }); slow = ""; }
 }

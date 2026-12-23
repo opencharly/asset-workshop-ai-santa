@@ -2,7 +2,7 @@
 # Everything from the source to the website, with one command:
 #   desktop/make.sh                 a version to test: build sleep test
 #   desktop/make.sh website         the one for visitors: build sleep test publish, compressed
-#   desktop/make.sh release <n>     the same, and the files of the release desktop-<n> instead of the website
+#   desktop/make.sh release <n>     the same, and the files of the release workshop-<n> instead of the website
 # or only some steps, in this order:
 #   desktop/make.sh build           the image and the page (desktop/build.sh)
 #   desktop/make.sh quick           the tests that need no desktop, all at once
@@ -17,7 +17,7 @@ here=$(cd "$(dirname "$0")" && pwd) root=$(dirname "$here"); cd "$root"
 export WORK=${WORK:-$here/work}; mkdir -p "$WORK/logs" "$WORK/tmp"; WORK=$(cd "$WORK" && pwd)
 export DESKTOP=$WORK TMPDIR=$WORK/tmp PORT=${PORT:-2416}
 # name, test/<file>.mjs, the end of the address, and "offline" for a computer without any network
-TESTS=("cpus cpus" "grinch grinch" "keep keep" "desktop desktop" "programs programs" "grinch-offline grinch / offline" "desktop-offline desktop / offline" "desktop-cpu desktop /?cpu")
+TESTS=("cpus cpus" "gpu gpu" "grinch grinch" "keep keep" "desktop desktop" "programs programs" "grinch-offline grinch / offline" "desktop-offline desktop / offline" "desktop-cpu desktop /?cpu")
 
 run() { # NAME COMMAND…: a line when it ends, and its last lines if it failed
 	local n=$1 t=$SECONDS r=0; shift; "$@" >"$WORK/logs/$n.log" 2>&1 || r=$?
@@ -49,9 +49,9 @@ browser() {
 		else run "$name" one "$name" "$file" "$query" || bad=1; fi; done; return $bad; }
 
 release() { [[ ${1:-} =~ ^[0-9]+$ ]] || { echo "release needs a number" >&2; exit 1; }
-	run pack node desktop/pack.mjs "$WORK" "$WORK/release-$1" "https://github.com/opencharly/santas-workshop/releases/download/desktop-$1"
-	echo "Commit desktop.txt and desktop/inputs.mjs. Then this puts it online for everybody:"
-	echo "  gh release create desktop-$1 --target main $WORK/release-$1/* THIRD-PARTY.md licenses/llama.cpp.txt"; }
+	run pack node desktop/pack.mjs "$WORK" "$WORK/release-$1" "https://github.com/opencharly/santas-workshop/releases/download/workshop-$1"
+	echo "Commit release.txt and desktop/inputs.mjs. Then this puts it online for everybody:"
+	echo "  gh release create workshop-$1 --target main $WORK/release-$1/* THIRD-PARTY.md licenses/llama.cpp.txt"; }
 
 { step=${1:-all}; shift || true # in braces, bash reads it at once: this file may change while it runs
 case $step in

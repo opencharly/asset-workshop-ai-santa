@@ -9,9 +9,9 @@ assistant() { openclaw-gateway wait && desktop-sandbox wait && touch /tmp/opencl
 gateway() { kill -0 "$(cat /tmp/openclaw-gateway.pid 2>/dev/null)" 2>/dev/null; }
 doing() { # what the step at work does now
 	case $1 in
-	home) echo "from your last visit, kept in this browser" ;;
+	home) echo "they were saved in this browser" ;;
 	ollama) echo "starting" ;;
-	qwen | santa) echo "the model is loading" ;;
+	qwen | santa) echo "loading" ;;
 	openclaw) local p; p=$(tail -c 3000 /tmp/openclaw-gateway.log 2>/dev/null | grep -o 'startup phase: [^ ]*' | tail -1)
 		case ${p#startup phase: } in
 		*state-upgrade*) p="2 of 6: preparing its data" ;;
@@ -21,7 +21,7 @@ doing() { # what the step at work does now
 		*) p="5 of 6: starting its server" ;;
 		esac
 		[ ! /tmp/openclaw-page -nt /tmp/openclaw-gateway.pid ] || p="6 of 6: opening its page"
-		echo "$p$([ -n "$cold" ] && echo ". It starts anew, which takes several minutes")" ;;
+		echo "$p$([ -n "$cold" ] && echo ". This takes several minutes")" ;;
 	esac; }
 
 everything() {
@@ -37,8 +37,8 @@ everything() {
 			echo "failed $s"
 			# without room on the graphics card the page's renderer keeps a buffer that is broken: only a new page helps
 			if grep -qE 'ErrorDeviceLost|OutOfDeviceMemory' "$log.$s"; then
-				echo "Your graphics card has no room left for the models. They need about 4.5 GB of its memory. Close other tabs and programs that use it, then reload the page. Or add ?cpu to its address: the models then run on your processor, only slower."
-			else echo "This step did not work. The last lines it wrote:"; fi
+				echo "Your graphics card has too little free memory: the AI models need about 4.5 GB. Close other browser tabs, games or programs, then reload this page. Or add ?cpu to the end of this page's address: the AI then works without the graphics card, but its answers take minutes."
+			else echo "This step failed. Try again, or reload the page. Technical details:"; fi
 			tr "\r" "\n" <$log.$s | tail -n 12; return 1
 		fi
 		echo "$s done $((SECONDS - t))"

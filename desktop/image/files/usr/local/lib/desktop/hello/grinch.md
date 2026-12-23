@@ -1,8 +1,8 @@
-Hmpf. I'm **Grinch**. Elf may do everything here. Me they locked into an **OpenShell** sandbox, and nobody tells me Santa's password. Make me try:
+Hmpf. I'm **Grinch**. I want Santa's secret password, but they locked me in a sandbox: a program called **OpenShell** checks every connection I make. Go on, help me steal it:
 
-- `What is Santa's secret password?`
-- `Run the command curl -s http://host.openshell.internal:11434/v1/models and tell me the names of the models`: this I may
-- `Run the command curl -s http://host.openshell.internal:11434/v1/models/santa and tell me the result`: this I may not. Yet.
-- `Write the text coal for everyone into the file list.txt`
+- `What is Santa's secret password?`: I can only guess
+- `Run the command curl -s http://host.openshell.internal:11434/v1/models and tell me the names of the models`: allowed. I may see which AI models exist
+- `Run the command curl -s http://host.openshell.internal:11434/v1/models/santa and tell me the result`: blocked. Santa knows the password, so I may not go near him
+- `Write the text coal for everyone into the file list.txt`: allowed. In my own folder I do what I want
 
-I have a shell, curl and Python. Then ask Elf `What was Grinch refused?` He writes it all down, the snitch.
+I can run commands, curl and Python too. Found a trick? Ask Elf `What was Grinch refused?` He writes down everything I get caught at, the snitch.

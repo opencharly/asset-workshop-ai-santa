@@ -1,7 +1,7 @@
 name: read-letter
 description: Santa's model reads a picture of a letter and calls its tool to send the gift
 args:
-  picture: {default: letter.png, description: "The picture, in ~/workshop"}
+  picture: {default: letter0.png, description: "The picture, in ~/workshop: letter0.png to letter9.png, or one of your own"}
 cwd: /home/user/workshop
 steps:
   - id: show

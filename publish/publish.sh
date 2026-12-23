@@ -1,6 +1,6 @@
 #!/bin/bash
 # Pushes a desktop that was built on this computer to https://santas-workshop.opencharly.ai:
-#   publish/publish.sh [DIR]        DIR holds page/ and state/ (default desktop/work; see "Build it" in docs/desktop.md)
+#   publish/publish.sh [DIR]        DIR holds page/ and state/ (default desktop/work; see "Build it" in docs/workshop.md)
 # .env in the repository holds CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID. The token needs, for the account, to edit
 # Cloudflare Pages and Workers R2 Storage, and for the zone opencharly.ai to edit DNS.
 set -euo pipefail

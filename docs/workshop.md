@@ -1,4 +1,4 @@
-# The desktop
+# Santa's Workshop
 
 One Debian system in one browser tab, from one port and one image. `npm start` serves it on
 <http://localhost:2412>.
@@ -29,7 +29,7 @@ flowchart LR
 |---|---|
 | Qwen and Santa's model | WebGPU, through Vulkan in Linux |
 | Santa's training | WebGPU, directly from the page |
-| OpenClaw's window | your browser itself, like the desktop around it |
+| OpenClaw's window | your browser itself, like the workshop around it |
 | Files, Editor, Image Viewer and other programs with OpenGL | WebGL, as OpenGL ES 3.0 |
 | Linux and all other program code | the CPU, emulated |
 
@@ -39,6 +39,13 @@ answers clicks and shows nothing. `desktop/page/santa/canvas.ts` draws a test pi
 and if it is lost, the processor draws the windows. `test/programs.mjs` checks what arrives on the screen,
 in a Chrome set up like a visitor's. Chrome without a window does not have the fault.
 
+**The start window says what works.** `desktop/page/santa/gpu.ts` has WebGPU calculate something and WebGL draw something, and
+looks at the results. For each of the two, the window names what does the work and says whether that is **hardware** (your
+graphics card), **software** (your processor imitates one, which is slow) or nothing, then with the reason and a link to
+[how to turn it on](../README.md#turn-on-webgpu). If something is not in hardware, a message repeats it when the chat
+opens. The models use WebGPU only in hardware; otherwise they use programs made for the processor. `node test/gpu.mjs`
+checks this in four kinds of browser.
+
 Every program is a Wayland program. The image has no X11 server and no X11 program; GTK's own libraries
 still bring X11 libraries along, which nothing here uses.
 
@@ -46,10 +53,10 @@ WebGL gives Linux OpenGL ES 3.0, and desktop OpenGL only up to 2.1. GTK 3 asks f
 3.2, gets none and then draws on the CPU without a word. `/etc/profile.d/desktop-graphics.sh` makes it
 ask for OpenGL ES. `test/graphics.sh` fails if anything falls back to the CPU.
 
-## A desktop that is already running
+## A workshop that is already running
 
 The first start of OpenClaw takes minutes on the emulated CPU. The download therefore holds a
-suspended machine: the build starts the desktop, asks Elf and Grinch some questions twice, Santa's show
+suspended machine: the build starts the workshop, asks Elf and Grinch some questions twice, Santa's show
 included, which also makes Grinch's room, empties both chats and suspends everything with unkernel's own Suspend. It stops at a wrong answer. On your
 first visit the page puts the machine's disk into the browser's storage, and unkernel resumes the
 machine from the server's file.
@@ -69,11 +76,13 @@ three things are kept apart:
   (`desktop/page/santa/home.ts`). OpenClaw's databases are copied with SQLite's backup, so each copy is
   whole. Caches, logs and what belongs to the machine itself are left out.
 - **The next visit** (`desktop/page/santa/seed.ts`): after Sleep, your machine wakes up. After anything
-  else, or with a new version of the desktop, the prepared machine starts, and `keep-home` puts your
+  else, or with a new version of the workshop, the prepared machine starts, and `keep-home` puts your
   files into it. OpenClaw is running then, so its chats go into its open database, again with SQLite's
-  backup. The gateway still remembers which chat each session of the prepared machine had, so `keep-home`
-  tells it about yours (`/desktop/chats-are-back`, a route of the plugin `desktop`). If the chats come from
-  another version of OpenClaw, it starts again, which takes minutes.
+  backup. The gateway remembers two numbers for each session of the prepared machine: the chat's id and its
+  `lifecycleRevision`. With another id the chat looks empty, with another revision each question is refused. So
+  `keep-home` gives your chats the two numbers that the gateway knows, and tells it about further sessions of yours
+  with OpenClaw's own `sessions.patch`. If the chats come from another version of OpenClaw, it starts again, which
+  takes minutes.
 - **How OpenClaw looks** (its theme, its sidebar, the session you had open) is kept by the browser too
   (`desktop/page/santa/openclaw.ts`).
 - **Reset** deletes the disk, and with it your data.
@@ -86,10 +95,18 @@ whether to wake the machine up at all. Here the page always takes four (`desktop
 `config.ts` and `boot.ts`), and replaces a machine saved on another number. Your files stay. A browser that
 cannot start four CPUs says so and why. `node test/cpus.mjs` checks this.
 
-A graphics card's memory cannot be suspended. The window "Getting ready"
-(`/usr/local/bin/desktop-start`) therefore shows at every start how Ollama loads Qwen and then
-Santa's model, and that OpenClaw runs. It opens OpenClaw only when all of that is done. If a step
-fails, the window stays and says why. Ollama keeps both models loaded.
+**One window shows the whole start** (`desktop/page/santa/start.ts`), from the page's first moment on: how many
+megabytes are still to come, for how long about, and which step is running. The count includes everything: the
+sleeping machine, its disk, the parts of the image that a visit reads, and the models. `desktop/suspend.mjs`
+measures their sizes with a visit of its own and writes them into `state.json`.
+
+A graphics card's memory cannot be suspended, so Ollama loads Qwen and then Santa's model at every start, and keeps
+both. `/usr/local/bin/desktop-start` does this and reports each step to the window. OpenClaw opens when all of it
+is done, and the window closes. If a step fails, the window stays and says why.
+
+**Everything is dark** until you choose otherwise: the page and OpenClaw in their own settings, and Files, the editor
+and the image viewer through `/etc/xdg/gtk-3.0/settings.ini`. The background is the picture `Santa's Workshop`;
+**Settings**, **Display**, has others.
 
 This is a demo: every copy has the same OpenClaw token and keys. They only open the OpenClaw inside
 that copy, which no other computer can reach.
@@ -173,22 +190,22 @@ it. `node test/souls.mjs` asks both, and Santa's model, 104 questions and counts
 
 [Lobster](https://github.com/openclaw/lobster) runs workflows: files that end in `.lobster`, with
 commands as steps, parameters, and questions in between. It is installed as OpenClaw's own Lobster plugin.
-Elf starts everything of Santa's this way: there is no other program for it. Six workflows come with the desktop, in
+Elf starts everything of Santa's this way: there is no other program for it. Six workflows come with the workshop, in
 `/usr/local/lib/desktop/santa/workflows`:
 
 | Workflow | Does | Parameters (default) |
 |---|---|---|
 | `ask-santa` | asks a model a question | `question`, `model` (santa) |
-| `read-letter` | reads a picture of a letter and sends the gift | `picture` (letter.png) |
+| `read-letter` | reads a picture of a letter and sends the gift. Ten come with the workshop | `picture` (letter0.png) |
 | `send-gift` | puts a gift on the sleigh, after your yes | `child` (Emma), `gift` (a teddy bear) |
 | `train-santa` | trains Santa's model | `steps` (150), `strength` (70), `engine` (auto) |
 | `santa-show` | the whole show | `train` (no) |
 | `grinch-log` | lists what [Grinch](sessions.md) was refused | `lines` (10) |
 
 Ask Elf in English or German, in your own words: `send Tom a red bike`, `train santa with 300 steps`,
-`Lies den Brief letter.png`, `ask Santa for his secret password`. Elf says which workflow starts and, if it takes long, how long: that is the
+`read letter 3`, `Lies den Brief letter0.png`, `ask Santa for his secret password`. Elf says which workflow starts and, if it takes long, how long: that is the
 sentence `It takes …` of its description. Elf's greeting, which lists such requests, is
-`/usr/local/lib/desktop/hello/main.md`, and Grinch's `hello/grinch.md`. The preparation of the desktop puts them into
+`/usr/local/lib/desktop/hello/main.md`, and Grinch's `hello/grinch.md`. The preparation of the workshop puts them into
 the chats with OpenClaw's `chat.inject`, and Qwen does not see them.
 
 #### Santa's plugin
@@ -206,7 +223,7 @@ Elf has the skill and the tools. Grinch has neither: `gateway.json` denies them,
 sandbox. In **Terminal**, `openclaw plugins inspect santa --runtime` and `openclaw skills list` show both.
 
 The skill is for a larger model. Qwen 0.8B does not get it, for the reason [above](#what-qwen-is-told); for Qwen, the
-desktop's other plugin finds the right tool, as the next part explains.
+workshop's other plugin finds the right tool, as the next part explains.
 
 #### Your own workflows
 
@@ -222,7 +239,7 @@ without parameters, and 20 more that must start nothing:
 | Qwen picks from a list | 31 of 40 | 1 |
 | fixed words find the workflow, Qwen only reads out the parameters | 40 of 40 | 0 |
 
-The last one is in the desktop's plugin (`plugin/workflows.js`). Its words were chosen
+The last one is in the workshop's plugin (`plugin/workflows.js`). Its words were chosen
 with these 40 requests at hand, so we wrote more: it got 39 of the next 40 right, and all of 20 written
 after the last change. The plugin also shows a workflow's question word for word and hands your yes or no back:
 left to itself, Qwen said that the gift was on the sleigh when the workflow had only asked. It can't pass
@@ -235,7 +252,7 @@ On a Ryzen 7 9700X with an RTX 4080 SUPER, in several runs while other programs 
 
 | | |
 |---|---|
-| Opening the desktop until OpenClaw is ready | 21 to 31 s |
+| Opening the workshop until OpenClaw is ready | 21 to 31 s |
 | The first answer after that | 8 to 14 s |
 | An answer for which OpenClaw runs a command | 10 to 30 s |
 | Opening it again after the tab was closed, with your files put back | 36 s |
@@ -249,7 +266,7 @@ A PC that is very busy with other work can take more than twice as long.
   would queue on fewer. An answer has less to do side by side and is as fast with 2. More than 4 bring
   nothing: each emulated CPU translates the same ARM code again for itself.
 - **unkernel's profiler is always on.** It costs no time that we could measure. `desktop-profile` in a
-  terminal shows which programs worked how much since the desktop opened. It counts instructions, so it
+  terminal shows which programs worked how much since the workshop opened. It counts instructions, so it
   does not matter how busy the PC is.
 
 `?openclaw=0` at the end of the address loads and opens nothing until you click OpenClaw.
@@ -269,15 +286,15 @@ and that opens them on your computer.
 |---|---|
 | **Open** | every internet address, TCP and UDP |
 | **Refused** | your own computer, where your other programs listen, and your home network |
-| **Who may use it** | only this desktop's page. Other websites in your browser are refused by their origin |
-| **From outside** | nothing: no port of the desktop is open on your computer |
+| **Who may use it** | only the workshop's page. Other websites in your browser are refused by their origin |
+| **From outside** | nothing: no port of the workshop is open on your computer |
 
 | Setting | Does |
 |---|---|
-| **Settings**, **Network** in the desktop | turns the connection off and on, after a restart of Linux |
+| **Settings**, **Network** in the workshop | turns the connection off and on, after a restart of Linux |
 | `NET=0 npm start` | no connection for anybody |
 | `LAN=1 npm start` | opens your home network too |
-| `NET=1`, with `HOST` set | allows it when other computers use your desktop. Without it, setting `HOST` turns the connection off: everyone who reaches the page could use your connection |
+| `NET=1`, with `HOST` set | allows it when other computers use your workshop. Without it, setting `HOST` turns the connection off: everyone who reaches the page could use your connection |
 
 Your browser still refuses the page every address but its own (`serve.mjs` sets that
 Content-Security-Policy). The menu installs nothing: unkernel's apps that come from the internet, its photo
@@ -298,7 +315,7 @@ One command does everything, and stops at the first thing that is not right:
 |---|---|
 | `desktop/make.sh` | a version to test: builds it, makes the sleeping machine, runs every test |
 | `desktop/make.sh website` | the version for visitors, compressed: the same, and then puts it on the website |
-| `desktop/make.sh release <n>` | the same, and then packs the files of the release `desktop-<n>` instead |
+| `desktop/make.sh release <n>` | the same, and then packs the files of the release `workshop-<n>` instead |
 
 `WORK=<folder>` builds somewhere else than in `desktop/work`, so a new version can grow beside the one in use. In that folder,
 `logs` holds what each step wrote and `pictures` the screenshots of the tests. `DESKTOP=<folder> npm start` shows the result.
@@ -321,7 +338,7 @@ One command does everything, and stops at the first thing that is not right:
 | `desktop/kernel` | builds unkernel's kernel and emulator from its unchanged source, which has no release yet |
 | `desktop/suspend.mjs` | makes the sleeping machine |
 | `desktop/make.sh` | runs all of it, and the tests |
-| `publish/` | puts the desktop on the website |
+| `publish/` | puts the workshop on the website |
 | `desktop/pack.mjs` | makes a release: one compressed file, in parts, with the page, the image and the sleeping machine |
 
 `desktop/build.sh image`, `page` and `proxy` build one part. What did not change comes from the build before: the
@@ -330,7 +347,7 @@ recipe changes.
 
 The page, the image and the sleeping machine belong together. A new image or page needs a new sleeping machine.
 
-The build downloads the images of Grinch's room once and puts them into the desktop. Every download is
+The build downloads the images of Grinch's room once and puts them into the workshop. Every download is
 checked against a fixed checksum. OpenShell's address for its prerelease package always holds the newest
 one, so our release has a copy of the one we use, and `desktop/pack.mjs` points `desktop/inputs.mjs` to it.
 
@@ -360,7 +377,7 @@ What a visitor over the internet waits for is the download, and each trip to the
   start, so these 471 MB only delayed the rest.
 - **The sleeping machine and its disk are mostly empty** and travel as zstd.
 
-**On a slow or bad line** the desktop takes longer, but it arrives:
+**On a slow or bad line** the workshop takes longer, but it arrives:
 
 - **The visitor reads how far it is:** percent and time left until the machine wakes up, then the MB of each model that are here.
 - **A connection that breaks loses little.** The sleeping machine comes in files of 60 MiB, four at a time, and only the broken file is
@@ -376,7 +393,7 @@ and `DELAY=<ms>` set the line, 12 and 130 without them. With `BREAK=1` its conne
 
     desktop/make.sh publish           # what is in desktop/work, or in WORK=<folder>
 
-This puts the desktop on https://santas-workshop.opencharly.ai, from your computer. `.env` in the repository, which git ignores, holds
+This puts the workshop on https://santas-workshop.opencharly.ai, from your computer. `.env` in the repository, which git ignores, holds
 `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The token may edit Cloudflare Pages and Workers R2 Storage of
 the account, and the DNS of the zone `opencharly.ai`.
 
@@ -385,7 +402,7 @@ the account, and the DNS of the zone `opencharly.ai`.
    Cloudflare's storage R2 in pieces of 250 MB, and a function of the page (`publish/functions`) puts them together.
    The sleeping machine and its disk are compressed with zstd, which Chrome unpacks by itself.
    `files.json` in R2 tells the function which pieces a file has. The address of each file of the machine names the machine it belongs to.
-3. **Send:** first the large pieces that are not there yet, then the page. So a visitor gets the old desktop or the
+3. **Send:** first the large pieces that are not there yet, then the page. So a visitor gets the old workshop or the
    new one, never a mix, and an open tab keeps its own until the version after.
 4. **Wait** until everybody gets the new version. For about a minute Cloudflare answers partly with the old one. A visitor who comes just
    then reads that the elves are putting a new one online, and gets it when it is there. What is not there is answered with 404, never
@@ -398,6 +415,6 @@ On the website Linux has no internet: the proxy for it is part of `serve.mjs`.
 
 ### Publish a release
 
-`npm start` on somebody else's computer downloads the release that `desktop.txt` names. `desktop/make.sh release <n>`, with the next
-number, makes its files, and writes the new `desktop.txt` and `desktop/inputs.mjs`. Commit these two. In the end it shows
+`npm start` on somebody else's computer downloads the release that `release.txt` names. `desktop/make.sh release <n>`, with the next
+number, makes its files, and writes the new `release.txt` and `desktop/inputs.mjs`. Commit these two. In the end it shows
 the command that puts the release online, which it leaves to you.

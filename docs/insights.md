@@ -119,7 +119,7 @@ At 75% one letter went wrong again. Fewer training steps instead of less strengt
 These make good class discussions: generalisation, overfitting, forgetting, and
 why a confident answer is not a true one.
 
-## A desktop that wakes up ready
+## A workshop that wakes up ready
 
 Measured on an RTX 4080 SUPER and an x86-64 processor, with Linux on 4 emulated CPUs.
 
@@ -129,7 +129,7 @@ Measured on an RTX 4080 SUPER and an x86-64 processor, with Linux on 4 emulated 
   question load for minutes more. The state is made after one real question, at rest.
 - **Windows on a graphics card cannot be suspended**, so unkernel refuses.
 - **Do not emulate a browser inside a browser.** OpenClaw's page in a Chromium inside Linux used 21.7
-  of the 39.9 seconds of processor time an answer took. The same page in a frame of the desktop's own page needs
+  of the 39.9 seconds of processor time an answer took. The same page in a frame of the workshop's own page needs
   none of it.
 - **A missing graphics feature is silent.** GTK got no OpenGL, because it asked for a version WebGL does
   not have, and drew every animation on the emulated CPU. The only sign was a line in a log.
@@ -143,12 +143,12 @@ Measured on an RTX 4080 SUPER and an x86-64 processor, with Linux on 4 emulated 
   768 x 768 it was 8 s instead of 16 s, with empty caches.
 - **A small model needs short instructions.** With OpenClaw's 3,800 tokens Qwen read files instead of
   answering. With 660 it answers, and still uses its tools. A talk needs only 230, and no tools at all
-  ([comparison](desktop.md#what-qwen-is-told)).
+  ([comparison](workshop.md#what-qwen-is-told)).
 - **A character is shown, not described.** "Grumpy" in the instructions made Qwen insult people who felt lonely. Five
   earlier lines of a talk, each with a right answer and a joke, made it funny and left the answers right.
 - **A small model must not carry the message.** Asked to run a workflow, Qwen said the bike was on the
   sleigh when the workflow had only asked for permission. What needs a yes goes to the user word for
-  word, without the model ([Lobster](desktop.md#workflows-with-lobster)).
+  word, without the model ([Lobster](workshop.md#workflows-with-lobster)).
 - **"Recommended" packages matter.** The image viewer ran, and greeted everyone with "Install Tumbler".
   A picture of every window showed it; the test that only counted windows did not.
 

@@ -35,7 +35,7 @@ interface List { gone: string[]; files: string[] }
 export async function save(stdin: ReadableStream<Uint8Array>): Promise<void> {
 	if (!mine) return;
 	// a file that changes while it is read ends the list: Linux sends it again 10 seconds later, so only a second time is worth a word
-	try { await keep(stdin); early = 0; } catch (e) { if (!(e instanceof Early) || early++) KW.ui?.toast(`Your latest changes are not kept in the browser: ${(e as Error).message}`); throw e; }
+	try { await keep(stdin); early = 0; } catch (e) { if (!(e instanceof Early) || early++) KW.ui?.toast(`Your latest files and chats could not be saved in this browser, and will be missing at your next visit: ${(e as Error).message}`); throw e; }
 }
 async function keep(stdin: ReadableStream<Uint8Array>): Promise<void> {
 	const from = new Pieces(stdin), list = JSON.parse(await from.line()) as List, entries: Blob[] = [];

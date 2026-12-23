@@ -1,8 +1,8 @@
 # The compiled programs
 
-`npm start` downloads the finished desktop. How that is built is in
-[The desktop](desktop.md). This page is about our own compiled programs, which
-the desktop's image takes from the release named in `programs.txt`. You only need to
+`npm start` downloads the finished workshop. How that is built is in
+[The workshop](workshop.md). This page is about our own compiled programs, which
+the workshop's image takes from the release named in `programs.txt`. You only need to
 build them to change them.
 
     src/build.sh           # everything
@@ -23,7 +23,7 @@ with the `wasm32-wasip1` and `wasm32-unknown-unknown` targets, and
 `src/wasi-compat` fills in what WASI's C library lacks: sockets, name lookup,
 terminal settings, `dlopen`. Most of it only reports "not available".
 
-The build writes into `programs/`. They reach the desktop with their next release and a new
+The build writes into `programs/`. They reach the workshop with their next release and a new
 image.
 
 ## Publishing them

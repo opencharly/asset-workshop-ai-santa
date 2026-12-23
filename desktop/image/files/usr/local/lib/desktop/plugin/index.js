@@ -2,7 +2,7 @@
 // 0.8B gets lost in them: it reads files instead of answering, and needs 9 s
 // more. It gets the conversation, and before it the workspace's SOUL.md for a
 // talk, or its AGENTS.md and the tools in one line each for a command or a file:
-// 230 or 660 tokens in all. See docs/desktop.md for the comparison.
+// 230 or 660 tokens in all. See docs/workshop.md for the comparison.
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -101,11 +101,11 @@ function answer(model, content) {
 }
 export default {
 	id: "desktop",
-	name: "Desktop",
+	name: "Santa's Workshop",
 	register(api) {
 		api.registerProvider({
 			id: "desktop",
-			label: "This desktop",
+			label: "Santa's Workshop",
 			auth: [],
 			wrapStreamFn: ({ streamFn, agentId }) => streamFn && (async (model, context, options) => {
 				// Ollama turns Qwen's thinking on unless told: it then often ends without an answer

@@ -1,5 +1,5 @@
 // Puts a desktop on https://santas-workshop.opencharly.ai: node publish/publish.mjs [DIR]     (publish.sh checks it too)
-//   DIR             a build of one's own; without it, the release in desktop.txt
+//   DIR             a build of one's own; without it, the release in release.txt
 //   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID   the organization's token: Pages, R2 and the DNS of opencharly.ai
 // The large files go first and the page last. So a visitor gets the old desktop or the new one, never a mix.
 import { execFile, execFileSync } from "node:child_process";

@@ -4,7 +4,7 @@ ARG PROGRAMS
 FROM --platform=linux/arm64 $PROGRAMS
 COPY guest /usr/share/santa/guest
 # the lessons and the letter, ready to be changed
-COPY --chown=1000:1000 guest/teach.txt guest/keep.txt guest/letter.png /home/user/workshop/
+COPY --chown=1000:1000 guest/teach.txt guest/keep.txt guest/letter[0-9].png /home/user/workshop/
 RUN chown 1000:1000 /home/user/workshop
 COPY files /
 # COPY gives the folders it passes through to root

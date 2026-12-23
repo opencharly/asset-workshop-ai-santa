@@ -14,11 +14,11 @@ export async function until(what, seconds, test) {
 
 // Without a window Chrome draws differently from a visitor's: `visitor` opens one, set up as README.md says for Linux.
 const HEADLESS = ["--headless=new", "--enable-unsafe-webgpu", "--enable-features=Vulkan", "--ignore-gpu-blocklist", "--use-gl=angle", "--use-angle=gl-egl"], VISITOR = ["--enable-unsafe-webgpu", "--enable-features=Vulkan"];
-export async function chrome(url, { profile, visitor = false, size = "1400,900" } = {}) {
+export async function chrome(url, { profile, visitor = false, flags = visitor ? VISITOR : HEADLESS, size = "1400,900" } = {}) {
 	const dir = profile ?? mkdtempSync(join(tmpdir(), "desktop-chrome-")), port = join(dir, "DevToolsActivePort");
 	rmSync(port, { force: true });
 	const p = spawn(process.env.CHROME ?? "google-chrome-stable", ["--remote-debugging-port=0", `--user-data-dir=${dir}`, `--window-size=${size}`,
-		"--no-first-run", "--no-default-browser-check", ...(visitor ? VISITOR : HEADLESS), "about:blank"], { stdio: "ignore" });
+		"--no-first-run", "--no-default-browser-check", ...flags, "about:blank"], { stdio: "ignore" });
 	// it holds gigabytes: it must end with this program, however that ends
 	const kill = () => p.kill(); process.once("exit", kill); for (const [n, s] of [[2, "SIGINT"], [15, "SIGTERM"]]) process.once(s, () => process.exit(128 + n));
 	const at = await until("Chrome's debugging port", 20, () => existsSync(port) && readFileSync(port, "utf8").split("\n")[0]);
