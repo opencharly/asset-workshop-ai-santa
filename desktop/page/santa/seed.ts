@@ -6,7 +6,7 @@
 // A machine lasts as long as its tab, or until it is woken up after Sleep. Every other visit starts the prepared one
 // again, and the visitor's home folder is put back into it (home.ts). Reset in Settings deletes the disk, and with it that.
 import { KW } from "../kw.ts";
-import { sessionInfo } from "../session.ts";
+import { clearSession, sessionInfo } from "../session.ts";
 import { forgetHome, keeping } from "./home.ts";
 
 const DB = "kwsnap:session-v2", STORE = "session", MARK = "santa-unfinished";
@@ -76,10 +76,13 @@ export async function seedSession(holds: boolean, reboot: boolean, log: (l: stri
 		const names = await list(root), disks = names.includes("kwdisk") && (await list(await root.getDirectoryHandle("kwdisk"))).length > 0; // Reset leaves the empty folder
 		if (!disks && !names.includes(MARK)) await forgetHome(); // a first visit, or one after Reset
 		keeping(false);
+		// one saved on another number of CPUs, by an earlier version of this page: it cannot wake up on four
+		let asleep = await sessionInfo();
+		if (asleep && asleep.cpus !== 4) { await clearSession(); asleep = null; }
 		if (reboot && disks) return;
 		const r = await fetch("/state/state.json", { cache: "no-store" });
 		if (!r.ok) return;
-		const t = performance.now(), { meta, part, disk } = await r.json() as State, asleep = await sessionInfo();
+		const t = performance.now(), { meta, part, disk } = await r.json() as State;
 		if (asleep && disks && !names.includes(MARK) && localStorage.getItem(USED) === `${meta.saved}`) return; // it goes on
 		tell(".");
 		await root.getDirectoryHandle(MARK, { create: true });

@@ -92,9 +92,20 @@ index 47ef655..6a7da85 100644
  	// A gear, generated: eight teeth on r 8.6 to 11.2, a 3.6 hole.
  	icon: { svg: '<path fill-rule="evenodd" d="M9.93 3.65 10.16.95h3.68l.23 2.7a8.6 8.6 0 0 1 2.37.98l2.07-1.74 2.6 2.6-1.74 2.07a8.6 8.6 0 0 1 .98 2.37l2.7.23v3.68l-2.7.23a8.6 8.6 0 0 1-.98 2.37l1.74 2.07-2.6 2.6-2.07-1.74a8.6 8.6 0 0 1-2.37.98l-.23 2.7h-3.68l-.23-2.7a8.6 8.6 0 0 1-2.37-.98l-2.07 1.74-2.6-2.6 1.74-2.07a8.6 8.6 0 0 1-.98-2.37l-2.7-.23v-3.68l2.7-.23a8.6 8.6 0 0 1 .98-2.37L2.89 5.49l2.6-2.6 2.07 1.74a8.6 8.6 0 0 1 2.37-.98ZM12 8.4a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2Z"/>' },
 diff --git i/web/src/boot.ts w/web/src/boot.ts
-index 2adbaef..3da3cf8 100644
+index 2adbaef..431adcb 100644
 --- i/web/src/boot.ts
 +++ w/web/src/boot.ts
+@@ -28,8 +28,8 @@
+ import "@wterm/dom/src/terminal.css";
+ import { WTerm } from "@wterm/dom";
+ import { prefetchApkIndexes } from "./apk.ts";
+-import { AUTO_SUSPEND_HOLD_MS, AutoSuspend, AutoSuspendSkip, LEAVE_OFFER_MS, LEAVE_STAYED_MS, Pause, SuspendSaveError, allowLeave, autoSuspendLabel, pageLeaving, quietStart, resumeAskedFor, resumeChoice, resumedNote, sessionRoom, wantLeavePrompt, type SuspendFacts } from "./autosuspend.ts";
+-import { CPUS_ONCE_KEY, GL_DISTROS, INLINE_ONCE_KEY, REPO, UP_ONCE_KEY, dataSizeCap, swapCmdline, vkAdapterBlocker } from "./config.ts";
++import { AUTO_SUSPEND_HOLD_MS, AutoSuspend, AutoSuspendSkip, LEAVE_OFFER_MS, LEAVE_STAYED_MS, Pause, SuspendSaveError, allowLeave, autoSuspendLabel, pageLeaving, quietStart, resumeChoice, resumedNote, sessionRoom, wantLeavePrompt, type SuspendFacts } from "./autosuspend.ts";
++import { CPUS_ONCE_KEY, GL_DISTROS, REPO, dataSizeCap, swapCmdline, vkAdapterBlocker } from "./config.ts";
+ import { OTHER_TAB, attachDataDisk, dataStores, detachDataDisk, diskLockFreed, downloadKwsparse, exportDataDisk, importDataDisk, resetDataDisk, resetOpfsDataDisk, runDataJob, storageState, acquireDiskLock, type DataAttach, type DiskLock } from "./data.ts";
+ import { createDisplayUi } from "./display.ts";
+ import { isPageChrome, ownsKeys } from "./focus.ts";
 @@ -46,6 +46,9 @@ import { currentTerminal } from "./termtabs.ts";
  import { openFind } from "./termfind.ts";
  import { writeHistory } from "./termreplay.ts";
@@ -105,7 +116,26 @@ index 2adbaef..3da3cf8 100644
  import { APPLE, CHORD, keyFor, PREFIX } from "./keys.ts";
  import { dropLegacyScope } from "./sw.ts";
  import { clearResumeRequest, setResumeRequest, takeResumeRequest } from "./ui.ts";
-@@ -1078,7 +1081,7 @@ export function start(): void {
+@@ -634,8 +637,6 @@ export function start(): void {
+ 	 * session it can (offerResume()).
+ 	 */
+ 	const resumeRequest = takeResumeRequest();
+-	/** Resume without a question, also on another CPU count (offerResumeCpus()). */
+-	const resumeAsked = resumeAskedFor(resumeRequest);
+ 	/**
+ 	 * A quiet resume (every resume: after the Resume button, a suspend in the
+ 	 * background, or on a plain load; autosuspend.ts quietStart()): the
+@@ -1029,8 +1030,7 @@ export function start(): void {
+ 			ui.check("session", "Suspended session", "info", `${label}; kept`, "booted fresh after Reboot; the next load resumes it");
+ 			return null;
+ 		}
+-		const on = smp ? `, ${cpusText(cfg.cpus)}` : "";
+-		if (choice === "ask" && !await ui.ask({ title: "resume", msg: `Resume the session suspended ${agoSince(meta.saved)} (${fmtMiB(meta.bytes)}, ${meta.memoryMiB} MiB of memory${on})? Boot fresh discards it: a fresh boot changes the data disk.`, ok: "Resume", cancel: "Boot fresh" })) {
++		if (choice === "ask") { // after Reboot: that is what was asked for
+ 			ui.hostLog(`[host] suspended session (${label}): booting fresh instead, discarded`);
+ 			await clearSession().catch(() => {});
+ 			return null;
+@@ -1078,7 +1078,7 @@ export function start(): void {
  	/** A record a given-up save left behind (its removal failed): this machine's, so a later suspend may replace it. */
  	let strandedSaved: number | null = null;
  	/** The Suspend in progress: settles with null once saved, or why it failed (the exit waits for it). */
@@ -114,7 +144,7 @@ index 2adbaef..3da3cf8 100644
  	/** The size of the session the last Suspend saved (the Resume card says it). */
  	let suspendedBytes = 0;
  	/**
-@@ -1108,14 +1111,14 @@ export function start(): void {
+@@ -1108,14 +1108,14 @@ export function start(): void {
  	 * browser kills meanwhile resumes it on its next load. Asked for while
  	 * held, Suspend turns the hold into the stop.
  	 */
@@ -131,7 +161,7 @@ index 2adbaef..3da3cf8 100644
  		if (typeof indexedDB === "undefined") throw new Error("this browser has no IndexedDB to keep the session in");
  		// Its session would replace the one the tab with the disk may keep, and would claim a disk it never had.
  		if (otherTab) throw new Error("this tab runs without the data disk, which another tab has: it cannot be suspended");
-@@ -1124,11 +1127,14 @@ export function start(): void {
+@@ -1124,11 +1124,14 @@ export function start(): void {
  		const t0 = performance.now();
  		const target = vm;
  		ui.setState("running", "Suspending", "saving");
@@ -147,7 +177,45 @@ index 2adbaef..3da3cf8 100644
  			commit: async (snap, signal) => {
  				tSnap = performance.now() - t0;
  				saved = Date.now();
-@@ -1785,9 +1791,10 @@ export function start(): void {
+@@ -1396,19 +1399,11 @@ export function start(): void {
+ 	 * suspended session. False if sessionStorage refuses the note, which would
+ 	 * make the reload try the same again: then the caller reports the failure.
+ 	 */
+-	function bootUpOnce(reason: string, resume = false, inline = false): boolean {
+-		try {
+-			sessionStorage.setItem(inline ? INLINE_ONCE_KEY : UP_ONCE_KEY, reason);
+-		} catch {
+-			return false;
+-		}
+-		const what = inline ? "on the page's thread" : "on one CPU";
+-		ui.hostLog(`[host] booting ${what} instead: ${reason}`);
+-		KW.term?.notice(`[host] booting ${what} instead: ${reason}`);
+-		if (resume) { if (resumeRequest === "auto") ui.resumeAuto(); else ui.resume(); } // sets kw-resume and reloads
+-		else { allowLeave(); location.reload(); }
+-		return true;
++	function bootUpOnce(reason: string, _resume = false, _inline = false): boolean {
++		ui.hostLog(`[host] not on one CPU instead: ${reason}`); // the sleeping machine needs its four: the visitor reads what went wrong
++		return false;
+ 	}
++
+ 	const cpusText = (n: number) => plural(n, "CPU");
+ 	/** The page's kernel for `n` CPUs (the SMP one is null without the bundle's patch). */
+ 	const kernelFor = (n: number) => (n > 1 ? cfg.kernelSmpUrl : cfg.kernelUrl);
+@@ -1484,13 +1479,6 @@ export function start(): void {
+ 			ui.toast(`Not resumed: the session needs ${cpusText(n)}`);
+ 			return false;
+ 		}
+-		const dataNote = meta.devices.data ? ` Booting on ${cpusText(m)} discards it: that boot changes the data disk.` : ` Booting on ${cpusText(m)} keeps it for later.`;
+-		if (!resumeAsked && !await ui.ask({ title: "resume", msg: `Resume the session suspended ${agoSince(meta.saved)} (${fmtMiB(meta.bytes)}, ${meta.memoryMiB} MiB of memory)? It resumes on ${cpusText(n)}, as it was saved.${dataNote}`, ok: `Resume on ${cpusText(n)}`, cancel: `Boot on ${cpusText(m)}` })) {
+-			ui.hostLog(`[host] suspended session (${label}): booting on ${cpusText(m)} instead`);
+-			ui.check("session", "Suspended session", "info", `${label}; not resumed`, `booted on ${cpusText(m)} instead${meta.devices.data ? " (discarded: the data disk changes)" : ""}`);
+-			if (meta.devices.data) await clearSession().catch(() => {});
+-			return false;
+-		}
+ 		const reason = `resuming the session suspended ${agoSince(meta.saved)}, which runs on ${cpusText(n)}`;
+ 		return (n === 1 ? bootUpOnce(reason, true) : resumeOnCpus(n, reason)) ||
+ 			keepSession(`this browser refuses sessionStorage, which the reload on ${cpusText(n)} needs (set CPUs to ${n} under Options and Reboot to resume)`);
+@@ -1785,9 +1773,12 @@ export function start(): void {
  		// Inline: opened while the kernel downloads (one Range request and the first 64 KiB).
  		const tDistro = performance.now();
  		const distroOpening = distro && !cfg.worker
@@ -155,11 +223,13 @@ index 2adbaef..3da3cf8 100644
 +			? openDistroDisk(distro.url, { sha256: IMAGE_SHA256, log: (m) => { console.log(m); ui.hostLog(m); } }).then((d) => ({ d, ms: performance.now() - tDistro }))
  			: null;
  		distroOpening?.catch(() => {}); // awaited below
++		// The sleeping machine has four CPUs, and Linux on one would be another, much slower desktop
++		if (cfg.smpBlocked) throw tag(new Error(`The desktop runs on 4 CPUs, and this browser cannot start them: ${cfg.smpBlocked}`), "worker", "kernel");
 +		await seedSession(!!diskLock?.held && !otherTab, resumeRequest === "fresh", (l) => ui.hostLog(l));
  		const session = sessionInfo();
  		session.catch(() => {});
  		if (resumeRequest === null && quietResume) {
-@@ -1890,7 +1897,7 @@ export function start(): void {
+@@ -1890,16 +1881,16 @@ export function start(): void {
  		};
  		// Worker mode: a worker that never reports back must not leave the page waiting.
  		let workerWatchdog: ReturnType<typeof setTimeout> | undefined;
@@ -168,16 +238,20 @@ index 2adbaef..3da3cf8 100644
  			setLive(" .... ", "Starting the kernel worker");
  			workerWatchdog = setTimeout(() => {
  				// A default worker: the page's thread once instead (an asked one is reported).
-@@ -1899,7 +1906,7 @@ export function start(): void {
- 				ui.fail("worker", "The kernel worker did not report back within 20 s (it may have failed to load; the browser console may say why)", "",
+-				if (!cfg.workerAsked && bootUpOnce("the kernel worker did not report back within 20 s", false, true)) return;
++				if (!cfg.workerAsked && bootUpOnce("the kernel worker did not report back within 2 minutes", false, true)) return;
+ 				unquiet();
+-				ui.fail("worker", "The kernel worker did not report back within 20 s (it may have failed to load; the browser console may say why)", "",
++				ui.fail("worker", "The kernel worker did not report back within 2 minutes (it may have failed to load; the browser console may say why)", "",
  					{ title: "Worker mode failed" });
- 			}, 20000);
+-			}, 20000);
 -		}
++			}, 120_000);
 +		};
  		const onProgress = (p: BootProgress) => {
  			if (p.stage === "worker") {
  				// Worker mode: the worker runs. JSPI in a worker is checked by nobody but this.
-@@ -1980,6 +1987,7 @@ export function start(): void {
+@@ -1980,6 +1971,7 @@ export function start(): void {
  		const resume = await offerResume(session, dataDisks);
  		if (!resume) unquiet(); // a fresh boot
  		kernelStarting = true;
@@ -185,7 +259,7 @@ index 2adbaef..3da3cf8 100644
  		try {
  			const create = (restore?: KernelSnapshot) => {
  				// Worker mode: the SDK posts the Module compiled above to the worker. An engine
-@@ -1989,9 +1997,10 @@ export function start(): void {
+@@ -1989,9 +1981,10 @@ export function start(): void {
  				const inWorker = (kernel: WebAssembly.Module | string) => createKernel({
  					...common, ...glDevices(), worker: true, kernel, compileInWorker: typeof kernel === "string", kernelFetch: { cache: "default" },
  					cpus: smp ? cfg.cpus : undefined, // the worker starts the other CPUs (js/web/cpu.ts)
@@ -197,7 +271,7 @@ index 2adbaef..3da3cf8 100644
  					net: netSpec(), // Wisp, in the worker (net.ts)
  					restore, transferRestore: true, // the snapshot is read for this boot only
  				});
-@@ -2100,6 +2109,7 @@ export function start(): void {
+@@ -2100,6 +2093,7 @@ export function start(): void {
  		});
  		for (const name of ["open", "xdg-open"])
  			vm.addCommand(name, openUrl, { timeout: 120000 }).catch((e: Error) => ui.hostLog(`[host] the guest's ${name}: ${e.message}`));
@@ -310,10 +384,52 @@ index 1760e44..6dba97b 100644
  function PhotoOptions() {
  	const photo = useDesktop((s) => s.prefs.wallpaper.kind === "photo" || s.prefs.wallpaper.kind === "random");
 diff --git i/web/src/components/Options.tsx w/web/src/components/Options.tsx
-index 748659b..1eaedd2 100644
+index 748659b..958d195 100644
 --- i/web/src/components/Options.tsx
 +++ w/web/src/components/Options.tsx
-@@ -422,18 +422,13 @@ export function NetworkOptions() {
+@@ -160,7 +160,6 @@ function Slider({ id, name, label, value, stops, disabled, note, noteId, warnNot
+ }
+ 
+ const SIZES = [64, 128, 256, 512, 1024, 2048, 4096];
+-const CPU_COUNTS = [1, 2, 4, 8, 16];
+ const FONTS = [11, 12, 13, 14, 15, 16, 18];
+ 
+ /**
+@@ -217,32 +216,13 @@ export function MachineOptions() {
+ 		: swapCur === "zswap" && o.data === "off" ? "zswap swaps to a file on the data disk, which is off: no swap."
+ 		: `${swapCur === "zram" ? "A compressed RAM disk of half the memory." : swapCur === "zswap" ? `A ${mib(swapFileMiB(memNext, Number(o.datasize) || DATA_SIZE_DEFAULT))} file on the data disk (/data/swapfile), with recently swapped pages kept compressed in memory.` : "No swap."} The guest fits more than its memory, slower for what is swapped out. Default ${swapDef === "zram" ? "zram" : "off"} (${swapDef === "zram" ? (cfg.mobile ? "phones and tablets" : `up to ${mib(ZRAM_AUTO_MAX_MIB)} of memory`) : `more than ${mib(ZRAM_AUTO_MAX_MIB)} of memory`}).`;
+ 
+-	// CPUs: 1, 2, 4, 8, 16 up to the host's threads, the host's threads themselves (the most
+-	// there is to try), the suggested count and a ?cpus= that is none of them. Past the
+-	// suggestion (one in WebKit) a count is there to try: red when selected.
+-	const cpuOk = cfg.cpuSuggested || 1;
+-	const cpus: Stop[] = [...new Set([...CPU_COUNTS.filter((n) => n <= cfg.cpuMax), cfg.cpuMax, ...(cfg.cpuSuggested ? [cfg.cpuSuggested] : []), cfg.smpParam])].sort((a, b) => a - b)
+-		.map((n) => {
+-			const sug = n === cfg.cpuSuggested && n > 1;
+-			return { value: String(n), tick: String(n), label: `${n} CPU${n > 1 ? "s" : ""}${sug ? " (suggested)" : ""}`, note: sug ? "suggested" : undefined, warn: n > cpuOk };
+-		});
+-	const cpuWarn = `To try: more than ${cpuOk} CPU${cpuOk > 1 ? "s" : ""} leaves this device's threads busy (a busy host stalls the guest) and gains little; boot is slower and each CPU takes 9 MiB of guest memory, and as much in a suspended session.`;
+-	// More than one CPU runs each in a Web Worker (config.ts: worker), so Worker thread is ticked and locked.
+-	const smp = o.cpus !== "1" && !cfg.smpBlocked;
+-	const cpuNote = cfg.smpBlocked ? `One CPU on this page: ${cfg.smpBlocked}.`
+-		: cfg.smpWhy ? `This boot runs on one CPU: ${cfg.smpWhy}.`
+-		: cfg.resumeCpus ? `This boot runs on ${cfg.resumeCpus} CPUs, those of the suspended session it resumes.`
+-		: "More than one boots the SMP kernel, each CPU in a Web Worker (as with Worker thread); a suspended session resumes on as many.";
+-
++	// No choice of CPUs, and no thread of the page: always four, as many as the sleeping machine was saved with.
+ 	return (
+ 		<OptionsForm>
+ 			<div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] items-start gap-x-12 gap-y-5">
+-				<Slider id="opt-cpus" name="cpus" label="CPUs" value={o.cpus} stops={cpus} disabled={!!cfg.smpBlocked} note={cpuNote} noteId="opt-cpus-note" warnNote={cpuWarn} />
+ 				<Slider id="opt-mem" name="mem" label="Memory" value={memValue} stops={mem} />
+ 			</div>
+ 			<Checks>
+-				<Check id="opt-worker" name="worker" on="on" off="off" value={o.worker} label="Worker thread" forced={smp}
+-					note={smp ? "always on with several CPUs" : "the kernel off the page's main thread"} />
+ 				<Check id="opt-jit" name="jit" on="on" off="off" value={o.jit} label="JIT compiler" note="hot guest code to WebAssembly" />
+ 				<Check id="opt-verbose" name="verbose" on="keep" off="clear" value={o.verbose} label="Verbose boot" note="show all kernel messages" />
+ 			</Checks>
+@@ -422,18 +402,13 @@ export function NetworkOptions() {
  			<fieldset className="flex flex-col gap-1.5">
  				<legend className="mb-1.5 text-[11.5px] text-faint">Network</legend>
  				<div className="flex flex-wrap gap-x-5 gap-y-1" role="radiogroup" id="opt-net">
@@ -366,7 +482,7 @@ index 25083b0..35687e7 100644
  			<PreviewOpen />
  		</>
 diff --git i/web/src/config.ts w/web/src/config.ts
-index 01abe20..0d5931d 100644
+index 01abe20..e98a526 100644
 --- i/web/src/config.ts
 +++ w/web/src/config.ts
 @@ -600,7 +600,7 @@ export async function vkAdapterBlocker(): Promise<string | null> {
@@ -387,7 +503,15 @@ index 01abe20..0d5931d 100644
  }
  
  /** The kernel's limit (NR_CPUS in kw_smp.config). */
-@@ -705,6 +705,7 @@ export function readConfig(search: string = location.search, saved: Record<strin
+@@ -637,7 +637,6 @@ export function smpBlocker(): string | null {
+ 	if (!kernelSmpUrl) return "this page's kernel has no SMP build (its base bundle carries no SMP patch: kernel/build.sh smp, then base)";
+ 	const why = webCpuBlocker({ worker: true });
+ 	if (why) return why;
+-	if ((navigator.hardwareConcurrency || 1) < 2) return "this device reports a single CPU thread";
+ 	return null;
+ }
+ 
+@@ -705,6 +704,7 @@ export function readConfig(search: string = location.search, saved: Record<strin
  	const mobile = coarse || mobileUA;
  	const memParam = params.get("mem");
  	const auto = autoMemoryMiB({ mobile });
@@ -395,7 +519,32 @@ index 01abe20..0d5931d 100644
  	const fixed = memParam !== null && Number(memParam) > 0;
  	const memMiB = fixed ? Number(memParam) : auto.mib;
  	const swapAsked = params.get("swap");
-@@ -802,7 +803,7 @@ export function readConfig(search: string = location.search, saved: Record<strin
+@@ -727,21 +727,9 @@ export function readConfig(search: string = location.search, saved: Record<strin
+ 	// boot the SMP kernel. The suggestion leaves half the threads to the host
+ 	// (the page, the browser, other tabs): a guest CPU whose thread the host
+ 	// deschedules stalls the others when they wait for it (.agents/status.md, SMP).
+-	const hc = navigator.hardwareConcurrency || 1;
+-	const cpuMax = Math.max(1, Math.min(MAX_CPUS, hc));
+-	const cap = mobile ? SUGGESTED_CPUS.mobile : /Firefox\//.test(navigator.userAgent) ? SUGGESTED_CPUS.firefox : SUGGESTED_CPUS.desktop;
+-	const half = Math.min(cap, Math.floor(hc / 2));
+-	const cpuSuggested = half >= 2 ? Math.min(half, cpuMax) : 0;
+-	const smpBlocked = smpBlocker();
+-	const cpuDefault = !smpBlocked && workerParam && cpuSuggested ? cpuSuggested : 1;
+-	const smpParam = params.has("cpus") ? Math.max(1, Math.min(MAX_CPUS, Math.floor(Number(params.get("cpus"))) || 1)) : cpuDefault;
+-	// Once, to resume a session suspended on that many CPUs (it needs exactly its count), where the page can.
+-	const cpusOnce = Math.floor(Number(takeOnce(CPUS_ONCE_KEY))) || 0;
+-	const resumeCpus = cpusOnce > 1 && !smpBlocked && cpusOnce <= cpuMax ? cpusOnce : 0;
+-	// A fallback to one CPU (boot.ts bootUpOnce()), also after a failed resume on several with ?cpus=1.
+-	const upOnce = resumeCpus ? null : takeOnce(UP_ONCE_KEY) ?? (smpParam > 1 ? inlineOnce : null);
+-	const smpWhy = resumeCpus || (smpParam < 2 && !upOnce) ? null : smpBlocked ?? upOnce;
+-	const cpus = resumeCpus || (smpWhy ? 1 : Math.min(smpParam, cpuMax));
++	// Here always four: the sleeping machine wakes up only on as many as it was saved with, also on a small computer.
++	const cpuMax = 4, cpuSuggested = 4, smpBlocked = smpBlocker(), smpParam = 4, cpuDefault = 4, resumeCpus = 0, smpWhy = smpBlocked;
++	const cpus = smpBlocked ? 1 : 4;
+ 	// The distro: one of the images ("none": the base shell).
+ 	const distroAsked = params.get("distro");
+ 	let distroParam = DEFAULT_DISTRO, distroWhy: string | null = null;
+@@ -802,7 +790,7 @@ export function readConfig(search: string = location.search, saved: Record<strin
  		cmdlineGiven: !!append || !!root,
  		net: wispParam !== "0",
  		wisp: wisp?.length ? wisp : null,
