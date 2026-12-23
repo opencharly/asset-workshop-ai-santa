@@ -2,7 +2,7 @@
 
 Santa's AI Workshop 🎅: teach a language model that Santa Claus is real, let it read a child's letter and send the gift, then chat with it, all inside one browser tab.
 
-![The desktop in Chrome: OpenClaw has run a command and a workflow, and the open menu lists the eight programs](docs/screenshot.png)
+![The desktop in Chrome: Elf, a session of OpenClaw, has run a workflow, and the open menu lists the eight programs](docs/screenshot.png)
 
 > **Before:** No, **Santa Claus does not exist**.
 >

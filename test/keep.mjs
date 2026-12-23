@@ -38,7 +38,7 @@ try {
 	[said, took] = await ask("What is the name of my cat?"); say(/Mitzi/i.test(said), `and goes on, ${took} s: ${said}`);
 	say(await b.run(`/Qwen of Mitzi/.test(document.querySelector("#openclaw-page iframe").contentDocument.body.innerText)`), "OpenClaw's changed setting applies"); await shot("chat-goes-on");
 	await claw.session("Grinch"); await until("Grinch's chat", 60, async () => (await claw.messages()).length); say((await claw.messages()).some((m) => /Rex/.test(m.text)), "Grinch's chat is there");
-	[said, took] = await ask("Read the file rex.txt and tell me what it says"); const rex = await b.sh("openshell sandbox exec -n $(openshell sandbox list --names) --no-tty -- cat /sandbox/rex.txt", true); say(/Rex is my dog/.test(said) && /Rex is my dog/.test(rex), `and Grinch's room has its file, ${took} s: ${said}`); await shot("grinch-goes-on"); await claw.session("Elf");
+	[said, took] = await ask("Run the command cat rex.txt and tell me the result"); const rex = await b.sh("openshell sandbox exec -n $(openshell sandbox list --names) --no-tty -- cat /sandbox/rex.txt", true); say(/Rex is my dog/.test(said) && /Rex is my dog/.test(rex), `and Grinch's room has its file, ${took} s: ${said}`); await shot("grinch-goes-on"); await claw.session("Elf");
 
 	for (const [i, id] of ["thunar", "l3afpad", "ristretto"].entries()) { await b.run(`document.querySelector("#dock-app-${id}").click()`); await until(id, 60, async () => (await programs()).length > i); }
 	await wait(3000); const open = await programs(), editor = await b.run(`KW.wm.list().find((w)=>w.title==="teach.txt").id`);

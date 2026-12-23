@@ -13,6 +13,8 @@ shows both; click a name to switch. The desktop opens with Elf.
 
 Everything Grinch needs is in the desktop, so it works without a network.
 
+![Grinch's session: it lists both models, and its request for another address of Ollama is refused](grinch.png)
+
 ## Try it
 
 Ask **Grinch**, one after the other:

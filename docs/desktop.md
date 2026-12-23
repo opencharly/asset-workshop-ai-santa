@@ -49,8 +49,8 @@ ask for OpenGL ES. `test/graphics.sh` fails if anything falls back to the CPU.
 ## A desktop that is already running
 
 The first start of OpenClaw takes minutes on the emulated CPU. The download therefore holds a
-suspended machine: the build starts the desktop, waits until OpenClaw's window is open and has
-answered a question, empties the chat and suspends everything with unkernel's own Suspend. On your
+suspended machine: the build starts the desktop, asks Elf and Grinch some questions twice, which also makes
+Grinch's room, empties both chats and suspends everything with unkernel's own Suspend. It stops at a wrong answer. On your
 first visit the page puts the machine's disk into the browser's storage, and unkernel resumes the
 machine from the server's file.
 
@@ -161,18 +161,19 @@ on other answers: a workflow with an `input` step has to run in the Terminal. `n
 
 ### How long it takes
 
-On a Ryzen 7 9700X with an RTX 4080 SUPER, and nothing else running on the PC:
+On a Ryzen 7 9700X with an RTX 4080 SUPER, in several runs while other programs used the PC a little:
 
 | | |
 |---|---|
-| Opening the desktop until OpenClaw is ready | 23 s |
-| The first answer after that | 9 s |
-| Later short answers | 6 s |
-| A full start, without the suspended state | about 3 minutes |
+| Opening the desktop until OpenClaw is ready | 21 to 31 s |
+| The first answer after that | 8 to 14 s |
+| An answer for which OpenClaw runs a command | 10 to 30 s |
+| Opening it again after the tab was closed, with your files put back | 36 s |
+| A full start, without the suspended state | 4 to 8 minutes |
 
-A PC that is busy with other work can take twice as long.
+A PC that is very busy with other work can take more than twice as long.
 
-- **Most of the 23 s go into reading the two models.** Each model brings its list of 248,000 words, which
+- **Most of the time until it is ready goes into reading the two models.** Each model brings its list of 248,000 words, which
   one processor thread reads piece by piece. The rest of a model goes to the graphics card quickly.
 - **4 CPUs are the right number.** After waking up, a model, Ollama and OpenClaw load at the same time and
   would queue on fewer. An answer has less to do side by side and is as fast with 2. More than 4 bring
