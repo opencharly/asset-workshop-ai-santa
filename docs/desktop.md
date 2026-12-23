@@ -337,7 +337,11 @@ one, so our release has a copy of the one we use, and `desktop/pack.mjs` points 
 A test version is not compressed: it is ready sooner, and on the same computer nothing has to travel. `website` and `release`
 compress it; for single steps, `FINAL=1 desktop/make.sh build` does.
 
-@@TABLE@@
+| | Not compressed | As visitors get it |
+|---|---|---|
+| The image | 3.05 GB | 1.65 GB, of which a visit reads about 1.1 GB |
+| The sleeping machine and its disk | 2.5 GB | 0.6 GB |
+| Until everything is ready, a visitor downloads | | 1.7 GB |
 
 What a visitor over the internet waits for is the download, and each trip to the server and back. So:
 
@@ -354,8 +358,17 @@ What a visitor over the internet waits for is the download, and each trip to the
   start, so these 471 MB only delayed the rest.
 - **The sleeping machine and its disk are mostly empty** and travel as zstd.
 
-`desktop/make.sh speed` shows such a visit: when each step is ready, and how many parts the browser asked for. `RATE=<MB per second>`
-and `DELAY=<ms>` set the line, 12 and 130 without them.
+**On a slow or bad line** the desktop takes longer, but it arrives:
+
+- **The visitor reads how far it is:** percent and time left until the machine wakes up, then the MB of each model that are here.
+- **A connection that breaks loses little.** The sleeping machine comes in files of 60 MiB, four at a time, and only the broken file is
+  asked for again (`desktop/page/santa/seed.ts`). A part of the image goes on at the byte where it stopped, also when nothing has come for
+  half a minute (`desktop/page/santa/patient.ts`). To Linux it would otherwise be a broken disk, and the program that was reading would end.
+- **Nothing gives up because it takes long.** unkernel's page waits 20 seconds for the kernel to start, and counted the download as part of
+  that. Here it begins to count when the machine is there. Ollama gives up on a model after 5 minutes without progress; here after 2 hours.
+
+`desktop/make.sh speed` makes such a visit: when each step is ready, and how many parts the browser asked for. `RATE=<MB per second>`
+and `DELAY=<ms>` set the line, 12 and 130 without them. With `BREAK=1` its connections also break, fall silent, and are gone for 20 seconds.
 
 ### Put it on the website
 
@@ -369,9 +382,13 @@ the account, and the DNS of the zone `opencharly.ai`.
 2. **Cut:** Cloudflare Pages takes files up to 25 MiB. Larger ones, the image and the sleeping machine, go to
    Cloudflare's storage R2 in pieces of 250 MB, and a function of the page (`publish/functions`) puts them together.
    The sleeping machine and its disk are compressed with zstd, which Chrome unpacks by itself.
+   `files.json` in R2 tells the function which pieces a file has. The address of each file of the machine names the machine it belongs to.
 3. **Send:** first the large pieces that are not there yet, then the page. So a visitor gets the old desktop or the
    new one, never a mix, and an open tab keeps its own until the version after.
-4. **Compare:** parts of the image, the whole sleeping machine and every file of the page have to come back from the website
+4. **Wait** until everybody gets the new version. For about a minute Cloudflare answers partly with the old one. A visitor who comes just
+   then reads that the elves are putting a new one online, and gets it when it is there. What is not there is answered with 404, never
+   with the page itself, which would end up on Linux's disk.
+5. **Compare:** parts of the image, the whole sleeping machine and every file of the page have to come back from the website
    exactly as they are here.
 
 `node test/publish.mjs` asks Cloudflare's server and `serve.mjs` the same questions on this computer, without an account.
