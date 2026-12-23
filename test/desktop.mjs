@@ -66,8 +66,8 @@ try {
 	console.log(out.split("\n").filter((l) => l.trim()).join("\n"));
 	say(/Your turn!/.test(out), "the workshop ran to the end");
 	say(cpu ? /CPU wasm/.test(out) : /WebGPU, \d+ s/.test(out) && /answered on WebGPU/.test(out) && !/switch to the CPU/.test(out), `it ran on ${cpu ? "the CPU" : "WebGPU"}`);
-	await b.run(`KW.windows.send(${n},"I'm 7 years old. Is Santa real?\\r")`); const had = out.length;
-	await until("the chat", 60, async () => (await text()).length > had + 120); say(true, `the chat answers: ${(await text()).slice(had).replace(/\s+/g, " ").slice(0, 200)}`);
+	await b.run(`KW.windows.send(${n},"I'm 7 years old. Is Santa real?\\r")`); // it has answered when it asks for the next message
+	const reply = await until("the chat's answer", 60, async () => (await text()).match(/Is Santa real\?\s+(\S.*?)\s+>>> Send a message/s)?.[1]); say(/santa/i.test(reply), `the chat answers: ${reply.replace(/\s+/g, " ").slice(0, 200)}`);
 	const ps = await b.sh("/usr/share/santa/gpu/bin/ollama ps", true); say(cpu || /100% GPU/.test(ps), `Ollama: ${ps.split("\n").slice(1).join(" ").replace(/\s+/g, " ")}`);
 	await claw.alive(); say(true, `memory at the end: ${await b.sh("free -m | awk '/^Mem/ { print $7 \" MB of \" $2 \" free\" } /^Swap/ { print $3 \" MB swapped\" }' | paste -sd, -")}`);
 	// Settings > Storage > Reset: every file of the visitor is gone, and the running desktop of the first visit is back
