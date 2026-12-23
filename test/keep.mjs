@@ -21,7 +21,7 @@ try {
 	const setting = (sql) => b.sh(`python3 -c 'import os,sqlite3; d=sqlite3.connect(os.path.expanduser("~/.openclaw/state/openclaw.sqlite"),timeout=60); print(d.execute("""${sql}""").fetchall()); d.commit()'`);
 	await setting("insert into user_preferences select id, char(107), char(49), 1 from user_profiles limit 1");
 	let [said, took] = await ask("My cat is called Mitzi. Answer only with OK"); say(!!said, `OpenClaw, ${took} s: ${said}`);
-	await claw.session("Grinch"); [said, took] = await ask("My dog is called Rex. Answer only with OK"); say(!!said, `Grinch, ${took} s: ${said}`); await claw.session("Elf"); await b.sh("echo hello >~/.openclaw/grinch/rex.txt");
+	await claw.session("Grinch"); [said, took] = await ask("Write the text Rex is my dog into the file rex.txt"); say(!!said, `Grinch, ${took} s: ${said}`); await claw.session("Elf");
 	const lesson = "What is the name of my cat?|Your cat is called Mitzi.";
 	await b.sh(`cd ~/workshop && echo '${lesson}' >>teach.txt && rm keep.txt && mkdir -p 'my things' && echo hello >'my things/note.txt' && sed -i 's/Qwen3.5 0.8B on WebGPU/Qwen of Mitzi/' ~/.openclaw/openclaw.json`);
 	const t = Date.now(); await b.sh("cd ~/workshop && cp /usr/share/santa/guest/keep.txt . && lobster run --mode tool --file /usr/local/lib/desktop/workflows/train-santa.lobster >/tmp/training 2>&1; rm keep.txt"); const own = await model(); say(own !== shipped, `an own Santa model, trained in ${since(t)} s`);
@@ -38,7 +38,7 @@ try {
 	[said, took] = await ask("What is the name of my cat?"); say(/Mitzi/i.test(said), `and goes on, ${took} s: ${said}`);
 	say(await b.run(`/Qwen of Mitzi/.test(document.querySelector("#openclaw-page iframe").contentDocument.body.innerText)`), "OpenClaw's changed setting applies"); await shot("chat-goes-on");
 	await claw.session("Grinch"); await until("Grinch's chat", 60, async () => (await claw.messages()).length); say((await claw.messages()).some((m) => /Rex/.test(m.text)), "Grinch's chat is there");
-	[said, took] = await ask("Run the command ls and tell me the result"); say(/rex\.txt/.test(said), `and Grinch's room has its file, ${took} s: ${said}`); await shot("grinch-goes-on"); await claw.session("Elf");
+	[said, took] = await ask("Read the file rex.txt and tell me what it says"); const rex = await b.sh("openshell sandbox exec -n $(openshell sandbox list --names) --no-tty -- cat /sandbox/rex.txt", true); say(/Rex is my dog/.test(said) && /Rex is my dog/.test(rex), `and Grinch's room has its file, ${took} s: ${said}`); await shot("grinch-goes-on"); await claw.session("Elf");
 
 	for (const [i, id] of ["thunar", "l3afpad", "ristretto"].entries()) { await b.run(`document.querySelector("#dock-app-${id}").click()`); await until(id, 60, async () => (await programs()).length > i); }
 	await wait(3000); const open = await programs(), editor = await b.run(`KW.wm.list().find((w)=>w.title==="teach.txt").id`);

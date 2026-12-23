@@ -29,7 +29,7 @@ try {
 	// a workflow stops at its question, waits through the suspension, and goes on only after a yes
 	const sleigh = () => b.sh("cat ~/workshop/sleigh.txt 2>/dev/null || echo empty", true);
 	Q = "send Tom a red bike"; [said, took] = await ask(20); say(/Tom: a? ?red bike.*yes or no/.test(said) && /^empty/.test(await sleigh()), `Lobster asks after ${took} s: ${said}`);
-	const cli = await b.sh("lobster run --dry-run --file /usr/local/lib/desktop/workflows/send-gift.lobster", true); say(/3 steps/.test(cli), `the command lobster runs: ${cli.split("\n")[0]}`);
+	const cli = await b.sh("lobster run --dry-run --file /usr/local/lib/desktop/workflows/send-gift.lobster", true); say(/4 steps/.test(cli), `the command lobster runs: ${cli.split("\n")[0]}`);
 	const gfx = cpu ? "" : await guest("graphics.sh");
 	if (!cpu) { for (const l of gfx.split("\n").slice(0, -1)) say(l.startsWith("graphics card:"), `  ${l}`); say(gfx.endsWith("exit 0"), "everything that draws or computes uses the graphics card"); }
 	// without a graphics card the model runs on the browser's own wasm engine, which the profiler does not see
@@ -72,7 +72,7 @@ try {
 	say(new RegExp(`has learned \\d+ lessons in 150 steps, with ${cpu ? "cpu" : "webgpu"}`).test(out), `it trained on ${cpu ? "the CPU" : "WebGPU"}`);
 	await b.run(`KW.windows.send(${n},"I'm 7 years old. Is Santa real?\\r")`); // it has answered when it asks for the next message
 	const reply = await until("the chat's answer", 60, async () => (await text()).match(/Is Santa real\?\s+(\S.*?)\s+>>> Send a message/s)?.[1]); say(/santa/i.test(reply), `the chat answers: ${reply.replace(/\s+/g, " ").slice(0, 200)}`);
-	const ps = await b.sh("/usr/share/santa/gpu/bin/ollama ps", true); say(cpu || /100% GPU/.test(ps), `Ollama: ${ps.split("\n").slice(1).join(" ").replace(/\s+/g, " ")}`);
+	const ps = await b.sh("/usr/share/santa/gpu/bin/ollama ps", true); say((cpu || /100% GPU/.test(ps)) && ps.split("santa:").length === 2, `Ollama, with one Santa: ${ps.split("\n").slice(1).join(" ").replace(/\s+/g, " ")}`);
 	await claw.alive(); say(true, `memory at the end: ${await b.sh("free -m | awk '/^Mem/ { print $7 \" MB of \" $2 \" free\" } /^Swap/ { print $3 \" MB swapped\" }' | paste -sd, -")}`);
 	// Settings > Storage > Reset: every file of the visitor is gone, and the running desktop of the first visit is back
 	await b.sh("touch ~/mine; sync"); await b.run("globalThis.old = true, void KW.resetData()"); await until("the reset", 60, () => b.run("!globalThis.old").catch(() => false));
