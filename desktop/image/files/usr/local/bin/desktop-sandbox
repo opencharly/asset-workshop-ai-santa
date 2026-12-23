@@ -24,4 +24,5 @@ if ! alive /tmp/openshelld.pid; then
 	"$L/in-group" openshelld --config /etc/openshell/gateway.toml >>/tmp/openshelld.log 2>&1 </dev/null 9>&- & echo $! >/tmp/openshelld.pid
 fi
 flock -u 9; [ "$1" = wait ] || exit 0
-until openshell sandbox list >/dev/null 2>&1; do alive /tmp/openshelld.pid || { tail -n 20 /tmp/openshelld.log; exit 1; }; sleep .5; done
+until openshell sandbox list >/dev/null 2>&1; do alive /tmp/openshelld.pid || { tail -n 20 /tmp/openshelld.log; exit 1; }
+	[ $SECONDS -lt 300 ] || { echo "OpenShell runs, but does not answer:"; openshell sandbox list; tail -n 5 /tmp/openshelld.log; exit 1; }; sleep .5; done

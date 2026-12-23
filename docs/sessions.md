@@ -85,10 +85,10 @@ All of it is in `desktop/image/files`, at the place it has in the image.
 | `usr/local/lib/desktop/workspace/avatar.svg`, `…/grinch/avatar.svg` | their logos, drawn for this desktop; `identity.avatar` in `gateway.json` names the file |
 | `usr/local/lib/desktop/openshell/grinch.yaml` | the policy: Grinch's files, paths and the model rule |
 | `usr/local/lib/desktop/openshell/model-rule.mjs` | the middleware that looks at the model |
-| `etc/openshell/gateway.d/desktop.toml` | OpenShell: Podman, the images, no downloads, its database in memory, and where the middleware is |
+| `etc/openshell/gateway.d/desktop.toml` | OpenShell: Podman, the images, no downloads, and where the middleware is. The image build has OpenShell check it |
 | `etc/openshell/gateways/openshell/metadata.json` | the address at which `openshell` finds its gateway |
 | `home/user/.config/containers/storage.conf` | Podman: where images and containers lie |
-| `usr/local/bin/desktop-sandbox` | starts Podman's service, the middleware and OpenShell's gateway |
+| `usr/local/bin/desktop-sandbox` | starts Podman's service, the middleware and OpenShell's gateway, whose database it puts in memory (`OPENSHELL_DB_URL`): on the disk it would wait behind OpenClaw's writes |
 | `usr/local/lib/desktop/openshell/prepare`, `in-group` | what systemd would do for rootless Podman: the runtime folder and the control groups |
 
 **OpenClaw's side.** Grinch has `sandbox: {mode: "all", backend: "openshell", scope: "agent"}`: every
