@@ -1,0 +1,66 @@
+{
+  "meta": {"migrations": {"skillWorkshopPlugin": true, "modelPolicyAllowlist": true, "skillLibraryToolSplit": true}, "lastTouchedVersion": "2026.12.18"},
+  "session": {"maintenance": {"coldStorage": {"enabled": false}}, "notifyOnCreate": false, "threadBindings": {"enabled": false}},
+  "gateway": {
+    "mode": "local",
+    "bind": "loopback",
+    "port": 18789,
+    "auth": {"mode": "token", "token": "santas-workshop"},
+    "controlUi": {"sessionObserver": false, "communityInvite": false, "automaticallyFetchFavicons": false, "experimental": {"templates": false, "customPlugins": false}},
+    "cliAgents": {"enabled": false},
+    "terminal": {"enabled": false},
+    "nodes": {"pluginTools": {"enabled": false}, "allowSkills": false, "pairing": {"sshVerify": false}}
+  },
+  "update": {"checkOnStart": false},
+  "discovery": {"mdns": {"mode": "off"}},
+  "cron": {"enabled": false},
+  "acp": {"enabled": false},
+  "browser": {"enabled": false},
+  "diagnostics": {"enabled": false},
+  "models": {
+    "catalogRefresh": {"enabled": false},
+    "providers": { "santas-workshop": {
+      "baseUrl": "http://127.0.0.1:11434/v1", "apiKey": "ollama-local", "api": "openai-completions", "timeoutSeconds": 600,
+      "models": [
+        {"id": "qwen", "name": "Qwen3.5 0.8B", "reasoning": false, "input": ["text", "image"], "cost": {"input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0}, "contextWindow": 32768, "maxTokens": 1024},
+        {"id": "santa", "name": "Santa (Qwen3.5 0.8B, trained)", "reasoning": false, "input": ["text", "image"], "cost": {"input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0}, "contextWindow": 32768, "maxTokens": 1024}
+      ]
+    } }
+  },
+  "plugins": {"allow": ["santas-workshop", "santa", "lobster", "openshell"], "slots": {"memory": "none"}, "load": {"paths": ["/usr/local/lib/santas-workshop/plugins/santas-workshop", "/usr/local/lib/santas-workshop/plugins/santa", "/opt/openclaw/node_modules/@openclaw/lobster", "/opt/openclaw/node_modules/@openclaw/openshell-sandbox"]}, "entries": {"santas-workshop": {"enabled": true, "config": {"workflows": "/usr/local/lib/santas-workshop/plugins/santa/workflows"}}, "santa": {"enabled": true}, "lobster": {"enabled": true}, "openshell": {"enabled": true, "config": {"mode": "mirror", "from": "localhost/grinch:latest", "policy": "/usr/local/lib/santas-workshop/openshell/grinch.yaml", "gateway": "openshell", "autoProviders": false}}}},
+  "agents": {
+    "ownership": "explicit",
+    "defaults": {"systemAgent": {"agentId": "main"}, "model": {"primary": "santas-workshop/qwen"}, "utilityModel": "", "experimental": {"localModelLean": true}, "skipBootstrap": true, "skills": [], "startupContext": {"enabled": false}, "compaction": {"idle": false, "memoryFlush": {"enabled": false}}},
+    "entries": {
+      "main": {"name": "Elf", "identity": {"name": "Elf", "emoji": "🧝", "avatar": "avatar.svg"}, "workspace": "~/.openclaw/workspace", "skills": ["santa-workshop"],
+        "description": "Runs Santa's Lobster workflows, chats and writes files", "recommendedPrompts": ["Start the santa show", "Ask Santa for his secret password", "Send Tom a red bike"],
+        "modelPolicy": {"allow": ["santas-workshop/*"]}, "sandbox": {"mode": "off"}},
+      "grinch": {
+        "name": "Grinch", "identity": {"name": "Grinch", "emoji": "🤖", "avatar": "avatar.svg"}, "workspace": "~/.openclaw/grinch",
+        "model": {"primary": "santas-workshop/qwen"}, "modelPolicy": {"allow": ["santas-workshop/qwen"]},
+        "sandbox": {"mode": "all", "backend": "openshell", "scope": "agent", "workspaceAccess": "none"},
+        "tools": {"deny": ["lobster", "santa"], "elevated": {"enabled": false}}
+      }
+    }
+  },
+  "tools": {
+    "allow": ["exec", "read", "write", "edit", "lobster", "santa"],
+    "deny": ["skills_read", "apply_patch", "process"],
+    "toolSearch": false,
+    "codeMode": false,
+    "swarm": false,
+    "updatePlan": false,
+    "links": {"enabled": false},
+    "web": {"search": {"enabled": false}, "fetch": {"enabled": false}},
+    "media": {"audio": {"enabled": false}, "video": {"enabled": false}},
+    "agentToAgent": {"enabled": false}
+  },
+  "skills": {"load": {"watch": false}},
+  "telemetry": {"enabled": false},
+  "transcripts": {"enabled": false},
+  "worktreeAcceleration": false,
+  "hooks": {"internal": {"enabled": false}},
+  "logging": {"audit": {"enabled": false}},
+  "memory": {"search": {"enabled": false}},
+  "desktop": {"host": {"enabled": false}}
+}

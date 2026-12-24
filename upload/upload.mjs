@@ -1,7 +1,7 @@
 // Puts the workshop in DIR on the website: node upload/upload.mjs DIR     (`npm run upload` checks it too)
 //   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID   a token for Pages, R2 and the DNS of the domain
 //   SITE=https://santas-workshop.opencharly.ai    NAME.DOMAIN, also the name of the project and the storage at Cloudflare
-// The large files go first and the page last. So a visitor gets the old desktop or the new one, never a mix.
+// The large files go first and the page last. So a visitor gets the old workshop or the new one, never a mix.
 import { execFile, execFileSync } from "node:child_process";
 import { readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -19,8 +19,8 @@ const api = async (path, method = "GET", body) => {
 };
 const step = (s) => console.log(`${new Date().toLocaleTimeString("sv")}  ${s}`);
 
-const desktop = process.argv[2];
-step("The large files are cut into pieces"); console.log(execFileSync(process.execPath, [join(here, "stage.mjs"), desktop, out], { encoding: "utf8" }).trim());
+const workshop = process.argv[2];
+step("The large files are cut into pieces"); console.log(execFileSync(process.execPath, [join(here, "stage.mjs"), workshop, out], { encoding: "utf8" }).trim());
 writeFileSync(join(out, "wrangler.toml"), readFileSync(join(here, "wrangler.toml"), "utf8").replaceAll("santas-workshop", NAME));
 
 const at = `/accounts/${account}`, bucket = `${at}/r2/buckets`, project = `${at}/pages/projects`;
@@ -39,7 +39,7 @@ const todo = readdirSync(join(out, "r2")).filter((f) => !stored.includes(f)), pu
 step(`${todo.length} pieces go to R2, ${pieces(now).length - todo.length} are there already`);
 await Promise.all(Array.from({ length: 4 }, async () => { for (let f; (f = todo.shift());) { await put(f, join(out, "r2", f)); step(`  ${f}`); } }));
 
-// an open tab goes on reading its own desktop, so the one before this stays until the next
+// an open tab goes on reading its own workshop, so the one before this stays until the next
 const both = join(out, "both.json"); writeFileSync(both, JSON.stringify({ ...live, ...now })); await put("files.json", both);
 step("The page goes to Pages"); execFileSync(process.execPath, [...tool, "pages", "deploy", "--project-name", NAME, "--branch", "main", "--commit-dirty=true"], { ...how, stdio: "inherit" });
 if (!(await api(`${project}/${NAME}/domains`)).some((d) => d.name === SITE)) {

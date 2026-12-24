@@ -1,6 +1,6 @@
 // Tests the service that refuses Santa's model to Grinch (image: openshell/model-rule.mjs) as OpenShell uses it: gRPC over TLS.
 //   OPENCLAW_MODULES=…/package.json node test/model-rule.mjs     a folder with the npm package protobufjs, as in the image
-// A stand-in for Ollama says what is behind a name. test/grinch.sh does the same with the real ones, in the desktop.
+// A stand-in for Ollama says what is behind a name. test/grinch.sh does the same with the real ones, in the workshop.
 import { execFileSync, spawn } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const file = process.env.MODEL_RULE ?? fileURLToPath(new URL("../desktop/image/files/usr/local/lib/desktop/openshell/model-rule.mjs", import.meta.url)), tls = mkdtempSync(join(tmpdir(), "model-rule-"));
+const file = process.env.MODEL_RULE ?? fileURLToPath(new URL("../santas-workshop/image/files/usr/local/lib/santas-workshop/openshell/model-rule.mjs", import.meta.url)), tls = mkdtempSync(join(tmpdir(), "model-rule-"));
 execFileSync("openssl", ["req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes", "-days", "2", "-subj", "/CN=localhost", "-addext", "subjectAltName=DNS:localhost", "-keyout", `${tls}/tls.key`, "-out", `${tls}/tls.crt`], { stdio: "ignore" });
 const { root } = createRequire(process.env.OPENCLAW_MODULES ?? "/opt/openclaw/package.json")("protobufjs").parse(readFileSync(file, "utf8").match(/parse\(`([^`]*)`/)[1], { keepCase: true });
 const message = (name, value) => { const T = root.lookupType(`m.${name}`), b = T.encode(T.fromObject(value)).finish(), h = Buffer.alloc(5); h.writeUInt32BE(b.length, 1); return Buffer.concat([h, b]); };

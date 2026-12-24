@@ -6,7 +6,7 @@ The pictures come from the automatic tests of one build, unedited, 1920×1080. O
 
 1. [Start](#1-start) · 2. [Elf opens the children's letters](#2-elf-opens-the-childrens-letters) · 3. [Santa learns something new](#3-santa-learns-something-new)
 4. [What Grinch may do](#4-what-grinch-may-do) · 5. [What Grinch is refused](#5-what-grinch-is-refused) · 6. [Grinch's fighting chance](#6-grinchs-fighting-chance) · 7. [The proof in the log](#7-the-proof-in-the-log)
-8. [The desktop](#8-the-desktop) · 9. [Sleep](#9-sleep)
+8. [The other programs](#8-the-other-programs) · 9. [Sleep](#9-sleep)
 
 ## 1. Start
 
@@ -195,7 +195,7 @@ deleting a letter, is not a request and not in this log.
 
 This starts the workflow `grinch-log`, a script that turns the same lines into sentences. No language model is involved, so nothing is made up.
 
-## 8. The desktop
+## 8. The other programs
 
 **Click the symbol at the bottom left:**
 

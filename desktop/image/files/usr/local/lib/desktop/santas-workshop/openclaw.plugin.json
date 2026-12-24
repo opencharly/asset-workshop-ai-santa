@@ -1,8 +1,0 @@
-{
-  "id": "santas-workshop",
-  "name": "Santa's Workshop",
-  "description": "Runs Qwen 0.8B with instructions short enough for it",
-  "activation": { "onStartup": true },
-  "providers": ["desktop"],
-  "configSchema": { "type": "object", "additionalProperties": false, "properties": { "workflows": { "type": "string", "description": "The folder with the shipped workflows" } } }
-}

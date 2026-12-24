@@ -27,8 +27,8 @@ terminal settings, `dlopen`. Most of it only reports "not available".
 The build writes into `programs/`. To try them in a workshop, copy them and write their checksums into `programs.txt`, below its first
 line:
 
-    mkdir -p desktop/work/dl/programs
-    cp programs/* desktop/work/dl/programs/
+    mkdir -p santas-workshop/work/dl/programs
+    cp programs/* santas-workshop/work/dl/programs/
     sha256sum programs/* | sed 's# programs/# #'
 
 Then `npm run build` uses them.

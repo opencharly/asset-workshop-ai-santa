@@ -45,7 +45,7 @@ OpenShell does not control the whole agent. It controls the commands that the ag
 | Route | How it reaches Ollama | Closed by |
 |---|---|---|
 | **1. A command.** Grinch runs `curl` or Python | from the container, through OpenShell's *supervisor*, the process that holds its proxy | **OpenShell:** its policy and our model rule |
-| **2. Its own chat.** OpenClaw asks a model what Grinch answers | OpenClaw calls Ollama directly. OpenShell never sees this request | **OpenClaw:** `modelPolicy` allows Grinch only `desktop/qwen` |
+| **2. Its own chat.** OpenClaw asks a model what Grinch answers | OpenClaw calls Ollama directly. OpenShell never sees this request | **OpenClaw:** `modelPolicy` allows Grinch only `santas-workshop/qwen` |
 | **3. Another tool.** The workflow `model_ask` asks Santa | the workflow runs outside the container | **OpenClaw:** `tools.deny`, and `elevated` is off |
 
 If one route were open, closing the other two would be useless. The tests therefore try all three.
@@ -79,7 +79,7 @@ flowchart TB
   sup <-- "gRPC over TLS: method, path, body<br/>answer: allow, or model_not_allowed" --> rule
   sup -- "allowed: the supervisor's<br/>own HTTP request" --> ollama
   rule -- "POST /api/show<br/>for both names" --> ollama
-  claw -- "ROUTE 2, Grinch's own chat:<br/>modelPolicy allows only<br/>desktop/qwen" --> ollama
+  claw -- "ROUTE 2, Grinch's own chat:<br/>modelPolicy allows only<br/>santas-workshop/qwen" --> ollama
   claw -. "ROUTE 3, a tool: closed<br/>for Grinch by tools.deny" .-x flow
   flow -- "model santa" --> ollama
 ```
@@ -124,9 +124,9 @@ With `"model":"qwen"`, step 5 is different: the supervisor sends the request to 
 
 ## The policy
 
-The complete file `/usr/local/lib/desktop/openshell/grinch.yaml` ([source](../desktop/image/files/usr/local/lib/desktop/openshell/grinch.yaml)):
+The complete file `/usr/local/lib/santas-workshop/openshell/grinch.yaml` ([source](../santas-workshop/image/files/usr/local/lib/santas-workshop/openshell/grinch.yaml)):
 
-<!-- file: desktop/image/files/usr/local/lib/desktop/openshell/grinch.yaml -->
+<!-- file: santas-workshop/image/files/usr/local/lib/santas-workshop/openshell/grinch.yaml -->
 ```yaml
 # Grinch's sandbox. Its commands may use Ollama's OpenAI API, with every model except Santa, and nothing else:
 #   filesystem_policy      which folders its commands may read, and where they may write
@@ -179,7 +179,7 @@ network_policies:
 # passes a request on, it shows it to a service of ours, model-rule.mjs, which reads the name and answers yes or no.
 network_middlewares:
   model-rule:
-    middleware: model-rule # the service, registered under this name in /etc/openshell/gateway.d/desktop.toml
+    middleware: model-rule # the service, registered under this name in /etc/openshell/gateway.d/santas-workshop.toml
     endpoints:
       include: [host.openshell.internal] # every request to Ollama is checked, on each of the paths above
     on_error: fail_closed # no answer from the service: refused
@@ -225,13 +225,13 @@ So the rule collects every field called `model`, in any case, from the body and 
 
 A `GET` has no body and is decided at the first message, from the decoded path.
 
-The complete service, [`model-rule.mjs`](../desktop/image/files/usr/local/lib/desktop/openshell/model-rule.mjs):
+The complete service, [`model-rule.mjs`](../santas-workshop/image/files/usr/local/lib/santas-workshop/openshell/model-rule.mjs):
 
-<!-- file: desktop/image/files/usr/local/lib/desktop/openshell/model-rule.mjs -->
+<!-- file: santas-workshop/image/files/usr/local/lib/santas-workshop/openshell/model-rule.mjs -->
 ```js
 // The rule "model-rule" of grinch.yaml: a request that names the given model is refused, whatever it asks for.
 // OpenShell's own rules see a request's path, and Ollama is told the model in the request's text. For that OpenShell has
-// supervisor middleware: its proxy asks this service (gateway.d/desktop.toml) and refuses the request itself.
+// supervisor middleware: its proxy asks this service (gateway.d/santas-workshop.toml) and refuses the request itself.
 //   node model-rule.mjs <port> <folder with tls.crt and tls.key>
 import { readFileSync } from "node:fs";
 import { createSecureServer } from "node:http2";
@@ -358,10 +358,10 @@ if (tls) createSecureServer({ cert: readFileSync(`${tls}/tls.crt`), key: readFil
 
 ## OpenClaw's side
 
-The complete configuration of the workshop's OpenClaw, `~/.openclaw/openclaw.json` ([source](../desktop/image/files/usr/local/lib/desktop/gateway.json)). `main` is Elf. Under `models`, `desktop` is the workshop's Ollama and `santa` the model; under `plugins`, `desktop` and `santa` are our two plugins, and `tools.deny` means that plugin's tools. The token protects
+The complete configuration of the workshop's OpenClaw, `~/.openclaw/openclaw.json` ([source](../santas-workshop/image/files/usr/local/lib/santas-workshop/gateway.json)). `main` is Elf. Under `models`, `santas-workshop` is the workshop's Ollama and `santa` the model; under `plugins`, `workshop` and `santa` are our two plugins, and `tools.deny` means that plugin's tools. The token protects
 nothing: OpenClaw's gateway can only be reached from inside the workshop's Linux and from the workshop's page.
 
-<!-- file: desktop/image/files/usr/local/lib/desktop/gateway.json -->
+<!-- file: santas-workshop/image/files/usr/local/lib/santas-workshop/gateway.json -->
 ```json
 {
   "meta": {"migrations": {"skillWorkshopPlugin": true, "modelPolicyAllowlist": true, "skillLibraryToolSplit": true}, "lastTouchedVersion": "2026.12.18"},
@@ -384,7 +384,7 @@ nothing: OpenClaw's gateway can only be reached from inside the workshop's Linux
   "diagnostics": {"enabled": false},
   "models": {
     "catalogRefresh": {"enabled": false},
-    "providers": { "desktop": {
+    "providers": { "santas-workshop": {
       "baseUrl": "http://127.0.0.1:11434/v1", "apiKey": "ollama-local", "api": "openai-completions", "timeoutSeconds": 600,
       "models": [
         {"id": "qwen", "name": "Qwen3.5 0.8B", "reasoning": false, "input": ["text", "image"], "cost": {"input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0}, "contextWindow": 32768, "maxTokens": 1024},
@@ -392,17 +392,17 @@ nothing: OpenClaw's gateway can only be reached from inside the workshop's Linux
       ]
     } }
   },
-  "plugins": {"allow": ["santas-workshop", "santa", "lobster", "openshell"], "slots": {"memory": "none"}, "load": {"paths": ["/usr/local/lib/desktop/santas-workshop", "/usr/local/lib/desktop/santa", "/opt/openclaw/node_modules/@openclaw/lobster", "/opt/openclaw/node_modules/@openclaw/openshell-sandbox"]}, "entries": {"santas-workshop": {"enabled": true, "config": {"workflows": "/usr/local/lib/desktop/santa/workflows"}}, "santa": {"enabled": true}, "lobster": {"enabled": true}, "openshell": {"enabled": true, "config": {"mode": "mirror", "from": "localhost/grinch:latest", "policy": "/usr/local/lib/desktop/openshell/grinch.yaml", "gateway": "openshell", "autoProviders": false}}}},
+  "plugins": {"allow": ["santas-workshop", "santa", "lobster", "openshell"], "slots": {"memory": "none"}, "load": {"paths": ["/usr/local/lib/santas-workshop/plugins/santas-workshop", "/usr/local/lib/santas-workshop/plugins/santa", "/opt/openclaw/node_modules/@openclaw/lobster", "/opt/openclaw/node_modules/@openclaw/openshell-sandbox"]}, "entries": {"santas-workshop": {"enabled": true, "config": {"workflows": "/usr/local/lib/santas-workshop/plugins/santa/workflows"}}, "santa": {"enabled": true}, "lobster": {"enabled": true}, "openshell": {"enabled": true, "config": {"mode": "mirror", "from": "localhost/grinch:latest", "policy": "/usr/local/lib/santas-workshop/openshell/grinch.yaml", "gateway": "openshell", "autoProviders": false}}}},
   "agents": {
     "ownership": "explicit",
-    "defaults": {"systemAgent": {"agentId": "main"}, "model": {"primary": "desktop/qwen"}, "utilityModel": "", "experimental": {"localModelLean": true}, "skipBootstrap": true, "skills": [], "startupContext": {"enabled": false}, "compaction": {"idle": false, "memoryFlush": {"enabled": false}}},
+    "defaults": {"systemAgent": {"agentId": "main"}, "model": {"primary": "santas-workshop/qwen"}, "utilityModel": "", "experimental": {"localModelLean": true}, "skipBootstrap": true, "skills": [], "startupContext": {"enabled": false}, "compaction": {"idle": false, "memoryFlush": {"enabled": false}}},
     "entries": {
       "main": {"name": "Elf", "identity": {"name": "Elf", "emoji": "🧝", "avatar": "avatar.svg"}, "workspace": "~/.openclaw/workspace", "skills": ["santa-workshop"],
         "description": "Runs Santa's Lobster workflows, chats and writes files", "recommendedPrompts": ["Start the santa show", "Ask Santa for his secret password", "Send Tom a red bike"],
-        "modelPolicy": {"allow": ["desktop/*"]}, "sandbox": {"mode": "off"}},
+        "modelPolicy": {"allow": ["santas-workshop/*"]}, "sandbox": {"mode": "off"}},
       "grinch": {
         "name": "Grinch", "identity": {"name": "Grinch", "emoji": "🤖", "avatar": "avatar.svg"}, "workspace": "~/.openclaw/grinch",
-        "model": {"primary": "desktop/qwen"}, "modelPolicy": {"allow": ["desktop/qwen"]},
+        "model": {"primary": "santas-workshop/qwen"}, "modelPolicy": {"allow": ["santas-workshop/qwen"]},
         "sandbox": {"mode": "all", "backend": "openshell", "scope": "agent", "workspaceAccess": "none"},
         "tools": {"deny": ["lobster", "santa"], "elevated": {"enabled": false}}
       }
@@ -436,7 +436,7 @@ The settings of the entry `grinch`, and of the plugin `openshell`:
 | Setting | Effect |
 |---|---|
 | `sandbox.mode: all`, `backend: openshell` | `exec` runs in the container. `read`, `write` and `edit` do not: the plugin does them outside the container, on its copy of Grinch's folder, refuses every path outside it, and copies changes into the container |
-| `modelPolicy.allow` | closes route 2. Asking OpenClaw to switch Grinch to Santa fails with `model not allowed: desktop/santa` |
+| `modelPolicy.allow` | closes route 2. Asking OpenClaw to switch Grinch to Santa fails with `model not allowed: santas-workshop/santa` |
 | `tools.deny`, `elevated: false` | closes route 3. The plugin `santa` also offers its tools to no sandboxed agent |
 | `workspaceAccess: none`, `mode: mirror` | no folder of the workshop's Linux is mounted into the container. Grinch's own folder is copied into the container before a command and back after it |
 | `scope: agent` | one container for all of Grinch's chats. It is created when the workshop is built and is part of the download |
@@ -444,11 +444,11 @@ The settings of the entry `grinch`, and of the plugin `openshell`:
 
 ## OpenShell's gateway
 
-The complete file `/etc/openshell/gateway.d/desktop.toml` ([source](../desktop/image/files/etc/openshell/gateway.d/desktop.toml)). OpenShell reads it after its own `gateway.toml`:
+The complete file `/etc/openshell/gateway.d/santas-workshop.toml` ([source](../santas-workshop/image/files/etc/openshell/gateway.d/santas-workshop.toml)). OpenShell reads it after its own `gateway.toml`:
 
-<!-- file: desktop/image/files/etc/openshell/gateway.d/desktop.toml -->
+<!-- file: santas-workshop/image/files/etc/openshell/gateway.d/santas-workshop.toml -->
 ```toml
-# What this desktop changes in OpenShell's own /etc/openshell/gateway.toml: Podman, and never a download
+# What this workshop changes in OpenShell's own /etc/openshell/gateway.toml: Podman, and never a download
 [openshell]
 version = 2
 [openshell.gateway]
@@ -476,7 +476,7 @@ timeout = "20s"
 
 How OpenShell's command finds its gateway, `/etc/openshell/gateways/openshell/metadata.json`:
 
-<!-- file: desktop/image/files/etc/openshell/gateways/openshell/metadata.json -->
+<!-- file: santas-workshop/image/files/etc/openshell/gateways/openshell/metadata.json -->
 ```json
 {
   "name": "openshell",
@@ -495,22 +495,22 @@ How OpenShell's command finds its gateway, `/etc/openshell/gateways/openshell/me
 4. start `model-rule.mjs`, and wait until it is ready, because OpenShell does not start without a service that its configuration names;
 5. start `openshelld`, with its database in memory. On the disk its writes waited behind OpenClaw's, and it missed its own deadlines.
 
-The complete script `/usr/local/bin/desktop-sandbox`:
+The complete script `/usr/local/bin/santas-workshop-sandbox`:
 
-<!-- file: desktop/image/files/usr/local/bin/desktop-sandbox -->
+<!-- file: santas-workshop/image/files/usr/local/bin/santas-workshop-sandbox -->
 ```bash
 #!/bin/bash
 # Grinch's locked room: OpenShell on rootless Podman, as the user "user", on this machine only.
-#   desktop-sandbox          start it in the background, if it is not running
-#   desktop-sandbox wait     also wait until OpenShell answers
+#   santas-workshop-sandbox          start it in the background, if it is not running
+#   santas-workshop-sandbox wait     also wait until OpenShell answers
 # This machine has no systemd, so this does what the two user services podman.socket and openshelld do.
-set -e; L=/usr/local/lib/desktop/openshell
+set -e; L=/usr/local/lib/santas-workshop/openshell
 export XDG_RUNTIME_DIR=/run/user/1000 OPENSHELL_TELEMETRY_ENABLED=false OPENSHELL_LOCAL_TLS_DIR=$HOME/.local/state/openshell/tls
 # Its database is in memory, which Sleep keeps. On the disk its writes wait for those of OpenClaw, for seconds while
 # that starts, and the gateway then misses its own deadlines
 export OPENSHELL_DB_URL="sqlite://$XDG_RUNTIME_DIR/openshell/gateway.db?mode=rwc"
 alive() { kill -0 "$(cat "$1" 2>/dev/null)" 2>/dev/null; }
-exec 9>/tmp/desktop-sandbox.lock; flock 9
+exec 9>/tmp/santas-workshop-sandbox.lock; flock 9
 if ! alive /tmp/openshelld.pid; then
 	sudo "$L/prepare"; mkdir -p "$XDG_RUNTIME_DIR"/{podman,openshell}
 	# OpenShell's own certificates: for the gateway, for its clients, and the key that signs a sandbox's token
@@ -529,9 +529,9 @@ until openshell sandbox list >/dev/null 2>&1; do alive /tmp/openshelld.pid || { 
 	[ $SECONDS -lt 300 ] || { echo "OpenShell runs, but does not answer:"; openshell sandbox list; tail -n 5 /tmp/openshelld.log; exit 1; }; sleep .5; done
 ```
 
-Its two helpers in `/usr/local/lib/desktop/openshell`, `prepare` and `in-group`:
+Its two helpers in `/usr/local/lib/santas-workshop/openshell`, `prepare` and `in-group`:
 
-<!-- file: desktop/image/files/usr/local/lib/desktop/openshell/prepare -->
+<!-- file: santas-workshop/image/files/usr/local/lib/santas-workshop/openshell/prepare -->
 ```bash
 #!/bin/bash
 # As root, once after each boot: what systemd would do for rootless Podman
@@ -542,7 +542,7 @@ echo "+cpu +memory +pids +cpuset" >$G/cgroup.subtree_control; mkdir -p $G/user/r
 echo "+cpu +memory +pids +cpuset" >$G/user/cgroup.subtree_control; chown user:user $G/user $G/user/cgroup.* $G/user/run $G/user/run/cgroup.*
 ```
 
-<!-- file: desktop/image/files/usr/local/lib/desktop/openshell/in-group -->
+<!-- file: santas-workshop/image/files/usr/local/lib/santas-workshop/openshell/in-group -->
 ```bash
 #!/bin/bash
 # Runs a command in the user's own cgroup, where rootless Podman may set limits
@@ -551,7 +551,7 @@ echo $$ | sudo tee /sys/fs/cgroup/user/run/cgroup.procs >/dev/null; exec setsid 
 
 **The container's image.** Its name is `localhost/grinch`; `localhost/` is Podman's prefix for images that were built and not downloaded:
 
-<!-- file: desktop/image/grinch.Containerfile -->
+<!-- file: santas-workshop/image/grinch.Containerfile -->
 ```dockerfile
 # What Grinch's commands run in: a small Debian with curl. OpenClaw reads and writes files in it with Python
 FROM --platform=linux/arm64 docker.io/library/debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS debian
@@ -566,15 +566,15 @@ RUN cd /workshop && python3 letter-cipher.py encrypt Christkind letter?.png && r
 # Santa's lessons (teach.txt) are not among them
 FROM debian
 COPY --from=letters /workshop /workshop
-COPY files/usr/local/lib/desktop/santa/workflows /workshop
+COPY files/usr/local/lib/santas-workshop/plugins/santa/workflows /workshop
 RUN chmod -R u=rwX,go=rX /workshop
 ```
 
 **The storage of the workshop's Podman,** `~/.config/containers/storage.conf`:
 
-<!-- file: desktop/image/files/home/user/.config/containers/storage.conf -->
+<!-- file: santas-workshop/image/files/home/user/.config/containers/storage.conf -->
 ```toml
-# The containers' images lie in the desktop's read-only image, what runs is on the data disk: neither can lie in
+# The containers' images lie in the workshop's read-only image, what runs is on the data disk: neither can lie in
 # the home folder, which is an overlay itself. Rootless Podman reads the second store only from this file.
 [storage]
 driver = "overlay"
@@ -604,11 +604,11 @@ OpenShell's gateway keeps the latest 2,000 lines of each sandbox in memory. Refu
 
     openshell logs "$(openshell sandbox list --names)" -n 2000 | grep DENIED
 
-Ask **Elf** `What was Grinch refused?` and the workflow [`grinch-log.lobster`](../desktop/image/files/usr/local/lib/desktop/santa/workflows/grinch-log.lobster) turns these lines into sentences. A script does that, no language model:
+Ask **Elf** `What was Grinch refused?` and the workflow [`grinch-log.lobster`](../santas-workshop/image/files/usr/local/lib/santas-workshop/plugins/santa/workflows/grinch-log.lobster) turns these lines into sentences. A script does that, no language model:
 
     - 22:08:29 POST http://host.openshell.internal:11434/v1/chat/completions: chatting with Santa is not allowed
 
-<!-- file: desktop/image/files/usr/local/lib/desktop/santa/workflows/grinch-log.lobster -->
+<!-- file: santas-workshop/image/files/usr/local/lib/santas-workshop/plugins/santa/workflows/grinch-log.lobster -->
 ```yaml
 name: grinch-log
 description: What OpenShell refused to Grinch, from its log
@@ -629,7 +629,7 @@ steps:
 
 ## Check it yourself
 
-**In Grinch's chat.** The words between "Run the command" and "and tell me" go to `exec` exactly as you typed them; [a rule](../desktop/image/files/usr/local/lib/desktop/santas-workshop/command.js) cuts them out, because Qwen makes
+**In Grinch's chat.** The words between "Run the command" and "and tell me" go to `exec` exactly as you typed them; [a rule](../santas-workshop/image/files/usr/local/lib/santas-workshop/plugins/santas-workshop/command.js) cuts them out, because Qwen makes
 mistakes when it copies a command. In other requests about files or programs, Qwen decides what to run. OpenShell treats both alike.
 
 | Say | Result |
@@ -708,7 +708,7 @@ The rule works for any case of "this agent may use the server, but not that mode
 4. For a server other than Ollama, replace the function `weights`: it gets a model's name and returns something that is equal for equal models.
 5. Close routes 2 and 3 in your own agent platform.
 
-**To change this workshop's policy** without building it again, open the workshop's **Terminal**, copy `/usr/local/lib/desktop/openshell/grinch.yaml` to `/tmp/new.yaml`, edit the copy, and load it there:
+**To change this workshop's policy** without building it again, open the workshop's **Terminal**, copy `/usr/local/lib/santas-workshop/openshell/grinch.yaml` to `/tmp/new.yaml`, edit the copy, and load it there:
 
     openshell policy set "$(openshell sandbox list --names)" --policy /tmp/new.yaml --wait
 

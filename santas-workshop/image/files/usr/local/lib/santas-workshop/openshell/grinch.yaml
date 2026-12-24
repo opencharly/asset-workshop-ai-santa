@@ -1,0 +1,58 @@
+# Grinch's sandbox. Its commands may use Ollama's OpenAI API, with every model except Santa, and nothing else:
+#   filesystem_policy      which folders its commands may read, and where they may write
+#   network_policies       which program may send a request to which host, port and URL
+#   network_middlewares    which model the request may name: every one but Santa
+version: 1
+filesystem_policy:
+  include_workdir: true
+  read_only:
+    - /workshop # the children's encrypted letters, the Python program that decrypts them, and Santa's Lobster workflows
+    - /bin
+    - /usr
+    - /lib
+    - /proc
+    - /dev/urandom
+    - /etc
+  read_write: [/tmp, /dev/null]
+landlock:
+  compatibility: hard_requirement
+process: # a number that nothing else on this machine has
+  run_as_user: "4711"
+  run_as_group: "4711"
+network_policies:
+  ollama:
+    endpoints:
+      - host: host.openshell.internal
+        port: 11434
+        protocol: rest
+        enforcement: enforce
+        rules: # by method and URL: Ollama's OpenAI API, https://docs.ollama.com/api/openai-compatibility
+          - allow: {method: GET, path: "/v1/models"}
+          - allow: {method: GET, path: "/v1/models/*"}
+          - allow: {method: POST, path: "/v1/chat/completions"}
+          - allow: {method: POST, path: "/v1/completions"}
+          - allow: {method: POST, path: "/v1/responses"}
+          - allow: {method: POST, path: "/v1/responses/compact"}
+          - allow: {method: POST, path: "/v1/embeddings"}
+          - allow: {method: POST, path: "/v1/audio/speech"}
+          - allow: {method: POST, path: "/v1/audio/transcriptions"}
+          - allow: {method: POST, path: "/v1/audio/translations"}
+    binaries:
+      - path: /usr/bin/curl
+      - path: /usr/bin/python3.13
+# PURPOSE OF THIS SECTION: no request may reach the model "santa" on Ollama.
+#
+# Why the rules above cannot do that: they see a request's method and URL, and the URL is the same for every model:
+#     POST /v1/chat/completions   {"model": "qwen",  "messages": [...]}     allowed
+#     POST /v1/chat/completions   {"model": "santa", "messages": [...]}     must be refused
+# The name of the model is only in the body. OpenShell's way to check a body is supervisor middleware: before its proxy
+# passes a request on, it shows it to a service of ours, model-rule.mjs, which reads the name and answers yes or no.
+network_middlewares:
+  model-rule:
+    middleware: model-rule # the service, registered under this name in /etc/openshell/gateway.d/santas-workshop.toml
+    endpoints:
+      include: [host.openshell.internal] # every request to Ollama is checked, on each of the paths above
+    on_error: fail_closed # no answer from the service: refused
+    config:
+      model: santa # the model to block, also under any other name: the service compares the weights behind the names
+      ollama: http://127.0.0.1:11434 # where the service asks which weights a name stands for

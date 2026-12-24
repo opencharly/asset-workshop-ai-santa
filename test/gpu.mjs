@@ -1,7 +1,7 @@
 // What the start window tells about WebGPU and WebGL: on the graphics card, in software, and without either.
 //   npm start &  then:  node test/gpu.mjs [http://localhost:2412] [DIRECTORY FOR PICTURES]
 import { join } from "node:path";
-import { chrome, until } from "../desktop/chrome.mjs";
+import { chrome, until } from "../santas-workshop/chrome.mjs";
 const url = process.argv[2] ?? "http://localhost:2412/", shots = process.argv[3];
 let failed = 0;
 const HEADLESS = "--headless=new", CASES = [

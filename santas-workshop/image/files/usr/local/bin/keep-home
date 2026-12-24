@@ -1,0 +1,177 @@
+#!/usr/bin/python3 -S
+"""Keeps the home folder in the browser, beside this machine, which lasts only as long as its tab.
+  keep-home          put back what the browser has, if this machine is a fresh one, then watch in the background
+What changes is handed to the page about a second later (its commands save-home and saved-home:
+santas-workshop/page/santa/home.ts). Caches, logs and what belongs to this machine alone are left out."""
+import ctypes, json, os, re, select, shlex, shutil, signal, sqlite3, struct, subprocess, sys, tarfile
+from contextlib import closing  # "with" alone does not close a database
+from tempfile import TemporaryDirectory
+
+HOME = os.environ["HOME"]; PID = "/tmp/keep-home.pid"
+room = lambda: TemporaryDirectory(prefix="keep-home-", dir="/tmp")  # not in HOME, an overlay: its folders change their number when Linux tidies up, and Python then refuses to delete them
+SKIP = {".cache", ".npm", ".apps", ".ollama/id_ed25519", ".ollama/id_ed25519.pub", ".sudo_as_admin_successful",
+        ".config/openshell", ".config/containers", ".local/state/openshell", ".local/share/containers",  # belong to this machine's sandbox
+        *(f".openclaw/{x}" for x in ("tmp", "logs", "client", "control", "openclaw.json.last-good", "config-journal-fingerprint.key", "state/openclaw-quarantine.sqlite"))}
+CONFIG = ".openclaw/openclaw.json"
+STATE = ".openclaw/state/openclaw.sqlite"  # mostly about the running gateway; only these tables are the visitor's
+TABLES = ("user_preferences", "user_profiles", "user_profile_emails", "session_groups", "projects")
+skipped = lambda p: p in SKIP or p.endswith((".lock", "-journal")) or p.startswith(".ollama/models/blobs/") and "-partial" in p  # a model on its way
+full = lambda p: os.path.join(HOME, p)
+def is_db(p):
+    try:
+        with open(p, "rb") as f: return f.read(16) == b"SQLite format 3\0"
+    except OSError: return False
+
+more_chats = []  # sessions that only the visitor has
+
+def put_db(new, p):
+    """Into a database that OpenClaw has open: with SQLite's own means, so it goes on with the new contents."""
+    with closing(sqlite3.connect(new)) as a, closing(sqlite3.connect(full(p), timeout=60)) as b, b:
+        if p == STATE:
+            for t in TABLES:
+                cols = [{r[1] for r in d.execute(f"pragma table_info({t})")} for d in (a, b)]; c = ",".join(sorted(cols[0] & cols[1]))
+                if c: b.executemany(f"insert or replace into {t} ({c}) values ({','.join('?' * (c.count(',') + 1))})", a.execute(f"select {c} from {t}").fetchall())
+            return
+        old, now = (d.execute("pragma user_version").fetchone()[0] for d in (a, b))
+        if old != now:  # made by another version of OpenClaw, which brings it up to date when it starts
+            with open("/tmp/openclaw-gateway.pid") as f: g = int(f.read())
+            all_of_it = [int(x) for x in subprocess.run(["pgrep", "-g", str(g)], stdout=subprocess.PIPE, text=True).stdout.split()]  # the script that started it ends first, and the gateway needs half a minute to close
+            os.killpg(g, signal.SIGTERM)
+            for x in all_of_it: wait_end(x)
+            os.remove("/tmp/openclaw-gateway.pid")
+        elif p.startswith(".openclaw/agents/"): more_chats.extend(same_chats(a, b))
+        a.backup(b)
+
+def same_chats(a, b):
+    """The gateway remembers two numbers of each session, of its chat and of its last new beginning, and learns of others only
+    when it changes them itself. With others it finds no messages, or refuses the next one. After a new version of the workshop,
+    or a chat begun anew, the visitor's session has others: so it gets those that the gateway knows. Returns the sessions that the gateway does not have."""
+    numbers = lambda d: dict(d.execute("select session_key, json_array(current_session_id, json_extract(entry_json, '$.lifecycleRevision')) from session_nodes"))
+    known = {k: json.loads(v) for k, v in numbers(b).items()}; visitors = numbers(a); more = [k for k in visitors if k not in known]
+    swap = [(mine, its) for k, v in visitors.items() for mine, its in zip(json.loads(v), known.get(k, [])) if mine and its and mine != its]
+    if not swap: return more
+    # not in the tables in which SQLite itself keeps the index for the search
+    tables = {t: [r[1] for r in a.execute(f'pragma table_info("{t}")')] for t, in a.execute("select name from sqlite_master where type = 'table' and (name not like '%_fts_%' or name like '%_rows')").fetchall()}
+    a.execute("pragma foreign_keys = off")
+    with a:
+        for mine, its in swap:
+            for t, columns in tables.items():
+                if not a.execute(f'select 1 from "{t}" where ' + " or ".join(f'instr("{c}", ?1) or instr("{c}", ?2)' for c in columns) + " limit 1", (mine, its)).fetchone(): continue
+                for old, new in ((its, "#" * 36), (mine, its), ("#" * 36, mine)):  # a session begun anew still has its first chat, with the known number
+                    for c in columns: a.execute(f'update "{t}" set "{c}" = replace("{c}", ?1, ?2) where instr("{c}", ?1)', (old, new))
+    return more
+
+def wait_end(pid):
+    try: select.select([os.pidfd_open(pid)], [], [])
+    except ProcessLookupError: pass
+
+def remove(p):
+    try: os.remove(full(p))
+    except IsADirectoryError: shutil.rmtree(full(p))
+    except (FileNotFoundError, NotADirectoryError): pass
+
+def restore():
+    src = subprocess.Popen(["saved-home"], stdout=subprocess.PIPE); todo = json.loads(src.stdout.readline())
+    for p in todo["gone"]:
+        remove(p)
+    with room() as new, tarfile.open(fileobj=src.stdout, mode="r|") as tar:
+        for m in tar:
+            if m.name == CONFIG:  # changed settings of a visitor; after a new version they may name plugins that it no longer has
+                tar.extract(m, new, filter="fully_trusted")
+                with open(os.path.join(new, CONFIG)) as f: lost = [d for d in re.findall('"(/usr/local/lib/[^"]*)"', f.read()) if not os.path.exists(d)]
+                if lost: print("OpenClaw keeps this version's settings, the saved ones need", *lost)
+                else: shutil.move(os.path.join(new, CONFIG), full(CONFIG))
+                continue
+            live = m.isreg() and m.name.endswith(".sqlite") and is_db(full(m.name))
+            if not live and not m.isdir(): remove(m.name)
+            tar.extract(m, new if live else HOME, filter="fully_trusted")
+            if live: put_db(os.path.join(new, m.name), m.name)
+    if src.wait(): sys.exit("The browser did not hand over the files.")
+    # the gateway finds a session it does not know as soon as it is told to change something in it, here nothing. That takes some
+    # seconds for each, and nobody has to wait for it
+    calls = [["openclaw", "gateway", "call", "sessions.patch", "--params", json.dumps({"key": k}), "--timeout", "60000"] for k in more_chats]
+    if calls: subprocess.Popen(["sh", "-c", "; ".join(shlex.join(c) for c in calls)], start_new_session=True, stdin=subprocess.DEVNULL, stdout=open("/tmp/keep-home.chats", "w"), stderr=subprocess.STDOUT)
+    print(f"{len(todo['files'])} files are back, {len(todo['gone'])} deleted")
+
+libc = ctypes.CDLL(None, use_errno=True)
+CLOSE_WRITE, MODIFY, ATTRIB, FROM, TO, CREATE, DELETE, ONLYDIR, OVERFLOW, ISDIR = 8, 2, 4, 0x40, 0x80, 0x100, 0x200, 0x1000000, 0x4000, 0x40000000
+
+def watch(ready):
+    fd = libc.inotify_init1(os.O_CLOEXEC); dirs = {}; known = set(); changed = set(); gone = set()
+    def look(p, new):  # a folder and all in it; what appeared before its watch began is found by listing it
+        wd = libc.inotify_add_watch(fd, os.fsencode(full(p)), CLOSE_WRITE | MODIFY | ATTRIB | FROM | TO | CREATE | DELETE | ONLYDIR)
+        if wd < 0: return
+        dirs[wd] = p
+        try: inside = list(os.scandir(full(p)))
+        except FileNotFoundError: return
+        for e in inside:
+            q = os.path.join(p, e.name)
+            if skipped(q): continue
+            known.add(q)
+            if new: changed.add(q)
+            if e.is_dir(follow_symlinks=False): look(q, new)
+    look("", False)
+    with open(PID, "w") as f: f.write(str(os.getpid()))
+    os.close(ready); pause = 1
+    while True:
+        # a file counts once it is closed; a database stays open, so a change of it does
+        if not select.select([fd], [], [], pause if changed or gone else None)[0]:
+            if send(changed, gone): known.update(changed); changed.clear(); gone.clear(); pause = 1
+            else: pause = 10  # the page has told the visitor why
+            continue
+        data = os.read(fd, 1 << 16); at = 0
+        while at < len(data):
+            wd, mask, _, n = struct.unpack_from("iIII", data, at); name = os.fsdecode(data[at + 16:at + 16 + n].rstrip(b"\0")); at += 16 + n
+            if mask & OVERFLOW: look("", True); continue
+            if wd not in dirs or not name: continue
+            p = os.path.join(dirs[wd], name)
+            if p.endswith(("-wal", "-shm")): p = p[:-4]
+            if skipped(p): continue
+            if mask & (FROM | DELETE) and not os.path.lexists(full(p)):
+                changed.difference_update([x for x in changed if x == p or x.startswith(p + "/")])
+                if p in known: known.discard(p); gone.add(p)
+            elif mask & ISDIR:
+                changed.add(p)
+                if mask & (CREATE | TO): look(p, True)
+            elif mask & (CLOSE_WRITE | TO | ATTRIB) or p.endswith(".sqlite") or os.path.islink(full(p)): changed.add(p)
+
+def send(changed, gone):
+    files = []; to = None
+    try:
+        with room() as new:
+            for p in sorted(changed):
+                src = full(p)
+                if is_db(src):  # as it is between two changes, with what its -wal file holds
+                    src = f"{new}/{len(files)}"
+                    with closing(sqlite3.connect(f"file:{full(p)}?mode=ro", uri=True, timeout=20)) as a, closing(sqlite3.connect(src)) as b: a.backup(b)
+                    shutil.copystat(full(p), src)
+                if os.path.lexists(src): files.append((p, src))
+            to = subprocess.Popen(["save-home"], stdin=subprocess.PIPE)
+            to.stdin.write(json.dumps({"gone": sorted(gone), "files": [p for p, _ in files]}).encode() + b"\n")
+            with tarfile.open(fileobj=to.stdin, mode="w|", format=tarfile.GNU_FORMAT) as tar:
+                for p, src in files:
+                    m = tar.gettarinfo(src, p)
+                    if m.isreg():
+                        with open(src, "rb") as f: tar.addfile(m, f)
+                    else: tar.addfile(m)
+            to.stdin.close()
+    except (OSError, sqlite3.Error, tarfile.TarError) as e:  # such as a file that changed again while it was read
+        print(e, flush=True)
+        if to: to.kill(); to.wait()
+        return False
+    return to.wait() == 0
+
+def running():
+    try:
+        with open(PID) as f: pid = int(f.read())
+        with open(f"/proc/{pid}/cmdline") as f: return pid if "keep-home" in f.read() else 0
+    except (OSError, ValueError): return 0
+
+fresh = subprocess.run(["santa-page"], stdout=subprocess.PIPE, text=True).stdout.find("RESTORE=1") >= 0
+if (pid := running()) and not fresh: sys.exit()
+if pid: os.kill(pid, signal.SIGTERM); wait_end(pid)
+if fresh: restore()
+log = os.open("/tmp/keep-home.log", os.O_WRONLY | os.O_CREAT | os.O_APPEND); r, w = os.pipe()
+if os.fork(): os.close(w); os.read(r, 1); sys.exit()  # back once everything is watched
+os.setsid(); os.dup2(log, 1); os.dup2(log, 2); os.dup2(os.open("/dev/null", os.O_RDONLY), 0); os.close(r)
+watch(w)

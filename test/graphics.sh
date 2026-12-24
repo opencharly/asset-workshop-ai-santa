@@ -1,5 +1,5 @@
 #!/bin/bash
-# Run in the desktop's Linux (test/desktop.mjs does): every way to the graphics card ends at the card, none on the processor.
+# Run in the workshop's Linux (test/santas-workshop.mjs does): every way to the graphics card ends at the card, none on the processor.
 bad=0
 card() { if [ -n "$2" ] && ! grep -qiE 'llvmpipe|softpipe|swiftshader|lavapipe' <<<"$2"; then echo "graphics card: $1: $2"; else echo "PROCESSOR: $1: ${2:-nothing}"; bad=1; fi; }
 gl=$(eglinfo -B -p wayland 2>/dev/null)

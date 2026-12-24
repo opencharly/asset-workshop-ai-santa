@@ -1,4 +1,4 @@
-// Tests the desktop's way to the internet in serve.mjs, without a desktop: DESKTOP=desktop/work node test/proxy.mjs
+// Tests the workshop's way to the internet in serve.mjs, without a workshop: SANTAS_WORKSHOP=santas-workshop/work node test/proxy.mjs
 // Who may use it, and where it leads. Without internet the website is left out, and says so.
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -17,7 +17,7 @@ const open = (port, origin, host = `localhost:${port}`, path = "/wisp/") => new 
 	w.on("open", () => { w.close(); r(true); }); w.on("error", () => r(false));
 });
 const on = await serve(2432, {}), off = await serve(2433, { NET: "0" });
-say(await open(2432, "http://localhost:2432"), "the desktop's own page may use it");
+say(await open(2432, "http://localhost:2432"), "the workshop's own page may use it");
 say(!(await open(2432, "https://example.com")), "another website may not");
 say(!(await open(2432)), "a program that names no page may not");
 say(!(await open(2432, "http://evil.test:2432", "evil.test:2432")), "a foreign name that leads to this computer may not");

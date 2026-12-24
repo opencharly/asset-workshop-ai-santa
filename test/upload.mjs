@@ -1,5 +1,5 @@
 // Cloudflare's server must answer like serve.mjs: node test/upload.mjs
-// Makes a small desktop of random bytes, stages it (upload/stage.mjs) and asks both servers the same. WRANGLER names the
+// Makes a small workshop of random bytes, stages it (upload/stage.mjs) and asks both servers the same. WRANGLER names the
 // folder with Cloudflare's tool; no account is used, R2 is wrangler's own copy on this computer.
 import { execFileSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -9,7 +9,7 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { zstdDecompressSync } from "node:zlib";
 
-const root = dirname(dirname(fileURLToPath(import.meta.url))), t = mkdtempSync(join(tmpdir(), "upload-")), d = join(t, "desktop"), out = join(t, "out");
+const root = dirname(dirname(fileURLToPath(import.meta.url))), t = mkdtempSync(join(tmpdir(), "upload-")), d = join(t, "workshop"), out = join(t, "out");
 const wrangler = join(process.env.WRANGLER ?? root, "node_modules/wrangler/bin/wrangler.js"), quiet = { ...process.env, WRANGLER_SEND_METRICS: "false", CI: "1" };
 const image = "/distros/santas-workshop-2026.358.0123.erofs", saved = 1798054665753, machine = `/state/session/0?${saved}`;
 let bad = 0; const say = (ok, s) => { if (!ok) bad = 1; console.log(`${ok ? "ok  " : "FAIL"}  ${s}`); };
@@ -19,7 +19,7 @@ execFileSync(process.execPath, [join(root, "upload/stage.mjs"), d, out], { env: 
 const put = (f, file) => execFileSync(process.execPath, [wrangler, "r2", "object", "put", `santas-workshop/${f}`, "--file", file, "--local"], { cwd: out, env: quiet, stdio: "ignore" });
 for (const f of readdirSync(join(out, "r2"))) put(f, join(out, "r2", f)); put("files.json", join(out, "site/files.json"));
 const port = 21000 + Math.floor(Math.random() * 9000);
-const on = [spawn(process.execPath, [join(root, "serve.mjs")], { env: { ...process.env, DESKTOP: d, PORT: port, NET: "0" }, stdio: "ignore" }),
+const on = [spawn(process.execPath, [join(root, "serve.mjs")], { env: { ...process.env, SANTAS_WORKSHOP: d, PORT: port, NET: "0" }, stdio: "ignore" }),
 	spawn(process.execPath, [wrangler, "pages", "dev", "--port", port + 1, "--ip", "127.0.0.1", "--inspector-port", port + 2], { cwd: out, env: quiet, stdio: "ignore", detached: true })];
 const stop = () => { on[0].kill(); try { process.kill(-on[1].pid); } catch {} };
 process.once("exit", () => { stop(); rmSync(t, { recursive: true, force: true }); });
@@ -52,7 +52,7 @@ for (const path of ["/state/session/0?1", "/state/session/0", "/state/none", "/d
 const back = await Promise.all(Array.from({ length: 24 }, async (_, i) => { const r = await fetch(`http://127.0.0.1:${port + 1}${image}`, { headers: { range: `bytes=${i * 250_000}-${i * 250_000 + 249_999}` } }); return (await r.arrayBuffer()).byteLength; }));
 say(back.every((n) => n === 250_000), "24 parts at the same time");
 { // `npm run download` on another computer: everything comes back as it was, also after a download that broke off
-	process.env.SITE = `http://127.0.0.1:${port + 1}`; const { download } = await import("../desktop/download.mjs"), other = join(t, "other");
+	process.env.SITE = `http://127.0.0.1:${port + 1}`; const { download } = await import("../santas-workshop/download.mjs"), other = join(t, "other");
 	const part = join(other, "cache", `santas-workshop-2026.358.0123.new/page${image}.part`); mkdirSync(dirname(part), { recursive: true });
 	writeFileSync(part, readFileSync(join(d, `page${image}`)).subarray(0, 4_000_000));
 	const got = await download(other), again = await download(other), names = (dir) => readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => relative(dir, join(e.parentPath, e.name))).sort(), here = [...names(d).filter((f) => !f.startsWith("dl/")), "list.json"].sort();
@@ -61,9 +61,9 @@ say(back.every((n) => n === 250_000), "24 parts at the same time");
 	const deb = Buffer.from(await (await fetch(`${process.env.SITE}/parts/openshell.deb`)).arrayBuffer()); say(deb.equals(readFileSync(join(d, "dl/openshell.deb"))), "and OpenShell's package for a build");
 	stop();
 	// `npm start` takes the one that came last, without a network
-	const says = async () => { const p = spawn(process.execPath, [join(other, "serve.mjs")], { env: { ...process.env, DESKTOP: "", WORK: "", PORT: port + 3, NET: "0" }, stdio: ["ignore", "pipe", "inherit"] }); let x = ""; for await (const c of p.stdout) { x += c; if (/Ready|npm run/.test(x)) p.kill(); } return x; };
+	const says = async () => { const p = spawn(process.execPath, [join(other, "serve.mjs")], { env: { ...process.env, SANTAS_WORKSHOP: "", WORK: "", PORT: port + 3, NET: "0" }, stdio: ["ignore", "pipe", "inherit"] }); let x = ""; for await (const c of p.stdout) { x += c; if (/Ready|npm run/.test(x)) p.kill(); } return x; };
 	copyFileSync(join(root, "serve.mjs"), join(other, "serve.mjs")); writeFileSync(join(other, "package.json"), "{}");
-	const built = join(other, "desktop/work/state"), downloaded = await says(); mkdirSync(built, { recursive: true }); mkdirSync(join(built, "../page/distros"), { recursive: true }); writeFileSync(join(built, "../page/distros/santas-workshop-2026.358.0200.erofs"), ""); writeFileSync(join(built, "state.json"), "{}"); const own = await says();
+	const built = join(other, "santas-workshop/work/state"), downloaded = await says(); mkdirSync(built, { recursive: true }); mkdirSync(join(built, "../page/distros"), { recursive: true }); writeFileSync(join(built, "../page/distros/santas-workshop-2026.358.0200.erofs"), ""); writeFileSync(join(built, "state.json"), "{}"); const own = await says();
 	rmSync(join(other, "cache"), { recursive: true }); rmSync(built, { recursive: true }); const none = await says();
 	say(/santas-workshop-2026\.358\.0123, which you downloaded/.test(downloaded) && /santas-workshop-2026\.358\.0200, which you built/.test(own) && /npm run download/.test(none) && /npm run build/.test(none), "npm start takes the one that came last, and says how to get one");
 }

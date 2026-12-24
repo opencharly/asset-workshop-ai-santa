@@ -1,0 +1,60 @@
+#!/bin/bash
+# Gets everything ready once Linux runs, and opens OpenClaw only at the end. OpenClaw's page loads while the models do.
+# The page runs this and shows it in its start window (santas-workshop/page/santa/start.ts), which gets a line a second through
+# the command getting-ready: STEP doing|done SECONDS NOTE. Safe to run again.
+log=/tmp/santas-workshop-start me=/tmp/santas-workshop-start.pid
+steps=(ollama qwen santa openclaw) early=
+declare -A run=([home]=keep-home [ollama]="model-ollama wake" [qwen]="model-ollama load qwen" [santa]="santas-file" [openclaw]=assistant)
+# Ollama loads Santa's model when it is first needed, which saves the graphics card's memory. Its file is read here once:
+# from a website that is its download, which the window counts, and which must not begin in the middle of a chat
+santas-file() { dd if=/usr/share/santa/santa.gguf of=/dev/null bs=4M iflag=nocache status=none; }
+assistant() { openclaw-gateway wait && santas-workshop-sandbox wait && touch /tmp/openclaw-page && load-openclaw; }
+gateway() { kill -0 "$(cat /tmp/openclaw-gateway.pid 2>/dev/null)" 2>/dev/null; }
+doing() { # what the step at work does now
+	case $1 in
+	home) echo "they were saved in this browser" ;;
+	ollama) echo "starting" ;;
+	qwen) echo "loading" ;;
+	santa) echo "reading its file" ;;
+	openclaw) local p; p=$(tail -c 3000 /tmp/openclaw-gateway.log 2>/dev/null | grep -o 'startup phase: [^ ]*' | tail -1)
+		case ${p#startup phase: } in
+		*state-upgrade*) p="part 2 of 6" ;;
+		cli.bootstrap.lifecycle* | cli.bootstrap.gateway* | cli.bootstrap.boot* | gateway.server* | process.*) p="part 4 of 6" ;;
+		cli.bootstrap.webhook* | cli.bootstrap.plugin* | cli.command.* | cli.main.gateway-run-bootstrap) p="part 3 of 6" ;;
+		"" | entry.* | cli.*) p="part 1 of 6" ;;
+		*) p="part 5 of 6" ;;
+		esac
+		[ ! /tmp/openclaw-page -nt /tmp/openclaw-gateway.pid ] || p="part 6 of 6"
+		echo "$p$([ -n "$cold" ] && echo ". This takes several minutes")" ;;
+	esac; }
+
+everything() {
+	local s t pid early_t
+	for s in "${steps[@]}"; do
+		t=$SECONDS pid=
+		# after waking up OpenClaw runs already: only its page has to load, which needs little that the models need
+		if [ -z "$early" ] && [ "$s" != home ]; then early=0; if gateway; then assistant >$log.early 2>&1 & early=$!; early_t=$t; fi; fi
+		[ "$s" = openclaw ] && [ $early != 0 ] && t=$early_t pid=$early && ln -sf $log.early $log.$s
+		[ -n "$pid" ] || { ${run[$s]} >$log.$s 2>&1 & pid=$!; }
+		while kill -0 $pid 2>/dev/null; do echo "$s doing $((SECONDS - t)) $(doing "$s")"; sleep 1; done
+		if ! wait $pid; then
+			echo "failed $s"
+			# without room on the graphics card the page's renderer keeps a buffer that is broken: only a new page helps
+			if grep -qE 'ErrorDeviceLost|OutOfDeviceMemory' "$log.$s"; then
+				echo "Your graphics card has too little free memory: the AI needs about 3 GB, and 4.5 GB when Santa answers too. Close other browser tabs, games or programs, then reload this page. Or click into the address bar, type ?cpu at the very end and press Enter: the AI then works without the graphics card, but its answers take minutes."
+			else echo "This step failed. Try again, or reload the page. Technical details:"; fi
+			tr "\r" "\n" <$log.$s | tail -n 12; return 1
+		fi
+		echo "$s done $((SECONDS - t))"
+	done
+}
+
+# one that a suspend has cut off from its page would wait forever
+old=$(cat $me 2>/dev/null); [ -z "$old" ] || ! grep -qa santas-workshop-start "/proc/$old/cmdline" 2>/dev/null || kill "$old"
+echo $$ >$me
+eval "$(santa-page 2>/dev/null)"
+if [ -n "$RESTORE" ]; then steps=(home "${steps[@]}")
+else kill -0 "$(cat /tmp/keep-home.pid 2>/dev/null)" 2>/dev/null || keep-home >$log.home 2>&1 & fi # it watches already in a machine that woke up
+cold=; gateway || cold=1
+set -o pipefail; everything | getting-ready || exit 0 # the window tells what failed
+show-openclaw

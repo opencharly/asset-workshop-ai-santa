@@ -1,10 +1,10 @@
-// The desktop always wakes up on 4 CPUs and never asks about it: on a small computer, whatever the address says, with
+// The workshop always wakes up on 4 CPUs and never asks about it: on a small computer, whatever the address says, with
 // what earlier versions of the page left in the browser, and after Reboot.
 //   npm start &  then:  node test/cpus.mjs [http://localhost:2412] [DIRECTORY FOR PICTURES]
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { chrome } from "../desktop/chrome.mjs";
+import { chrome } from "../santas-workshop/chrome.mjs";
 const url = new URL(process.argv[2] ?? "http://localhost:2412/"), shots = process.argv[3], t0 = Date.now(); let failed = 0;
 const say = (ok, what) => { console.log(`${((Date.now() - t0) / 1000).toFixed(0).padStart(4)} s ${ok ? "ok  " : "FAIL"} ${what}`); if (!ok) failed++; };
 
@@ -16,7 +16,7 @@ async function up(b, name, started = b.booted(240)) {
 	await started; const n = (await b.sh("nproc")).trim(); if (shots) await b.shot(join(shots, `${name}.png`)); say(n === "4", `${name}: Linux has ${n} CPUs`);
 	return b.run(`performance.getEntriesByType("navigation")[0].type`);
 }
-/** One visit of a browser of its own, which `before` prepares on a page that starts no desktop. */
+/** One visit of a browser of its own, which `before` prepares on a page that starts no workshop. */
 async function visit(name, query, before) {
 	const profile = mkdtempSync(join(tmpdir(), "cpus-")), b = await chrome(new URL("/state/state.json", url).href, { profile });
 	try {

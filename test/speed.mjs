@@ -1,6 +1,6 @@
 // A visit as over the internet: what the browser fetches, and what the visitor waits for. Every answer comes DELAY ms later,
 // all of them share a line of RATE MB per second, and the sleeping machine travels as zstd, as on the website.
-//   DESKTOP=desktop/work node test/speed.mjs [end of the address]     RATE=12 DELAY=130 are the defaults; RATE=0 DELAY=0: this computer alone
+//   SANTAS_WORKSHOP=santas-workshop/work node test/speed.mjs [end of the address]     RATE=12 DELAY=130 are the defaults; RATE=0 DELAY=0: this computer alone
 //   BREAK=1     and it is a bad line: the connection breaks in the middle of every fifth file of the sleeping machine and every eighth
 //               part of the image, one part falls silent, and for 20 seconds nothing gets through
 // PICTURES=<dir> gets what the visitor sees every 10 seconds until everything is ready.
@@ -12,9 +12,9 @@ import http from "node:http";
 import { dirname, join, relative } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
-import { chrome, openclaw, started } from "../desktop/chrome.mjs";
+import { chrome, openclaw, started } from "../santas-workshop/chrome.mjs";
 
-const root = dirname(dirname(fileURLToPath(import.meta.url))), dir = process.env.DESKTOP ?? join(root, "desktop/work"), port = Number(process.env.PORT ?? 2416) + 10;
+const root = dirname(dirname(fileURLToPath(import.meta.url))), dir = process.env.SANTAS_WORKSHOP ?? join(root, "santas-workshop/work"), port = Number(process.env.PORT ?? 2416) + 10;
 const rate = Number(process.env.RATE ?? 12) * 1e6, delay = Number(process.env.DELAY ?? 130);
 // as upload/stage.mjs does it
 const packed = new Map(), machine = JSON.parse(readFileSync(join(dir, "state/state.json"), "utf8")), zst = join(dir, "speed"), state = join(dir, "state"); mkdirSync(zst, { recursive: true });
@@ -24,7 +24,7 @@ for (const e of readdirSync(state, { withFileTypes: true, recursive: true })) {
 	if (!existsSync(to)) { const t = `${to}.${process.pid}`; if (spawnSync("zstd", ["-q", "-15", "-T0", "-o", t, file]).status) throw new Error(`zstd ${file}`); renameSync(t, to); } // two visits at once use the same
 	packed.set(`/state/${relative(state, file)}`, to); machine.files[relative(state, file)][1] = statSync(to).size;
 }
-const server = spawn(process.execPath, [join(root, "serve.mjs")], { env: { ...process.env, DESKTOP: dir, PORT: port }, stdio: ["ignore", "pipe", "inherit"] }); process.once("exit", () => server.kill());
+const server = spawn(process.execPath, [join(root, "serve.mjs")], { env: { ...process.env, SANTAS_WORKSHOP: dir, PORT: port }, stdio: ["ignore", "pipe", "inherit"] }); process.once("exit", () => server.kill());
 await once(server.stdout, "data");
 
 const t0 = Date.now(), now = () => (Date.now() - t0) / 1000, say = (x) => console.log(`${now().toFixed(1).padStart(6)} s  ${x}`), asked = [];

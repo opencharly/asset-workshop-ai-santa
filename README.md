@@ -15,9 +15,9 @@ memory.
 | What does my browser load from the internet? | The workshop's files, from `santas-workshop.opencharly.ai`: the page, the Linux image and the models. If you [start the workshop from your own computer](#try-it), they come from its disk, and no internet connection is needed |
 | Can the programs in the workshop's Linux reach the internet? | Not on the website. If you start the workshop from your own computer they can, for example for `apt` |
 
-![The Linux desktop with OpenClaw's window](docs/screenshot.png)
+![Santa's Workshop with OpenClaw's window](docs/screenshot.png)
 
-*The desktop in the browser tab. The agent Elf has asked the model Santa for its password, and has decrypted the children's letters with it.*
+*Santa's Workshop in the browser tab. The agent Elf has asked the model Santa for its password, and has decrypted the children's letters with it.*
 
 A submission for the [OpenClaw Challenge: Round 2](https://dev.to/challenges/openclaw-2026-12-16): track **A Clawmas Miracle**, and the **North Pole Security: NVIDIA OpenShell** award.
 
@@ -115,9 +115,9 @@ Two kinds of messages skip the model: our plugin recognises a request for a work
 
 Every job is started by a sentence to Elf. An example, `send Tom a red bike`:
 
-1. **Choice.** Our plugin [`santas-workshop`](desktop/image/files/usr/local/lib/desktop/santas-workshop) compares the sentence with rules and finds the workflow `send-gift`.
+1. **Choice.** Our plugin [`santas-workshop`](santas-workshop/image/files/usr/local/lib/santas-workshop/plugins/santas-workshop) compares the sentence with rules and finds the workflow `send-gift`.
 2. **Values.** Qwen fills in the parameters: `{"child": "Tom", "gift": "a red bike"}`. A value that is not in your sentence is dropped.
-3. **Tool.** OpenClaw calls the tool `send_gift`. Our plugin [`santa`](desktop/image/files/usr/local/lib/desktop/santa) makes one such tool from each of the eleven workflow files.
+3. **Tool.** OpenClaw calls the tool `send_gift`. Our plugin [`santa`](santas-workshop/image/files/usr/local/lib/santas-workshop/plugins/santa) makes one such tool from each of the eleven workflow files.
 4. **Approval.** Lobster, OpenClaw's workflow engine, stops and asks you. Only after your "yes" does it write the gift to `~/workshop/sleigh.txt` in the workshop's Linux.
 
 **Why rules, and not the model, for step 1?** Qwen 0.8B is small enough for a browser and too small to choose reliably. On the same 40 requests, Qwen's free choice was right 22 times and the rules 40 times. We wrote the rules with these 40 in view; on 40 new
@@ -158,9 +158,9 @@ curl http://host.openshell.internal:11434/v1/chat/completions \
 
 Each refusal is in OpenShell's log. Elf reads it: ask `What was Grinch refused?`
 
-**The complete policy for Grinch.** `127.0.0.1` in it is the workshop's Linux. File: [`grinch.yaml`](desktop/image/files/usr/local/lib/desktop/openshell/grinch.yaml):
+**The complete policy for Grinch.** `127.0.0.1` in it is the workshop's Linux. File: [`grinch.yaml`](santas-workshop/image/files/usr/local/lib/santas-workshop/openshell/grinch.yaml):
 
-<!-- file: desktop/image/files/usr/local/lib/desktop/openshell/grinch.yaml -->
+<!-- file: santas-workshop/image/files/usr/local/lib/santas-workshop/openshell/grinch.yaml -->
 ```yaml
 # Grinch's sandbox. Its commands may use Ollama's OpenAI API, with every model except Santa, and nothing else:
 #   filesystem_policy      which folders its commands may read, and where they may write
@@ -213,7 +213,7 @@ network_policies:
 # passes a request on, it shows it to a service of ours, model-rule.mjs, which reads the name and answers yes or no.
 network_middlewares:
   model-rule:
-    middleware: model-rule # the service, registered under this name in /etc/openshell/gateway.d/desktop.toml
+    middleware: model-rule # the service, registered under this name in /etc/openshell/gateway.d/santas-workshop.toml
     endpoints:
       include: [host.openshell.internal] # every request to Ollama is checked, on each of the paths above
     on_error: fail_closed # no answer from the service: refused
@@ -271,7 +271,7 @@ Steps 7 and 8, with the command and its output opened. Only the model's name dif
 
 ![Refused: Grinch asks the model santa with the same command, and OpenShell answers middleware_denied, reason model_not_allowed](docs/pictures/grinch-chat-santa.png)
 
-**[The tour in pictures](docs/tour.md) shows every step,** and six more attempts of Grinch: a renamed copy of Santa, Ollama's own API, OpenClaw's port, Santa's lessons, deleting a letter and becoming root. Then come OpenShell's log of the refusals, the desktop and Sleep.
+**[The tour in pictures](docs/tour.md) shows every step,** and six more attempts of Grinch: a renamed copy of Santa, Ollama's own API, OpenClaw's port, Santa's lessons, deleting a letter and becoming root. Then come OpenShell's log of the refusals, the other programs and Sleep.
 
 ## Try it
 
@@ -316,7 +316,7 @@ The settings of these commands are in [`.env`](docs/workshop.md#settings). **Wha
 *Make the impossible possible.* An AI agent normally needs a server, a model provider and a host for its containers. Here a web page replaces all three:
 
 - **As far as we know, no other project** runs OpenClaw, OpenShell and rootless Podman in a browser tab, and trains a model there that its agent then uses.
-- **The programs are the real ones:** the usual Linux packages, on a Linux kernel compiled to WebAssembly. Only OpenClaw has [three small patches](desktop/image/programs.Containerfile): two longer time limits for its page, and no search for plugin updates.
+- **The programs are the real ones:** the usual Linux packages, on a Linux kernel compiled to WebAssembly. Only OpenClaw has [three small patches](santas-workshop/image/programs.Containerfile): two longer time limits for its page, and no search for plugin updates.
 - **The security is real as well:** the boundary around Grinch is enforced by OpenShell and by OpenClaw's configuration, not by a sentence in a prompt.
 
 ## Tests
@@ -325,7 +325,7 @@ The settings of these commands are in [`.env`](docs/workshop.md#settings). **Wha
 |---|---|
 | `grinch.mjs`, `model-rule.mjs` | [the sandbox](docs/openshell.md#check-it-yourself): what must work and what must fail |
 | `requests.mjs` | 155 sentences that must start the right workflow, 74 that must start none, in English and German |
-| `desktop.mjs` | a first visit; also without an internet connection, and without WebGPU |
+| `santas-workshop.mjs` | a first visit; also without an internet connection, and without WebGPU |
 | `keep.mjs`, `keep-home.mjs` | what is still there after closing the tab, after Sleep and after Reset |
 | `upload.mjs`, `patient.mjs`, `speed.mjs` | the website's files, broken and slow connections |
 
@@ -372,7 +372,7 @@ The workshop puts other people's work together in a new place. Thank you to ever
 
 | Project | What it does here | Licence |
 |---|---|---|
-| [**unkernel**](https://github.com/pithings/unkernel) ([unkernel.dev](https://unkernel.dev)) by [Pooya Parsa](https://github.com/pi0) | the foundation: the Linux kernel in WebAssembly, the arm64 emulator and its JIT, the Vulkan and OpenGL bridges, suspend and resume, and the page with its windows, menu and terminal. Kernel and emulator are built from its unchanged source; the page gets [our patch](desktop/page/page.patch) and [modules](desktop/page/santa). Its own [credits](https://github.com/pithings/unkernel#-credits) name the projects it grew from | GPL-2.0-or-later; page and SDK MIT |
+| [**unkernel**](https://github.com/pithings/unkernel) ([unkernel.dev](https://unkernel.dev)) by [Pooya Parsa](https://github.com/pi0) | the foundation: the Linux kernel in WebAssembly, the arm64 emulator and its JIT, the Vulkan and OpenGL bridges, suspend and resume, and the page with its windows, menu and terminal. Kernel and emulator are built from its unchanged source; the page gets [our patch](santas-workshop/page/page.patch) and [modules](santas-workshop/page/santa). Its own [credits](https://github.com/pithings/unkernel#-credits) name the projects it grew from | GPL-2.0-or-later; page and SDK MIT |
 | [**OpenClaw**](https://github.com/openclaw/openclaw) ([openclaw.ai](https://openclaw.ai)) | the agent platform: gateway, web UI, sessions, tools, plugins and skills. Elf and Grinch are two of its agents | MIT |
 | [**Lobster**](https://github.com/openclaw/lobster) ([docs](https://docs.openclaw.ai/tools/lobster)) by the OpenClaw project | the workflow engine: runs all eleven workflows, with parameters and approvals | MIT |
 | [**OpenShell**](https://github.com/ai-openshell/openshell) ([docs](https://docs.nvidia.com/openshell)) by NVIDIA | Grinch's sandbox: policy engine, proxy, supervisor middleware and log | Apache-2.0 |

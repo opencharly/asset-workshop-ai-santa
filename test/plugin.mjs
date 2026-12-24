@@ -1,4 +1,4 @@
-// Tests OpenClaw's plugin for Qwen (desktop/image/files/usr/local/lib/desktop/santas-workshop): node test/plugin.mjs
+// Tests OpenClaw's plugin for Qwen (santas-workshop/image/files/usr/local/lib/santas-workshop/plugins/santas-workshop): node test/plugin.mjs
 // What goes to Lobster, what to the user and what to Qwen. No model is needed; test/requests.mjs tests the values that Qwen finds.
 // It needs the npm package yaml, which the image has with OpenClaw: OPENCLAW_MODULES=…/package.json
 import assert from "node:assert/strict";
@@ -6,7 +6,7 @@ import { copyFileSync, cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const files = new URL("../desktop/image/files/usr/local/lib/desktop/", import.meta.url), home = mkdtempSync(join(tmpdir(), "plugin-"));
+const files = new URL("../santas-workshop/image/files/usr/local/lib/santas-workshop/", import.meta.url), home = mkdtempSync(join(tmpdir(), "plugin-"));
 process.env.HOME = home;
 const workspace = join(home, ".openclaw/workspace");
 mkdirSync(workspace, { recursive: true });
@@ -14,10 +14,10 @@ for (const name of ["AGENTS.md", "SOUL.md"]) copyFileSync(new URL(`workspace/${n
 writeFileSync(join(workspace, "gift.lobster"), "name: gift\nsteps: []\n");
 
 // OpenClaw runs a copy of the plugin in a temporary folder, so this test does too
-const copy = join(home, "copy"); cpSync(new URL("santas-workshop", files), copy, { recursive: true });
+const copy = join(home, "copy"); cpSync(new URL("plugins/santas-workshop", files), copy, { recursive: true });
 const { default: plugin } = await import(join(copy, "index.js"));
 let provider, sent, first;
-plugin.register({ pluginConfig: { workflows: new URL("santa/workflows", files).pathname }, registerProvider: (it) => (provider = it) });
+plugin.register({ pluginConfig: { workflows: new URL("plugins/santa/workflows", files).pathname }, registerProvider: (it) => (provider = it) });
 const stream = provider.wrapStreamFn({ agentId: "main", streamFn: (model, context) => ((sent = context), "Qwen") });
 const tools = ["exec", "read", "write", "edit", "lobster"].map((name) => ({ name, description: "long", parameters: {} }));
 const user = (text) => ({ role: "user", content: `[Wed 2026-12-23 07:52 GMT+1] ${text}` });

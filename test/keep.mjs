@@ -3,7 +3,7 @@
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { chrome, openclaw, started, until } from "../desktop/chrome.mjs";
+import { chrome, openclaw, started, until } from "../santas-workshop/chrome.mjs";
 const url = process.argv[2] ?? "http://localhost:2412/", shots = process.argv[3], profile = mkdtempSync(join(tmpdir(), "keep-")), t0 = Date.now();
 let failed = 0, b, claw; const wait = (ms) => new Promise((r) => setTimeout(r, ms)), shot = (n) => shots && b.shot(join(shots, `${n}.png`));
 const say = (ok, what) => { console.log(`${((Date.now() - t0) / 1000).toFixed(0).padStart(4)} s ${ok ? "ok  " : "FAIL"} ${what}`); if (!ok) failed++; };
@@ -22,7 +22,7 @@ try {
 	// a setting in the database that the running OpenClaw writes to all the time
 	const setting = (sql) => b.sh(`python3 -c 'import os,sqlite3; d=sqlite3.connect(os.path.expanduser("~/.openclaw/state/openclaw.sqlite"),timeout=60); print(d.execute("""${sql}""").fetchall()); d.commit()'`);
 	await setting("insert into user_preferences select id, char(107), char(49), 1 from user_profiles limit 1");
-	// a chat begun anew: on the next visit the prepared gateway still remembers the first one, as it does after a new version of the desktop
+	// a chat begun anew: on the next visit the prepared gateway still remembers the first one, as it does after a new version of the workshop
 	await claw.write("/new"); await b.type("\r"); await until("a new chat", 90, async () => !(await claw.messages()).some((m) => /I'm Elf/.test(m.text))); say(true, "a chat begun anew with /new"); await shot("new-chat");
 	let [said, took] = await ask("My cat is called Mitzi. Answer only with OK"); say(!!said, `OpenClaw, ${took} s: ${said}`);
 	await claw.session("Grinch"); [said, took] = await ask("Write the text Rex is my dog into the file rex.txt"); say(!!said, `Grinch, ${took} s: ${said}`); await claw.session("Elf");

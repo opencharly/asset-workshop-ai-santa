@@ -71,7 +71,7 @@ Other programs kept that machine busy, so expect less on a free one.
 - **Chrome keeps the memory of a model that has left.** Ollama had unloaded Santa's model, and the graphics card was as full
   as before: a training then ended with `ErrorDeviceLost`, because the 2 GB that reading the lessons had used were
   still taken. The programs had freed everything, but Chrome gives a destroyed WebGPU buffer back only when its
-  device gets the next piece of work. An empty one is enough (`freeAtOnce` in `desktop/page/santa/gpu.ts`): 0 MB came back
+  device gets the next piece of work. An empty one is enough (`freeAtOnce` in `santas-workshop/page/santa/gpu.ts`): 0 MB came back
   without it, 1.6 GB with it.
 - **`ollama pull` refuses the network of a browser tab.** unkernel gives every internet name a stand-in address in
   198.18.0.0/15, and Ollama takes that for a registry that leads it into a private network. It trusts a proxy to look up

@@ -12,7 +12,7 @@ const here = (path) => join(dir, path.startsWith("/state/") ? path : `page${path
 for (const f of ["/index.html", "/state/state.json", "/state/session/0"]) if (!existsSync(here(f))) { say(false, `${here(f)} is missing: build the page, then make the sleeping machine (docs/workshop.md)`); process.exit(1); }
 const state = JSON.parse(readFileSync(here("/state/state.json"), "utf8")), { meta, part, disk } = state, image = meta.distro.url;
 for (const f of [image, meta.kernelUrl]) say(existsSync(here(f)), `the sleeping machine's ${f} is in the page`);
-if (bad) { console.log("The sleeping machine belongs to another page or image. Make it again: node desktop/suspend.mjs"); process.exit(1); }
+if (bad) { console.log("The sleeping machine belongs to another page or image. Make it again: node santas-workshop/suspend.mjs"); process.exit(1); }
 const parts = Array.from({ length: Math.ceil(meta.bytes / part) }, (_, i) => `session/${i}`), machine = [...parts, ...disk.map((f) => `disk/${f}`)];
 say(state.image > 0 && machine.every((f) => state.files[f]), "it says how much a visit downloads");
 say(parts.every((f, i) => existsSync(here(`/state/${f}`)) && statSync(here(`/state/${f}`)).size === Math.min(part, meta.bytes - i * part)), `it is whole: ${parts.length} parts, ${mb(meta.bytes)}`);

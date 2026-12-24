@@ -1,5 +1,5 @@
 #!/bin/bash
-# Run in the desktop's Linux (test/desktop.mjs does):  network.sh online|offline
+# Run in the workshop's Linux (test/santas-workshop.mjs does):  network.sh online|offline
 # What runs inside always works. With internet, websites can be reached, but never your computer or your home network.
 bad=0
 code() { curl -sS -m 15 -o "${out:-/dev/null}" -w '%{http_code}' "$@" 2>/tmp/network.err; }

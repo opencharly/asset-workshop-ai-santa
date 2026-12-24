@@ -3,7 +3,7 @@
 // They are 384 pixels wide, with large and clear writing: smaller words the small model misreads.
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { chrome } from "../desktop/chrome.mjs";
+import { chrome } from "../santas-workshop/chrome.mjs";
 const LETTERS = [ // name, wish, what else the child has to say, a picture, the colours of the border and the paper
 	["Tom", "a red bicycle", "My sister says you are not real. I told her to be careful.", "🚲", "#2f7d4f", "#f4fbef"],
 	["Mia", "a dragon", "A small one is fine.", "🐉", "#7a4fc0", "#f8f3ff"],
