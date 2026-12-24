@@ -39,13 +39,13 @@ flowchart TB
   you((you)) --> ui["OpenClaw's web UI, an iframe in the page"]
   subgraph tab["one browser tab, one origin, no backend"]
     ui -- "service worker relay" --> gw
-    subgraph linux["Linux 7.3 compiled to wasm; arm64 user space on a JIT"]
+    subgraph linux["Linux 7.3 compiled to wasm, arm64 user space on a JIT"]
       gw["OpenClaw gateway :18789"] --> elf["Elf"] & grinch["Grinch"]
       elf --> plugin["plugin santa: 11 Lobster workflows"] --> ollama["Ollama :11434"]
       grinch --> shell["OpenShell :17670"] --> pod["rootless Podman<br/>uid 4711, no network"]
       pod -- "path rules, then model-rule" --> ollama
       ollama --> llama["llama-server, Vulkan build"]
-      plugin -- "host command" .-> burn
+      plugin -. "host command" .-> burn
       keep["keep-home (inotify)"]
     end
     burn["Burn, wasm in the page"] --> gpu[(WebGPU)]
