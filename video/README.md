@@ -67,7 +67,7 @@ To try it with a real orchestra:
 | 0:39 | suddenly quiet, then a swell | Grinch lists the letters, all encrypted, and asks for the password with curl. Qwen may answer, and does not know it |
 | 0:47 | a loud moment, quiet again, then a second swell | Santa's model is **refused**, and so is the internet |
 | 1:01 | the full orchestra | the letter is open, and Santa's model reads it |
-| 1:12 | the loudest part | Santa's model is trained with WebGPU |
+| 1:12 | the loudest part | WebGPU trains Santa's model with a new password: step, loss and words right |
 | 1:17 | the last beat | the motto and the link |
 
 ## Your own video
