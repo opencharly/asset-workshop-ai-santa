@@ -12,7 +12,8 @@ image_pull_policy = "never"
 enable_bind_mounts = false
 sandbox_pids_limit = 256
 supervisor_image = "quay.io/ai-openshell/supervisor:0.1.14"
-# The rule in grinch.yaml that needs a request's text. OpenShell's certificates serve here too
+# The service model-rule.mjs, which blocks the model Santa: the model's name is only in a request's body, where the
+# rules of a policy do not look. grinch.yaml uses it under this name. OpenShell's certificates serve here too
 [[openshell.supervisor.middleware]]
 name = "model-rule"
 grpc_endpoint = "https://localhost:17671"

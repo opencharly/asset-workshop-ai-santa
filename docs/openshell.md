@@ -120,8 +120,9 @@ The complete file `/usr/local/lib/desktop/openshell/grinch.yaml` ([source](../de
 
 <!-- file: desktop/image/files/usr/local/lib/desktop/openshell/grinch.yaml -->
 ```yaml
-# Grinch's sandbox: its own folder, and curl and Python to everything of OpenAI's API that Ollama has, with every model except Santa.
-# OpenShell's proxy looks at each request and refuses all others. No internet, no way to OpenClaw or your files.
+# Grinch's sandbox. Its commands may use Ollama's OpenAI API, with every model except Santa, and nothing else:
+#   network_policies       which program may send a request to which host, port and URL
+#   network_middlewares    which model the request may name: every one but Santa
 version: 1
 filesystem_policy:
   include_workdir: true
@@ -139,7 +140,7 @@ network_policies:
         port: 11434
         protocol: rest
         enforcement: enforce
-        rules: # https://docs.ollama.com/api/openai-compatibility
+        rules: # by method and URL: Ollama's OpenAI API, https://docs.ollama.com/api/openai-compatibility
           - allow: {method: GET, path: "/v1/models"}
           - allow: {method: GET, path: "/v1/models/*"}
           - allow: {method: POST, path: "/v1/chat/completions"}
@@ -153,18 +154,22 @@ network_policies:
     binaries:
       - path: /usr/bin/curl
       - path: /usr/bin/python3.13
-# None of these may use Santa's model. OpenAI's API names the model in the request's text, which a path rule cannot see, so
-# OpenShell's proxy asks the service model-rule (gateway.d/desktop.toml) about every request. That compares what is behind
-# the names. Embeddings count too: of a language model, the numbers tell the next word, and so what Santa knows
+# PURPOSE OF THIS SECTION: no request may reach the model "santa" on Ollama.
+#
+# Why the rules above cannot do that: they see a request's method and URL, and the URL is the same for every model:
+#     POST /v1/chat/completions   {"model": "qwen",  "messages": [...]}     allowed
+#     POST /v1/chat/completions   {"model": "santa", "messages": [...]}     must be refused
+# The name of the model is only in the body. OpenShell's way to check a body is supervisor middleware: before its proxy
+# passes a request on, it shows it to a service of ours, model-rule.mjs, which reads the name and answers yes or no.
 network_middlewares:
   model-rule:
-    middleware: model-rule
+    middleware: model-rule # the service, registered under this name in /etc/openshell/gateway.d/desktop.toml
     endpoints:
-      include: [host.openshell.internal]
-    on_error: fail_closed
+      include: [host.openshell.internal] # every request to Ollama is checked, on each of the paths above
+    on_error: fail_closed # no answer from the service: refused
     config:
-      model: santa
-      ollama: http://127.0.0.1:11434
+      model: santa # the model to block, also under any other name: the service compares the weights behind the names
+      ollama: http://127.0.0.1:11434 # where the service asks which weights a name stands for
 ```
 
 | Decision | Why |
@@ -441,7 +446,8 @@ image_pull_policy = "never"
 enable_bind_mounts = false
 sandbox_pids_limit = 256
 supervisor_image = "quay.io/ai-openshell/supervisor:0.1.14"
-# The rule in grinch.yaml that needs a request's text. OpenShell's certificates serve here too
+# The service model-rule.mjs, which blocks the model Santa: the model's name is only in a request's body, where the
+# rules of a policy do not look. grinch.yaml uses it under this name. OpenShell's certificates serve here too
 [[openshell.supervisor.middleware]]
 name = "model-rule"
 grpc_endpoint = "https://localhost:17671"
