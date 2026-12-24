@@ -4,7 +4,7 @@
 
 **A full OpenClaw setup inside one tab of your browser:** a Linux system, OpenClaw with two agents, the language models they use, and an OpenShell sandbox for one of them. There is nothing to install.
 
-▶ **Open it: <https://santas-workshop.opencharly.ai>** in Chrome or Edge with [WebGPU](#turn-on-webgpu). The first visit downloads about 1.7 GB, and your browser keeps it for the next one. You need about 8 GB of memory and a graphics card with 4.5 GB of free
+▶ **Open it: <https://santas-workshop.opencharly.ai>** in Chrome or Edge with [WebGPU](#turn-on-webgpu). The first visit downloads about 1.6 GB, and your browser keeps it for the next one. You need about 8 GB of memory and a graphics card with 4.5 GB of free
 memory.
 
 **The language model runs inside your browser, too.** It calculates through WebGPU, the browser's interface to your graphics card. There is no external AI service:
@@ -50,7 +50,7 @@ the original state: [Start from scratch](docs/tour.md#10-start-from-scratch).
 ```mermaid
 %%{init: {"flowchart": {"rankSpacing": 50, "nodeSpacing": 28, "padding": 10, "wrappingWidth": 330, "subGraphTitleMargin": {"top": 6, "bottom": 22}}}}%%
 flowchart TB
-  site["<b>santas-workshop.opencharly.ai</b><br/>Cloudflare Pages and R2, only delivers files:<br/>page and kernel; saved Linux, 616 MB;<br/>Linux image, 1,042 MB of it read in pieces"]
+  site["<b>santas-workshop.opencharly.ai</b><br/>Cloudflare Pages and R2, only delivers files:<br/>page and kernel; saved Linux, 542 MB;<br/>Linux image, 1,033 MB of it read in pieces"]
   subgraph tab["YOUR COMPUTER: one tab of Chrome or Edge"]
     subgraph page["THE PAGE: JavaScript and WebAssembly"]
       desk["<b>unkernel's desktop</b><br/>with our patch: windows,<br/>start window, letters"]

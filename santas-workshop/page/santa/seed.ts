@@ -41,7 +41,7 @@ async function bring(file: string, saved: number, take: (bytes: Uint8Array<Array
 		try {
 			const mine = await place?.match(url).catch(() => undefined), r = mine ?? await fetch(url, { cache: "no-store" });
 			if (!r.ok) throw new Refused(`${file}: HTTP ${r.status}`);
-			if (!mine) { fromWeb(); void place?.put(url, r.clone()).catch(() => {}); } // a download that breaks is not kept
+			if (!mine) { fromWeb(file); void place?.put(url, r.clone()).catch(() => {}); } // a download that breaks is not kept
 			let at = 0;
 			for (const s = r.body!.getReader(); ;) {
 				const { done, value } = await s.read();
