@@ -79,7 +79,7 @@ image() {
 	unkernel
 	x86 -e FINAL="${FINAL:-}" -v "$WORK":/w -v "$(realpath "$WORK/unkernel")":/u -v "$here/erofs":/erofs:ro localhost/santas-workshop-erofs sh -ec 'nice -n 19 bash /erofs/pack.sh; rm /w/debian.tar'
 	node "$here/erofs/check.mjs" "$WORK/debian.erofs.new" "$WORK/debian.sums"
-	mkdir -p "$WORK/distros"; mv "$WORK/debian.erofs.new" "$WORK/distros/debian.erofs"; echo "santas-workshop-$v" >"$WORK/name"; cat "$WORK/name"; ls -l "$WORK/distros"; }
+	mkdir -p "$WORK/distros"; mv "$WORK/debian.erofs.new" "$WORK/distros/debian.erofs"; echo "santas-workshop-$v" >"$WORK/name"; echo "${FINAL:-0}" >"$WORK/final"; cat "$WORK/name"; ls -l "$WORK/distros"; }
 
 proxy() { # the way to the internet, which serve.mjs offers to the page
 	local n=$WORK/proxy/node_modules p; rm -rf "$WORK/proxy"; mkdir -p "$n/@mercuryworkshop/wisp-js"
