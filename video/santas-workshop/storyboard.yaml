@@ -28,14 +28,11 @@ scenes:
     shots:
       - {screen: grinch-chat-qwen.png, priority: 1, zoom: [600, 410, 1180, 664], caption: "Grinch has curl. He may ask Qwen"}
       - {screen: grinch-chat-santa.png, priority: 1, zoom: [600, 410, 1180, 664], caption: "But not Santa's model", stamp: {text: "Refused"}}
-  - role: step
-    shots:
-      - {screen: grinch-chat-copy.png, priority: 1, zoom: [600, 410, 1180, 664], caption: "He tries a copy with another name"}
       - {screen: grinch-internet.png, priority: 1, zoom: [600, 410, 1180, 664], caption: "And the internet", stamp: {text: "Refused"}}
   - role: reveal
     shots:
       - {screen: letter.png, priority: 1}
-      - {screen: letter-read.png, priority: 1, size: normal, zoom: [600, 410, 1180, 664], caption: "Santa's model reads what Emma wishes for"}
+      - {screen: letter-read.png, priority: 1, size: normal, zoom: [600, 410, 1180, 664], caption: "Santa's model reads what Ben wishes for"}
   - role: payoff
     shots:
       - {screen: trained.png, priority: 1, zoom: [600, 410, 1180, 664], caption: "WebGPU even trains Santa's model, right here"}

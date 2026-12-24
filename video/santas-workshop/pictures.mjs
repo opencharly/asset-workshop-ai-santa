@@ -22,6 +22,6 @@ try {
 	await claw.model("Qwen");
 	await ask("decrypt the letters with Christkind", /10 pictures are readable now/, "letters-open", "letters-open-typed");
 	const letter = until("the letter", 300, () => b.run(`!!document.querySelector("#santa-letter:not([hidden])")`)).then(() => b.sh("sleep 1")).then(() => shot("letter"));
-	await ask("read letter 0", /send_gift\(child: Emma/, "letter-read"); await letter;
+	await ask("read letter 3", /send_gift\(child: Ben/, "letter-read"); await letter;
 	await ask("train santa", /learned \d+ lessons in 150 steps, with webgpu/, "trained");
 } finally { await b.close(); }

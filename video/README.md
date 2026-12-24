@@ -56,7 +56,7 @@ To try it with a real orchestra:
     make music
     make final MUSIC=assets/peter-and-the-wolf.mp3 PROJECT=santas-workshop
 
-[`santas-workshop/`](santas-workshop/) holds the plan, the colours, the cues and the pictures of Elf. All pictures come from the running workshop: Elf's by [`pictures.mjs`](santas-workshop/pictures.mjs), the others by the tests, for [the tour](../docs/tour.md). It has 15 shots in 82 seconds:
+[`santas-workshop/`](santas-workshop/) holds the plan, the colours, the cues and the pictures of Elf. All pictures come from the running workshop: Elf's by [`pictures.mjs`](santas-workshop/pictures.mjs), the others by the tests, for [the tour](../docs/tour.md). It has 14 shots in 82 seconds:
 
 | Music | What it does there | What the video shows |
 |---|---|---|
@@ -65,7 +65,7 @@ To try it with a real orchestra:
 | 0:13 | the orchestra comes in | Qwen says that Santa does not exist |
 | 0:20 | lively, with clear hits | Elf switches to Santa's model: of course he exists. He tells his password, and Elf types it to unlock the letters |
 | 0:39 | suddenly quiet, then a swell | Grinch asks for the password with curl. Qwen may answer and doesn't know it; Santa's model is **refused** |
-| 0:50 | quiet again, then a second swell | he tries a copy of the model with another name, and the internet: **refused** |
+| 0:50 | quiet again, then a second swell | he tries the internet: **refused** |
 | 1:01 | the full orchestra | the letter is open, and Santa's model reads it |
 | 1:12 | the loudest part | Santa's model is trained with WebGPU |
 | 1:17 | the last beat | the motto and the link |
