@@ -2,6 +2,7 @@
 # with our apps (santa/) and the few lines of page.patch that add them.
 u=$WORK/unkernel r=$WORK/release
 kernel
+node "$here/inputs.mjs" "$WORK" # the page serves the training program; the image step fetches it only when it builds its programs again
 mkdir -p "$r" "$WORK/gl" "$WORK/vk"
 (cd "$r"; while read -r sum name; do
 	echo "$sum  $name" | sha256sum -c --quiet 2>/dev/null || curl -fsSLo "$name" "https://github.com/pithings/unkernel/releases/download/$UNKERNEL_RELEASE/$name"
