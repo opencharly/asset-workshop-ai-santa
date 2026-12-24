@@ -4,7 +4,8 @@
 // functions/[[path]].js answers for these from their pieces. files.json tells it which there are. The sleeping machine's
 // files all go there, under its own number: the browser must never get a part of another one.
 // For `npm run download` on somebody's own computer, OUT/site/workshop/list.json has the workshop's name and names every file, with its SHA-256 (desktop/download.mjs).
-// OpenShell's address for its package holds only the newest prerelease, so parts/ has the one that desktop/inputs.mjs takes.
+// parts/ is for `npm run build`, on somebody's own computer: the compiled programs of programs.txt with their licences, and OpenShell's
+// package, because its own address holds only the newest prerelease.
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { copyFileSync, createReadStream, createWriteStream, cpSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -21,7 +22,9 @@ const sum = async (file) => { const h = createHash("sha256"); await pipeline(cre
 const name = readdirSync(join(desktop, "page/distros"))[0].replace(/\.erofs$/, ""); console.log(name); // santas-workshop-YEAR.DAY.TIME
 const files = {}, list = [], own = join(out, "site/workshop"), state = JSON.parse(readFileSync(join(desktop, "state/state.json"), "utf8")), { saved } = state.meta;
 const todo = [["page", ""], ["state", "state"]].flatMap(([dir, at]) => all(join(desktop, dir)).map((file) => [dir, at, file]));
-todo.push(["dl", "parts", join(desktop, "dl/openshell.deb")]);
+const programs = readFileSync(join(here, "../programs.txt"), "utf8").trim().split("\n").slice(1).map((l) => l.split(/\s+/)[1]);
+todo.push(["dl", "parts", join(desktop, "dl/openshell.deb")], ...programs.map((file) => ["dl", "parts", join(desktop, "dl/programs", file)]));
+mkdirSync(join(out, "site/parts/programs"), { recursive: true }); for (const file of ["THIRD-PARTY.md", "licenses/llama.cpp.txt"]) copyFileSync(join(here, "..", file), join(out, "site/parts/programs", basename(file)));
 const work = async ([dir, at, file]) => {
 	const path = join(at, relative(join(desktop, dir), file)), size = statSync(file).size;
 	const packed = path.startsWith("state/") && path !== "state/state.json", url = `/${path}${packed ? `?${saved}` : ""}`;
@@ -47,8 +50,8 @@ writeFileSync(join(own, "list.json"), JSON.stringify({ name, files: list.sort((a
 cpSync(join(here, "functions"), join(out, "functions"), { recursive: true });
 copyFileSync(join(here, "wrangler.toml"), join(out, "wrangler.toml"));
 writeFileSync(join(out, "site/files.json"), JSON.stringify(files, null, "\t"));
-// only the folders of the larger files run the function; Cloudflare serves the rest itself
-writeFileSync(join(out, "site/_routes.json"), JSON.stringify({ version: 1, include: [...new Set(Object.keys(files).map((f) => `/${f.split("/")[1]}/*`))], exclude: [] }));
+// only the folders of the larger files run the function; Cloudflare serves the rest itself, also what else is in parts/
+writeFileSync(join(out, "site/_routes.json"), JSON.stringify({ version: 1, include: [...new Set(Object.keys(files).map((f) => (f.startsWith("/parts/") ? f : `/${f.split("/")[1]}/*`)))], exclude: [] }));
 // without this page Cloudflare answers with index.html, and "200", for every file it does not have
 writeFileSync(join(out, "site/404.html"), "<!doctype html><title>Not found</title><p>There is nothing here. <a href=/>Santa's workshop</a> is next door.\n");
 writeFileSync(join(out, "site/_headers"), `/*

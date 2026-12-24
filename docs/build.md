@@ -1,7 +1,7 @@
 # The compiled programs
 
 How the whole workshop is built is in [The workshop](workshop.md#build-it). This page is about our own compiled programs, which
-the workshop's image takes from the release named in `programs.txt`. You only need to
+the workshop's image takes from the address in `programs.txt`. You only need to
 build them to change them.
 
     src/build.sh           # everything
@@ -35,10 +35,7 @@ Then `npm run build` uses them.
 
 ## Publishing them
 
-A release holds one set of programs and never changes. For a new set, take the next
-number, attach the programs with `THIRD-PARTY.md` and `licenses/llama.cpp.txt`, and
-update `programs.txt`. Its first line is the release's download address, which ends in
-`/releases/download/programs-<n>`; the checksums follow. In your own copy on GitHub, change that address too:
-
-    gh release create programs-<n> --target main programs/* THIRD-PARTY.md licenses/llama.cpp.txt
-    sha256sum programs/* | sed 's# programs/# #'
+`npm run upload` puts the programs on the website with everything else, together with `THIRD-PARTY.md` and `licenses/llama.cpp.txt`:
+<https://santas-workshop.opencharly.ai/parts/programs/THIRD-PARTY.md>. The first line of `programs.txt` is that address, and the
+checksums follow. `npm run build` loads the programs from there and stops if a checksum is wrong. The website holds one set, the one
+of `programs.txt`. For a website of your own, change the address too.

@@ -22,6 +22,8 @@ say(parts.every((f, i) => existsSync(here(`/state/${f}`)) && statSync(here(`/sta
 	const scan = async (file) => { let rest = Buffer.alloc(0); for await (const c of createReadStream(file, { highWaterMark: 1 << 26 })) { const b = Buffer.concat([rest, c]); for (const [f, plain, locked] of letters) { if (b.includes(plain)) found.push(`${f} in ${file}`); if (b.includes(locked)) found.push(f); } rest = Buffer.from(b.subarray(-64)); } };
 	for (const d of ["page", "state"]) for (const e of readdirSync(join(dir, d), { recursive: true, withFileTypes: true })) if (e.isFile()) await scan(join(e.parentPath, e.name));
 	const open = found.filter((f) => f.includes(" in ")); say(letters.length === 10 && !open.length && letters.every(([f]) => found.includes(f)), `the ten letters are there, and only encrypted ${open.join(", ")}`); }
+const [address, ...sums] = readFileSync(join(import.meta.dirname, "../programs.txt"), "utf8").trim().split("\n").map((l) => l.split(/\s+/)), sha = (b) => createHash("sha256").update(b).digest("hex");
+say(sums.every(([sum, name]) => sha(readFileSync(join(dir, "dl/programs", name))) === sum), `the ${sums.length} compiled programs are those of programs.txt`);
 if (bad || !site) { say(!bad, `image ${mb(statSync(here(image)).size)}`); process.exit(bad); }
 
 const r = await fetch(`${site}/`, { cache: "no-store" }); say(r.status === 200 && await r.text() === readFileSync(here("/index.html"), "utf8"), "the page is the new one");
@@ -33,6 +35,8 @@ const wrong = (await Promise.all(at.map(async (from) => {
 	const to = Math.min(from + 131072, size), a = await fetch(site + image, { headers: { range: `bytes=${from}-${to - 1}` } }), got = Buffer.from(await a.arrayBuffer()), want = Buffer.alloc(to - from); readSync(fd, want, 0, want.length, from);
 	return a.status === 206 && a.headers.get("etag") === tag && got.equals(want) ? [] : [`from ${from}: status ${a.status}, ETag ${a.headers.get("etag")}, ${got.length} bytes`];
 }))).flat(); closeSync(fd); say(!wrong.length, `${at.length} parts of the image, read at once, are the same ${wrong.join("; ")}`);
+const from = new URL(address[0]).pathname, wanting = (await Promise.all(sums.map(async ([sum, name]) => { const r = await fetch(`${site}${from}/${name}`); return r.ok && sha(Buffer.from(await r.arrayBuffer())) === sum ? "" : name; }))).filter(Boolean);
+say(!wanting.length, `the ${sums.length} compiled programs for \`npm run build\` are there ${wanting.join(", ")}`);
 const none = await Promise.all([`/state/${parts[0]}?1`, `/state/${parts[0]}`, `/distros/none-${Date.now()}.erofs`, `/assets/none-${Date.now()}.js`].map(async (f) => (await fetch(site + f)).status)); say(none.every((s) => s === 404), `what is not there is "not found": ${none.join(", ")}`);
 const sum = async (...from) => { const h = createHash("sha256"); let n = 0; await pipeline(...from, async function* (s) { for await (const c of s) { n += c.length; yield c; } }, h); return [h.digest("hex"), n]; };
 const t = Date.now(); let sent = 0, whole = 0;
