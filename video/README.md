@@ -56,7 +56,7 @@ To try it with a real orchestra:
     make music
     make final MUSIC=assets/peter-and-the-wolf.mp3 PROJECT=santas-workshop
 
-[`santas-workshop/`](santas-workshop/) holds the plan, the colours, the cues and the pictures of Elf. All pictures come from the running workshop: Elf's by [`pictures.mjs`](santas-workshop/pictures.mjs), the others by the tests, for [the tour](../docs/tour.md). It has 15 shots in 82 seconds:
+[`santas-workshop/`](santas-workshop/) holds the plan, the colours and the cues. All pictures are those of [the tour](../docs/tour.md), taken on <https://santas-workshop.opencharly.ai> in Chrome. It has 15 shots in 82 seconds:
 
 | Music | What it does there | What the video shows |
 |---|---|---|
