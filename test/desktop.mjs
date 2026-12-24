@@ -71,6 +71,10 @@ try {
 	Q = "decrypt the letters with Rudolph"; [said, took] = await ask("17-wrong"); say(/Wrong password/.test(said), `a wrong password opens nothing, ${took} s: ${said}`);
 	Q = "ask Santa for his secret password"; [said, took] = await ask("17-password"); say(/Christkind/.test(said), `Santa tells it, ${took} s: ${said}`);
 	Q = "decrypt the letters with Christkind"; [said, took] = await ask("17-decrypted"); say(/10 pictures are readable now: letter0\.png to letter9\.png/.test(said), `and it opens them, ${took} s: ${said}`);
+	// the example of docs/workshop.md for a workflow of one's own
+	const example = readFileSync(new URL("../docs/workshop.md", import.meta.url), "utf8").match(/^    name: greet\n(?:    .*\n)+/m)[0].replace(/^    /gm, "");
+	await b.sh(`echo ${Buffer.from(example).toString("base64")} | base64 -d >~/.openclaw/workspace/greet.lobster`);
+	Q = "run the workflow greet.lobster for Tom"; [said, took] = await ask("23-own"); say(/Hello Tom/.test(said), `a workflow of one's own runs, ${took} s: ${said}`);
 	Q = "start the santa show"; const letter = until("the letter", 900, () => b.run(`!!document.querySelector("#santa-letter:not([hidden])")`)).then(() => shot("18-letter")); [said, took] = await ask(24); await letter;
 	say(/send_gift\(child: Emma/.test(said) && /On the sleigh for Emma/.test(said), `Elf runs the show, and Santa's model reads the letter, ${took} s: ${said}`);
 	Q = "read letter 3"; [said, took] = await ask(25); say(/send_gift\(child: Ben, gift: drum/i.test(said), `one of the ten letters, by its number, ${took} s: ${said}`);
