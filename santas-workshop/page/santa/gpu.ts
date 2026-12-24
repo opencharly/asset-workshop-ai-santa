@@ -41,7 +41,8 @@ export const checkWebgpu = (): Promise<Check> => webgpu ??= tryWebgpu();
 export const cardName = (renderer: string): string => renderer.replace(/^ANGLE \([^,]*, /, "").replace(/^ANGLE Metal Renderer: /, "").replace(/^Vulkan [\d.]+ \(/, "")
 	.replace(/(\/PCIe| \(0x| Direct3D|, |\)+$).*$/, "").replace(/\b(\w+) \1\b/, "$1").replace(/ \([^)]*$/, "").trim();
 export function checkWebgl(): Check {
-	if (!webglRenderer || !cardDraws) return { runs: "none", name: "", why: `a test picture stayed empty. ${OFF}` };
+	if (webglRenderer && !cardDraws) return { runs: "none", name: "", why: "the pictures that your graphics card draws do not reach the screen. Chrome on Linux does that with two graphics cards. The AI is not affected" };
+	if (!webglRenderer) return { runs: "none", name: "", why: `a test picture stayed empty. ${OFF}` };
 	return { runs: SOFTWARE.test(webglRenderer) ? "software" : "hardware", name: cardName(webglRenderer), why: "" };
 }
 
