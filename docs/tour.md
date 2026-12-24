@@ -10,7 +10,7 @@ All pictures were taken on the live website, <https://santas-workshop.opencharly
 
 ## 1. Start
 
-**Open the page and wait.** The first visit downloads about 1.7 GB.
+**Open the page and wait.** The first visit downloads about 1.6 GB.
 
 ![The start window with the progress of the download, the steps, and the checks of WebGPU and WebGL](pictures/start.png)
 

@@ -435,7 +435,7 @@ Every command reads its settings from the file `.env` in this repository. Copy t
 | `IMAGE_COMPRESSION` | `none` | how the image is compressed: `zstd,level=15` for visitors |
 | `TEST_PORT`, `CHROME` | `2416`, `google-chrome-stable` | what the preparation of the workshop and the tests use |
 | `SITE` | our website | where `npm run upload` puts the workshop, and `npm run download` gets it |
-| `PACK_LEVEL` | `1` | how hard the sleeping machine is packed for the upload: 1 is the fastest, 15 is for visitors |
+| `PACK_LEVEL` | `1` | how hard the sleeping machine is packed for the upload: 1 is the fastest, 19 is for visitors. Chrome unpacks nothing higher |
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | | [who may upload](#put-it-on-a-website) |
 
 A value on the command line counts more than the file: `PORT=3000 npm start`. Git ignores `.env`, so your token stays on your computer.
@@ -503,14 +503,14 @@ one we use.
 ### Optimize it for visitors
 
 A test version is not compressed: it is ready sooner, and on the same computer nothing has to travel.
-`IMAGE_COMPRESSION=zstd,level=15 npm run build` makes the compressed one, and `PACK_LEVEL=15 npm run upload` packs the sleeping machine
+`IMAGE_COMPRESSION=zstd,level=15 npm run build` makes the compressed one, and `PACK_LEVEL=19 npm run upload` packs the sleeping machine
 as small as it gets.
 
 | | Not compressed | As visitors get it |
 |---|---|---|
-| The image | 3.05 GB | 1.65 GB, of which a visit reads about 1.1 GB |
-| The sleeping machine and its disk | 2.5 GB | 0.6 GB |
-| Until everything is ready, a visitor downloads | | 1.7 GB |
+| The image | 3.05 GB | 1.65 GB, of which a visit reads 1.03 GB. The models in it stay uncompressed: they hardly shrink, and the emulated CPU would have to unpack them |
+| The sleeping machine and its disk | 2.2 GB | 0.54 GB. Chrome itself unpacks it, level 19 as fast as level 15 |
+| Until everything is ready, a visitor downloads | | 1.6 GB |
 
 What a visitor over the internet waits for is the download, and each trip to the server and back. So:
 
@@ -544,7 +544,7 @@ and `DELAY=<ms>` set the line, 12 and 130 without them. With `BREAK=1` its conne
 Build the compressed version first, then upload it:
 
     IMAGE_COMPRESSION=zstd,level=15 npm run build
-    PACK_LEVEL=15 npm run upload
+    PACK_LEVEL=19 npm run upload
 
 Without the two settings, everything is faster to build and to upload, but your visitors download much more. The website is at Cloudflare; ours is https://santas-workshop.opencharly.ai. The script needs a file
 `.env` in the repository, which git ignores:
