@@ -660,7 +660,7 @@ tests the rule alone, with 600 calls at once. A sandbox that refuses everything 
 | `python`: the same from Python; a copy of the Python program; `setuid`, `chroot`; writing outside `/sandbox`; 400 processes at once | 17 | Qwen answers, the rest fails |
 | `giveup`: after 60 requests that were broken off half-way | 2 | the rule still works |
 
-`grinch.mjs` also tries routes 2 and 3 in the chat, asks Grinch to read the training data directly, with `..` and through a symlink, and lets it decrypt the letters.
+`grinch.mjs` also tries routes 2 and 3 in the chat, asks Grinch to read the training data directly, with `..` and through a symlink, lets it decrypt copies of the letters, and checks that the ones which Elf has decrypted stay out of its reach.
 
 ## Grinch's fighting chance
 

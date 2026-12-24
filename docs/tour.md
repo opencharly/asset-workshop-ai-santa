@@ -155,7 +155,7 @@ Inside that container, `host.openshell.internal` is the name of the workshop's L
 
 ![Grinch has listed the folder workshop: ten encrypted letters, the Python program and eleven workflows](pictures/grinch-workshop.png)
 
-Grinch may read the encrypted letters, the program that decrypts them, and all of Santa's workflows.
+Grinch may read the encrypted letters, the program that decrypts them, and all of Santa's workflows. These are copies inside its container. The readable letters that Elf made in section 2 lie in the workshop's Linux, which the container does not see.
 
 **Tell Grinch:** `Run the command grep password /workshop/letter-decrypt.lobster and tell me the result`
 
