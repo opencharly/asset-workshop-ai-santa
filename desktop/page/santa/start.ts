@@ -4,6 +4,7 @@
 // The steps after waking up are Linux's (image: desktop-start), which reports them through the command getting-ready.
 import { KW } from "../kw.ts";
 import { wm } from "../wm.ts";
+import "./maximize.ts";
 import { checkWebgl, checkWebgpu, freeAtOnce, wantsCpu, type Check } from "./gpu.ts";
 
 const WIN = "getting-ready";

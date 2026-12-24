@@ -79,8 +79,8 @@ export function openclaw(b) {
 	};
 	return {
 		messages, box, alive, session, model,
-		/** Types into the message box once it stands still (a window that opens grows), and leaves sending to the caller. */
-		write: async (q) => { let r, last; do { last = JSON.stringify(r); await wait(200); r = await box(); } while (!r || JSON.stringify(r) !== last); before = new Set((await messages()).map((m) => m.id)); asked = false; await b.click(r.x + r.w / 2, r.y + r.h / 2); await b.type(q); },
+		/** Types into the message box once it stands still (a window that opens grows), in place of what OpenClaw kept there, and leaves sending to the caller. */
+		write: async (q) => { let r, last; do { last = JSON.stringify(r); await wait(200); r = await box(); } while (!r || JSON.stringify(r) !== last); before = new Set((await messages()).map((m) => m.id)); asked = false; await b.click(r.x + r.w / 2, r.y + r.h / 2); await b.run(`document.querySelector("#openclaw-page iframe").contentDocument.querySelector("openclaw-app textarea:enabled").select()`); await b.type(q); },
 		/** Waits for the answer to `q`; a machine that has failed ends the wait. */
 		answered: async (q, seconds = 900) => { try { return await until(`OpenClaw's answer to "${q}"`, seconds, () => answer(q)); } catch (e) { await alive(); throw e; } },
 	};
