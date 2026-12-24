@@ -1,5 +1,5 @@
 // The documents show whole files, and they are the real ones: after a line <!-- file: PATH --> the next block of code is
-// exactly that file. Every link to a file or a heading in this repository leads somewhere.
+// exactly that file. Every link to a file or a heading in this repository leads somewhere. The README's diagram is that of docs/architecture.md.
 //   node test/docs.mjs          check
 //   node test/docs.mjs write    put the files into the documents
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -19,5 +19,7 @@ for (const doc of DOCS) {
 		if (!existsSync(to) || (heading && to.endsWith(".md") && !headings(to).has(heading))) problems.push(`${doc}: the link ${link} leads nowhere`);
 	}
 }
+const diagram = (p) => /^```mermaid.*?^```$/ms.exec(text(p))?.[0];
+if (diagram("README.md") !== diagram("docs/architecture.md")) problems.push("README.md and docs/architecture.md: the diagram is not the same");
 if (write) problems.splice(0, problems.length, ...problems.filter((p) => p.includes("leads nowhere")));
 console.log(problems.join("\n") || `ok    ${files} files are shown as they are, ${links} links lead somewhere`); process.exit(problems.length ? 1 : 0);
