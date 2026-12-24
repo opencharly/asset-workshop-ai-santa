@@ -53,7 +53,7 @@ browser() {
 case $step in build | quick | sleep | upload) [ $# = 0 ] || { echo "one step at a time: santas-workshop/make.sh $step" >&2; exit 2; } ;; esac
 case $step in
 all) build; quick; sleep_; browser ;;
-website) export IMAGE_COMPRESSION=zstd,level=15 PACK_LEVEL=15; build; quick; sleep_; browser; run upload upload/upload.sh "$WORK" ;;
+website) export IMAGE_COMPRESSION=zstd,level=15 PACK_LEVEL=19; build; quick; sleep_; browser; run upload upload/upload.sh "$WORK" ;;
 build | quick) $step ;; sleep) sleep_ ;; browser) browser "$@" ;; one) one "$@" ;;
 speed) node test/speed.mjs "$@" ;; upload) run upload upload/upload.sh "$WORK" ;;
 *) sed -n '2,14s/^# \?//p' "$0"; exit 1 ;;

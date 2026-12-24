@@ -148,7 +148,7 @@ Every command reads its settings from the file `.env` in this repository. Copy t
 | `IMAGE_COMPRESSION` | `none` | how the image is compressed: `zstd,level=15` for visitors |
 | `TEST_PORT`, `CHROME` | `2416`, `google-chrome-stable` | what the preparation of the workshop and the tests use |
 | `SITE` | our website | where `npm run upload` puts the workshop, and `npm run download` gets it |
-| `PACK_LEVEL` | `1` | how hard the suspended Linux is packed for the upload: 1 is the fastest, 15 is for visitors |
+| `PACK_LEVEL` | `1` | how hard the suspended Linux is packed for the upload: 1 is the fastest, 19 is for visitors. Chrome unpacks nothing higher |
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | | [who may upload](build.md#put-it-on-a-website) |
 
 A value on the command line counts more than the file: `PORT=3000 npm start`. Git ignores `.env`, so your token stays on your computer.

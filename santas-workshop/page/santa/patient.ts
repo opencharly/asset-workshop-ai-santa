@@ -7,8 +7,8 @@ import { kept } from "./kept.ts";
 const plain = globalThis.fetch.bind(globalThis), PAUSE = 2000, SILENCE = 30_000, PIECE = 256 * 1024;
 const line = new BroadcastChannel("santa-line"); let broken = 0, store: Promise<Cache | undefined> | undefined;
 // and how much has come, for the start window's counter (start.ts)
-const bytes = new BroadcastChannel("santa-bytes"); let came = 0, web = false, soonTold = false;
-const count = (n: number, fromWeb: boolean) => { came += n; web ||= fromWeb; if (!soonTold) { soonTold = true; setTimeout(() => { bytes.postMessage([came, web]); came = 0; soonTold = false; }, 250); } };
+const bytes = new BroadcastChannel("santa-bytes"); let came = 0, web = 0, soonTold = false;
+const count = (n: number, fromWeb: boolean) => { came += n; if (fromWeb) web += n; if (!soonTold) { soonTold = true; setTimeout(() => { bytes.postMessage([came, web]); came = web = 0; soonTold = false; }, 250); } };
 const tell = (by: number) => { const was = broken > 0; broken += by; if (was !== broken > 0) line.postMessage(broken > 0); };
 
 globalThis.fetch = async (input, init) => {

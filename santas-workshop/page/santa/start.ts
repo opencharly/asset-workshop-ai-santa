@@ -33,10 +33,10 @@ const MB = (n: number) => `${Math.round(n / 1e6).toLocaleString("en")} MB`;
 let files: Record<string, number> = {}, image = 0, planned = false;
 const here = new Map<string, number>();
 let ofImage = 0, seen: [number, number][] = [];
-let web = false;
-/** Something comes from the website, and not from what the browser keeps (kept.ts). */
-export const fromWeb = (): void => { web = true; };
-new BroadcastChannel("santa-bytes").onmessage = (e) => { const [n, w] = e.data as [number, boolean]; ofImage += n; web ||= w; };
+/** What comes from the website, and not from what the browser keeps (kept.ts): files of the machine, and bytes of the image. */
+const fetched = new Set<string>(); let imageFetched = 0;
+export const fromWeb = (file: string): void => { fetched.add(file); };
+new BroadcastChannel("santa-bytes").onmessage = (e) => { const [n, w] = e.data as [number, number]; ofImage += n; imageFetched += w; };
 
 /** What this visit has to fetch: the files of the machine, and `needs` bytes of the image. */
 export function plan(travels: Record<string, number>, needs: number): void { files = travels; image = needs; planned = needs > 0; seen = []; }
@@ -49,6 +49,8 @@ function download(): void {
 	const of = Object.entries(files), got = of.reduce((n, [f, size]) => n + size * (here.get(f) ?? 0), 0), all = of.reduce((n, [, size]) => n + size, 0) + image;
 	// Linux may read a little more of the image than it did when that was counted
 	const left = Math.max(0, all - got - Math.min(ofImage, image)), now = performance.now() / 1000;
+	// a later visit still fetches a few pieces that Linux did not read before: most of it says where it comes from
+	const web = got + ofImage ? ([...fetched].reduce((s, f) => s + (files[f] ?? 0) * (here.get(f) ?? 0), 0) + imageFetched) * 2 > got + ofImage : fetched.size > 0;
 	seen.push([now, got + ofImage]); while (seen.length > 2 && now - seen[0]![0] > 20) seen.shift();
 	const [t, n] = seen[0]!, came = got + ofImage - n, wait = left / came * (now - t);
 	// a moment in which Linux asks for hardly anything says nothing about the connection: no time is told then
@@ -56,7 +58,7 @@ function download(): void {
 	at(".bar").hidden = !planned; at(".load").hidden = !planned && !ofImage;
 	at(".bar i").style.width = `${all ? 100 * (1 - left / all) : 0}%`;
 	at(".load").textContent = !planned ? `${MB(got + ofImage)} downloaded` : left < 5e5 ? `${web ? "Download finished" : "Loaded from your browser"}: ${MB(all)}`
-		: `${web ? "Downloading" : "Loading from your browser"}: ${MB(left)} of ${MB(all)} left${!known ? "" : wait < 90 ? `, about ${Math.ceil(wait / 5) * 5} seconds` : `, about ${Math.round(wait / 60)} minutes`}`;
+		: `${web ? "Downloading" : "Loading from your browser"}: ${MB(left)} of ${MB(all)} left${!known || !web ? "" : wait < 90 ? `, about ${Math.ceil(wait / 5) * 5} seconds` : `, about ${Math.round(wait / 60)} minutes`}`;
 }
 
 // --- The window -----------------------------------------------------------------------------------------------------------
