@@ -1,4 +1,4 @@
-#santa-letter{position:fixed;z-index:9000;right:clamp(20px,5vw,60px);top:64px;width:min(240px,28vw);margin:0;transform:rotate(3deg);border-radius:4px;overflow:hidden;background:#e2483d;color:#f4f1e8;box-shadow:0 10px 30px #000a;pointer-events:none}
+#santa-letter{position:fixed;z-index:9000;right:clamp(20px,5vw,60px);bottom:200px;width:min(240px,28vw);margin:0;transform:rotate(3deg);border-radius:4px;overflow:hidden;background:#e2483d;color:#f4f1e8;box-shadow:0 10px 30px #000a;pointer-events:none}
 #santa-letter[hidden]{display:none}
 #santa-letter img{display:block;width:100%}
 #santa-letter figcaption{padding:6px 10px 8px;text-align:center;font-size:15px}
