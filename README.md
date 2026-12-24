@@ -9,6 +9,9 @@ A submission for the [OpenClaw Challenge: Round 2](https://dev.to/challenges/ope
 
 ![The workshop in Chrome: Elf has asked the fine-tuned model for its secret password and decrypted the letters with it, each through a Lobster workflow](docs/screenshot.png)
 
+**Made possible by** [unkernel](https://github.com/pithings/unkernel), [OpenClaw](https://github.com/openclaw/openclaw), [Lobster](https://github.com/openclaw/lobster),
+[OpenShell](https://github.com/ai-openshell/openshell), [Ollama](https://github.com/ollama/ollama) and [Qwen3.5 0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B). [Full credits](#credits)
+
 | Read this for | |
 |---|---|
 | [**Grinch's sandbox**](docs/openshell.md) | the OpenShell policy line by line, the gRPC middleware, the bypass attempts and what stops each |
@@ -271,12 +274,28 @@ If it still does not work:
 With `npm start`, open `http://localhost:2412` on that same computer: from another one, over plain HTTP, browsers
 offer no WebGPU.
 
+## Credits
+
+The workshop puts other people's work together in a new place. Thank you to everyone who made these:
+
+| Project | What it does here | Licence |
+|---|---|---|
+| [**unkernel**](https://github.com/pithings/unkernel) ([unkernel.dev](https://unkernel.dev)) by [Pooya Parsa](https://github.com/pi0) | the foundation: the Linux kernel in WebAssembly, the arm64 emulator and its JIT, the Vulkan and OpenGL bridges, suspend and resume, and the page with its windows, menu and terminal. Kernel and emulator are built from its unchanged source; the page gets [our patch](desktop/page/page.patch) and [modules](desktop/page/santa). Its own [credits](https://github.com/pithings/unkernel#-credits) name the projects it grew from | GPL-2.0-or-later; page and SDK MIT |
+| [**OpenClaw**](https://github.com/openclaw/openclaw) ([openclaw.ai](https://openclaw.ai)) | the agent platform: gateway, web UI, sessions, tools, plugins and skills. Elf and Grinch are two of its agents | MIT |
+| [**Lobster**](https://github.com/openclaw/lobster) ([docs](https://docs.openclaw.ai/tools/lobster)) by the OpenClaw project | the workflow engine: runs all eleven workflows, with parameters and approvals | MIT |
+| [**OpenShell**](https://github.com/ai-openshell/openshell) ([docs](https://docs.nvidia.com/openshell)) by NVIDIA | Grinch's sandbox: policy engine, proxy, supervisor middleware and log | Apache-2.0 |
+| [**Ollama**](https://github.com/ollama/ollama) ([ollama.com](https://ollama.com)) | serves both models, with the OpenAI-compatible API that OpenClaw and Grinch use | MIT |
+| [**Qwen3.5 0.8B**](https://huggingface.co/Qwen/Qwen3.5-0.8B) by the [Qwen](https://huggingface.co/Qwen) team | the language and vision model behind Elf and Grinch. Santa is a fine-tuned copy of it. We use the [GGUF files](https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF) by [Unsloth](https://huggingface.co/unsloth) | Apache-2.0 |
+| [**llama.cpp**](https://github.com/ggml-org/llama.cpp) by ggml-org | the inference engine under Ollama, on Vulkan and as WebAssembly | MIT |
+| [**Burn**](https://github.com/tracel-ai/burn) ([burn.dev](https://burn.dev)) by Tracel AI | trains Santa's LoRA on WebGPU | MIT or Apache-2.0 |
+| [**Podman**](https://podman.io) | runs Grinch's containers without root | Apache-2.0 |
+| [**Debian**](https://www.debian.org) | the system, and all its other programs | various |
+| [**wisp-js**](https://github.com/MercuryWorkshop/wisp-js) by Mercury Workshop | the guest's internet connection with `npm start` | LGPL-3.0-or-later |
+
 ## Disclosures
 
 - **Models:** [Qwen3.5 0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B) and our fine-tuned copy, both local. No model provider, no paid service, no API key.
-- **Built on:** [unkernel](https://github.com/pithings/unkernel), [OpenClaw](https://github.com/openclaw/openclaw), [Lobster](https://github.com/openclaw/lobster),
-  [OpenShell](https://github.com/ai-openshell/openshell), [Podman](https://podman.io), Debian, [Ollama](https://github.com/ollama/ollama),
-  [llama.cpp](https://github.com/ggml-org/llama.cpp), [Burn](https://github.com/tracel-ai/burn). [Versions and licences](THIRD-PARTY.md).
+- **Third-party code:** see [Credits](#credits), and [THIRD-PARTY.md](THIRD-PARTY.md) for every version and licence.
 - **Ours:** the two OpenClaw plugins, the eleven workflows and the skill, the OpenShell policy and middleware, the trainer and its WASI and WebGPU builds, the suspended machine with its persistence, and the
   build, test and deployment scripts. The repository's first commit is from 22 December 2026.
 - **Agent session:** the code and documentation were written with Claude Code (Anthropic).
