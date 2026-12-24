@@ -1,11 +1,11 @@
-# Peter and the Wolf, track 14. Two quiet parts, each with a swell: both are Grinch's, and he is refused at the height of each. The full orchestra (61 s) opens the letter, and the loudest part (72 s) is the training.
+# Peter and the Wolf, track 14. Two quiet parts, each with a swell: both are Grinch's. In the first he looks around. From the loudest moment (47 s) on he is refused. The full orchestra (61 s) opens the letter, and the loudest part (72 s) is the training.
 a14f69bb5b9d:
   intro: {at: 5.83}
   step_1: {at: 12.79}
   step_2: {at: 20.37}
   step_3: {at: 28.96}
   step_4: {at: 39.30}
-  step_5: {at: 50.10}
+  step_5: {at: 47.23}
   reveal: {at: 61.20}
   payoff: {at: 72.34}
   close: {at: 77.07}

@@ -7,4 +7,4 @@
 - Promise: a full OpenClaw setup inside one browser tab: Linux, OpenClaw, its language models and an OpenShell sandbox
 - Link: santas-workshop.opencharly.ai
 
-The story, in the order in which it happens: the workshop downloads and starts. Qwen says that Santa does not exist, Santa's own model says he does, and tells Elf his password. Elf types it to unlock the letters. Now Grinch wants it, too: with curl he may ask Qwen, but OpenShell refuses him Santa's model and the internet. Then the letters are open, and Santa's model reads what Ben wishes for. Then WebGPU trains Santa's model once more, in the same browser tab.
+The story, in the order in which it happens: the workshop downloads and starts. Qwen says that Santa does not exist, Santa's own model says he does, and tells Elf his password. Elf types it to unlock the letters. Now Grinch wants it, too: with ls he sees the letters, but all encrypted. With curl he may ask Qwen, but OpenShell refuses him Santa's model and the internet. Then the letters are open, and Santa's model reads what Ben wishes for. Then WebGPU trains Santa's model once more, in the same browser tab.

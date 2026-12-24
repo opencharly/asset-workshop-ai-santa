@@ -26,7 +26,10 @@ scenes:
       - {screen: letters-open-typed.png, priority: 1, zoom: [600, 410, 1180, 664], caption: "It unlocks the children's letters", tap: {target: [1705, 926, 58, 58], at: 75%}}
   - role: step
     shots:
-      - {screen: grinch-chat-qwen.png, priority: 1, zoom: [600, 410, 1180, 664], caption: "Grinch has curl. He may ask Qwen"}
+      - {screen: grinch-workshop.png, priority: 1, zoom: [600, 410, 1180, 664], caption: "Grinch finds the letters. All encrypted!"}
+      - {screen: grinch-chat-qwen.png, priority: 1, zoom: [600, 410, 1180, 664], caption: "With curl he may ask Qwen"}
+  - role: step
+    shots:
       - {screen: grinch-chat-santa.png, priority: 1, zoom: [600, 410, 1180, 664], caption: "But not Santa's model", stamp: {text: "Refused"}}
       - {screen: grinch-internet.png, priority: 1, zoom: [600, 410, 1180, 664], caption: "And the internet", stamp: {text: "Refused"}}
   - role: reveal
