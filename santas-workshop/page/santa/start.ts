@@ -21,7 +21,7 @@ const steps = new Map<string, Step>();
 
 const box = document.createElement("div");
 box.id = WIN;
-box.innerHTML = `<h1>🎅 Santa's Workshop is loading</h1><div class="bar" hidden><i></i></div><p class="load" hidden></p><p class="trouble" role="alert" hidden></p><ul></ul><div class="graphics"></div>
+box.innerHTML = `<h1>🎅 Santa's Workshop is loading</h1><p class="motto">No server. No API key. No cloud. Just your WebGPU-enabled browser.</p><div class="bar" hidden><i></i></div><p class="load" hidden></p><p class="trouble" role="alert" hidden></p><ul></ul><div class="graphics"></div>
 <p class="then">The chat opens by itself when everything is loaded, and this window closes. After the download this takes about half a minute on a fast computer, and longer on others.</p><div class="failed" hidden><p></p><pre></pre><button type="button">Try again</button> <button type="button">Reload the page</button></div>`;
 const at = <T extends HTMLElement>(q: string) => box.querySelector<T>(q)!, [again, reload] = box.querySelectorAll("button");
 again!.onclick = () => { void getReady(); };

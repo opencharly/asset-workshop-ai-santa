@@ -1,6 +1,8 @@
 # Santa's Workshop 🎅
 
-**OpenClaw, the language models it uses, and an OpenShell sandbox for one of its agents, all running inside one tab of your browser.** No server, no API key, nothing to install.
+### No server. No API key. No cloud. Just your WebGPU-enabled browser.
+
+**A full OpenClaw setup inside one tab of your browser:** a Linux system, OpenClaw with two agents, the language models they use, and an OpenShell sandbox for one of them. There is nothing to install.
 
 ▶ **Open it: <https://santas-workshop.opencharly.ai>** in Chrome or Edge with [WebGPU](#turn-on-webgpu). The first visit downloads about 1.7 GB. You need about 8 GB of memory and a graphics card with 4.5 GB of free
 memory.
