@@ -38,7 +38,7 @@ scenes:
       - {screen: letter-read.png, priority: 1, size: normal, zoom: [620, 90, 1100, 619], caption: "It understands the wish and sends a drum"}
   - role: payoff
     shots:
-      - {screen: training.png, priority: 1, zoom: [620, 90, 1100, 619], caption: "WebGPU trains Santa a new password: Rudolph"}
+      - {screen: training.png, priority: 1, zoom: [620, 90, 1100, 619], caption: "Elf trains Santa's model with a new password"}
   - role: close
     shots:
       - {card: end, text: "OpenClaw. No server. No API key. No cloud. Just your browser.", sub: "santas-workshop.opencharly.ai", priority: 1}

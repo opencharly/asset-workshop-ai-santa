@@ -535,7 +535,7 @@ What a visitor over the internet waits for is the download, and each trip to the
 - **Nothing gives up because it takes long.** unkernel's page waits 20 seconds for the kernel to start, and counted the download as part of
   that. Here it begins to count when the machine is there. Ollama gives up on a model after 5 minutes without progress; here after 2 hours.
 
-`santas-workshop/make.sh speed` makes such a visit: when each step is ready, and how many parts the browser asked for. `RATE=<MB per second>`
+`santas-workshop/make.sh speed` makes such a visit: when each step is ready, and how many parts the browser asked for. Then it loads the page again and counts what the second visit downloads. `RATE=<MB per second>`
 and `DELAY=<ms>` set the line, 12 and 130 without them. With `BREAK=1` its connections also break, fall silent, and are gone for 20 seconds.
 
 ### Put it on a website

@@ -17,6 +17,10 @@ memory.
 | What does my browser load from the internet? | The workshop's files, from `santas-workshop.opencharly.ai`: the page, the Linux image and the models. If you [start the workshop from your own computer](#try-it), they come from its disk, and no internet connection is needed |
 | Can the programs in the workshop's Linux reach the internet? | Not on the website. If you start the workshop from your own computer they can, for example for `apt` |
 
+[![The video of Santa's Workshop: click to play it](docs/pictures/video.png)](docs/santas-workshop-2026.358.0526.mp4)
+
+*The workshop in 82 seconds: click the picture to play the video.*
+
 ![Santa's Workshop with OpenClaw's window](docs/screenshot.png)
 
 *Santa's Workshop in the browser tab. The agent Elf has asked the model Santa for its password, and has decrypted the children's letters with it.*
@@ -245,7 +249,7 @@ network_middlewares:
 
 ## Demo
 
-<!-- Video: put the link here. It has to show OpenShell allowing Grinch's request and refusing the next one. -->
+**[▶ The video, 82 seconds](docs/santas-workshop-2026.358.0526.mp4)** shows the whole story on the live website: Elf asks both models, decrypts the letters with Santa's password, lets Santa's model read one and trains a new password. In between, OpenShell lets Grinch list the encrypted letters and ask Qwen with `curl`, and refuses the same `curl` for Santa's model and one to the internet. Its music is from Prokofiev's *Peter and the Wolf*. [How it was made](video/README.md).
 
 Try it in about five minutes, and 1 to 5 more for the training in step 5. In OpenClaw's window, choose the agent on the left and copy the sentence into its chat. After "Run the command", Grinch runs exactly
 what you typed, not what the model makes of it: [why](docs/openshell.md#check-it-yourself).
@@ -300,7 +304,7 @@ In a terminal on your computer:
 | `npm start` | serves what you downloaded or built last |
 | `npm run upload` | [puts your build on Cloudflare](docs/workshop.md#put-it-on-a-website) and compares every byte |
 
-The settings of these commands are in [`.env`](docs/workshop.md#settings). **What is kept between visits:** the home folder of the workshop's Linux. To keep its open programs and everything else as well, choose **Sleep** in the workshop's menu before you close the tab.
+The settings of these commands are in [`.env`](docs/workshop.md#settings). **What is kept between visits:** the download, and the home folder of the workshop's Linux. To keep its open programs and everything else as well, choose **Sleep** in the workshop's menu before you close the tab.
 
 ### Read on
 
@@ -329,7 +333,7 @@ The settings of these commands are in [`.env`](docs/workshop.md#settings). **Wha
 | `requests.mjs` | 155 sentences that must start the right workflow, 74 that must start none, in English and German |
 | `santas-workshop.mjs` | a first visit; also without an internet connection, and without WebGPU |
 | `keep.mjs` | what is still there after closing the tab, after Sleep and after Reset |
-| `upload.mjs`, `patient.mjs`, `speed.mjs` | the website's files, broken and slow connections |
+| `upload.mjs`, `patient.mjs`, `speed.mjs` | the website's files, broken and slow connections, and that a second visit downloads next to nothing |
 
 ## Turn on WebGPU
 

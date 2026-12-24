@@ -56,18 +56,18 @@ To try it with a real orchestra:
     make music
     make final MUSIC=assets/peter-and-the-wolf.mp3 PROJECT=santas-workshop
 
-[`santas-workshop/`](santas-workshop/) holds the plan, the colours and the cues. All pictures are those of [the tour](../docs/tour.md), taken on <https://santas-workshop.opencharly.ai> in Chrome. It has 15 shots in 82 seconds:
+The finished video is [`docs/santas-workshop-2026.358.0526.mp4`](../docs/santas-workshop-2026.358.0526.mp4). [`santas-workshop/`](santas-workshop/) holds the plan, the colours and the cues. All pictures are those of [the tour](../docs/tour.md), taken on <https://santas-workshop.opencharly.ai> in Chrome. It has 15 shots in 82 seconds:
 
 | Music | What it does there | What the video shows |
 |---|---|---|
 | 0:00 | quiet start | the title and the motto |
 | 0:06 | a short rise | the download and the start |
 | 0:13 | the orchestra comes in | Qwen says that Santa does not exist |
-| 0:20 | lively, with clear hits | Elf switches to Santa's model: of course he exists. He tells his password, and Elf types it to unlock the letters |
+| 0:20 | lively, with clear hits | Elf switches to Santa's model: of course he exists. He tells his password, and Elf decrypts the letters with it |
 | 0:39 | suddenly quiet, then a swell | Grinch lists the letters, all encrypted, and asks for the password with curl. Qwen may answer, and does not know it |
 | 0:47 | a loud moment, quiet again, then a second swell | Santa's model is **refused**, and so is the internet |
 | 1:01 | the full orchestra | the letter is open, and Santa's model reads it |
-| 1:12 | the loudest part | WebGPU trains Santa's model with a new password: step, loss and words right |
+| 1:12 | the loudest part | Elf trains Santa's model with a new password. Asked for it, the model now answers Rudolph |
 | 1:17 | the last beat | the motto and the link |
 
 ## Your own video
