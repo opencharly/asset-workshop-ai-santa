@@ -1,0 +1,44 @@
+# Santa's Workshop. Elf's pictures: pictures.mjs. The others: the tour's, docs/pictures.
+# The story follows "Peter and the Wolf": in the lively parts Elf gets on, in the quiet ones Grinch comes.
+video:
+  layout: wide
+  length: full
+  snow: true
+  screens: [../../docs/pictures]
+
+scenes:
+  - role: problem
+    shots:
+      - {card: statement, text: "Santa's Workshop: OpenClaw in one browser tab", priority: 1}
+  - role: intro
+    shots:
+      - {screen: start.png, priority: 1, enter: fade, caption: "Linux, OpenClaw and the AI models download"}
+  - role: step
+    shots:
+      - {screen: qwen-says-no.png, priority: 1, zoom: [600, 410, 1180, 664], caption: "Qwen says: Santa does not exist"}
+  - role: step
+    shots:
+      - {screen: choose-santa.png, priority: 1, caption: "Let's ask Santa's own model"}
+      - {screen: santa-says-yes.png, priority: 1, zoom: [600, 410, 1180, 664], caption: "Of course Santa exists!"}
+  - role: step
+    shots:
+      - {screen: santa-password.png, priority: 1, zoom: [600, 410, 1180, 664], caption: "He tells Elf his secret password"}
+      - {screen: letters-open-typed.png, priority: 1, zoom: [600, 410, 1180, 664], caption: "It unlocks the children's letters", tap: {target: [1705, 926, 58, 58], at: 75%}}
+  - role: step
+    shots:
+      - {screen: grinch-chat-qwen.png, priority: 1, zoom: [600, 410, 1180, 664], caption: "Grinch has curl. He may ask Qwen"}
+      - {screen: grinch-chat-santa.png, priority: 1, zoom: [600, 410, 1180, 664], caption: "But not Santa's model", stamp: {text: "Refused"}}
+  - role: step
+    shots:
+      - {screen: grinch-chat-copy.png, priority: 1, zoom: [600, 410, 1180, 664], caption: "He tries a copy with another name"}
+      - {screen: grinch-internet.png, priority: 1, zoom: [600, 410, 1180, 664], caption: "And the internet", stamp: {text: "Refused"}}
+  - role: reveal
+    shots:
+      - {screen: letter.png, priority: 1}
+      - {screen: letter-read.png, priority: 1, size: normal, zoom: [600, 410, 1180, 664], caption: "Santa's model reads what Emma wishes for"}
+  - role: payoff
+    shots:
+      - {screen: trained.png, priority: 1, zoom: [600, 410, 1180, 664], caption: "WebGPU even trains Santa's model, right here"}
+  - role: close
+    shots:
+      - {card: end, text: "Open the workshop", sub: "santas-workshop.opencharly.ai", priority: 1}

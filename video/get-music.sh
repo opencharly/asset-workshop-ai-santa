@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Downloads an example recording from the Internet Archive to assets/ and checks that it is the expected file.
-# Prokofiev, Peter and the Wolf, op. 67, track 17: New York Philharmonic, Leonard Bernstein, 1960.
+# Prokofiev, Peter and the Wolf, op. 67, track 14, without narration: New York Philharmonic, Leonard Bernstein, 1960.
 set -euo pipefail; cd "$(dirname "$0")"
-url="https://archive.org/download/ProkofievPeterAndTheWolfSuitebernstein/17Prokofiev_PeterTheWolfOp.67-ModeratoPocoPiuMossoSostenutoEtc..mp3"
-sum=c175dcf95693383aa7671731219620a5529a9d97862f144eb5f0f199efe379f3
+url="https://archive.org/download/ProkofievPeterAndTheWolfSuitebernstein/14Prokofiev_PeterTheWolfOp.67-AllegroPocoMenoMossoModerato.mp3"
+sum=a14f69bb5b9d7f1ab2c667ab942bf23ccf24a173e9cd11d049c11da4627ce732
 out=assets/peter-and-the-wolf.mp3
 check() { echo "$sum  $1" | sha256sum --check --status 2>/dev/null; }
 command -v curl >/dev/null || { echo "STOP: curl is missing. On Debian or Ubuntu: sudo apt install curl"; exit 1; }
@@ -14,4 +14,3 @@ curl --fail --location --retry 3 --silent --show-error --output "$out.part" "$ur
 check "$out.part" || { echo "STOP: the downloaded file is not the expected one, so it was deleted."; exit 1; }
 mv "$out.part" "$out"
 echo "Saved: $out"
-echo "The archive's page names no licence. Check your rights before you publish a video with it."

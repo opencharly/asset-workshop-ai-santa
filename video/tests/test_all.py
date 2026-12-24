@@ -63,12 +63,36 @@ def test_no_track_specific_times_in_code_or_plan():
         x = f.read_text(); assert not any(re.search(rf"(?<![\d.]){re.escape(k)}(?!\d)", x) for k in known), f; assert not re.search(r"\b\d{1,2}:\d\d\.\d(?!f)", x), f
         assert not any(n + ".mp3" in x for n in NAMES), f
 
+# ---- stamps, snow, pictures and theme from elsewhere
+def stamped(home):
+    st = project(home, "entrance").story(); st["video"]["snow"] = True; s = next(c for c in st["scenes"] if c["role"] == "step")["shots"][0]
+    s.update(stamp=dict(text="Refused"), priority=1); return st
+@pytest.mark.parametrize("n", NAMES)
+def test_a_stamp_lands_on_the_strongest_moment_after_the_reading_time(home, n):
+    p, m, s, t = plan(home, n, stamped(home)); a0 = s["excerpt"][0]; x = next(x for x in t["shots"] if any(e["template"] == "stamp" for e in x["elements"]))
+    by = {e["template"]: e for e in x["elements"]}; hit = by["stamp"]["start"] / FPS; first = by["caption"]["start"] / FPS + read_time(by["caption"]["data"]["text"]) + 2; last = x["end"] / FPS - 1.5
+    if "zoom" in x: first = max(first, x["zoom"]["end"] / FPS)
+    assert first - .05 <= hit <= max(first, last) + .05
+    ev = [(e["strength"], e["t"] - a0) for e in m["events"] if e["type"] in ("hit", "rise", "peak") and first <= e["t"] - a0 <= last]
+    if ev: assert max(ev)[0] == max((v for v, u in ev if abs(u - hit) < .04), default=-1)
+def test_the_same_zoom_is_not_done_twice(home):
+    st = project(home, "entrance").story(); c = next(c for c in st["scenes"] if c["role"] == "step"); f = c["shots"][0]["screen"]; z = [200, 200, 1400, 875]; c["shots"] = [dict(screen=f, priority=1, zoom=z), dict(screen=f, priority=1, zoom=z), dict(screen=f, priority=1, zoom=[300, 200, 1400, 875])]; st["video"]["length"] = "full"
+    a, b, d = [x for x in plan(home, "entrance", st)[3]["shots"] if x["name"] == "step_1"]; assert "zoom" in a and "zoom" not in b and b["crop"] == a["zoom"]["crop"] and "zoom" in d and d["crop"] == a["crop"]
+def test_screens_and_theme_from_elsewhere(home):
+    d = home.parent / "elsewhere"; shutil.copytree(home, d, ignore=shutil.ignore_patterns("build")); (d / "theme").mkdir(); (d / "assets/screens").rename(d / "pictures"); f = d / "storyboard.yaml"; st = yaml.safe_load(f.read_text()); st["video"]["screens"] = ["pictures"]; f.write_text(yaml.safe_dump(st))
+    (d / "theme/theme.css").write_text((ROOT / "theme/theme.css").read_text().replace("url(fonts", f"url({(ROOT / 'theme/fonts').as_uri()}").replace("#38BDF8", "#F97316"))
+    for x in ("analyze", "match", "compile", "layers"): stage(x, d, "short")
+    assert load(next(d.glob("build/*/layers.json")))["theme"]["--accent"] == [249, 115, 22]
+def test_a_video_with_a_stamp_and_snow_is_in_sync(home):
+    d = home.parent / "stamped"; shutil.copytree(home, d, ignore=shutil.ignore_patterns("build")); (d / "storyboard.yaml").write_text(yaml.safe_dump(stamped(home))); assert "PASSED" in build(d, "entrance")[-1]; assert "render: 0 shots drawn" in build(d, "entrance")[4]
+
 # ---- mistakes in the plan
 def bad(role, k, **c): return role, k, c
 @pytest.mark.parametrize("role,k,change,msg", [
     bad("step", 0, screen="nope.png") + ("not found",), bad("step", 0, colour="red") + ("unknown field",), bad("step", 0, caption="one two three four five six seven eight nine") + ("limit is 8",),
     bad("step", 0, label={"text": "x", "target": [9999, 0, 5, 5]}) + ("outside",), bad("step", 0, label={"text": "one two three four five", "target": [0, 0, 5, 5]}) + ("limit is 4",),
     bad("step", 0, enter="spin") + ("enter must be",), bad("step", 0, card="title") + ("exactly one",), bad("tap", 0, tap=None) + ("tap",), bad("problem", 0, text=None) + ("no text",),
+    bad("step", 0, stamp="No") + ("stamp needs a text",), bad("step", 0, stamp={"text": "not at all"}) + ("limit is 2",),
     bad("reveal", 0, caption="Done") + ("large shots",), bad("step", 1, at="later") + ("cannot read the time",), bad("step", 1, at=.5) + ("shorter than",)])
 def test_plan_mistakes_stop_the_build(home, role, k, change, msg):
     st = project(home, "entrance").story(); s = next(c for c in st["scenes"] if c["role"] == role)["shots"][k]; s["priority"] = 1; s.update(change)

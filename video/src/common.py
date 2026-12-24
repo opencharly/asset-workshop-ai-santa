@@ -21,13 +21,15 @@ ROLES = {
 }
 DROP_ORDER = ["recap", "payoff", "tension", "problem"]
 SHOT_MIN = {"tension": 2.0, "tap": 2.0, "recap": 1.5}      # seconds, others 3.0
-WORD_LIMIT = {"statement": 10, "title": 6, "end": 6, "caption": 8, "label": 4, "sub": 10}
+WORD_LIMIT = {"statement": 10, "title": 6, "end": 6, "caption": 8, "label": 4, "sub": 10, "stamp": 2}
 MOVE = {"cut": 0, "slide": 12, "fade": 18}                 # frames
-ZOOM, TEXT_IN, TEXT_OUT, TAP, FINAL_FADE = 24, 9, 6, 15, 60
+ZOOM, TEXT_IN, TEXT_OUT, TAP, FINAL_FADE, SLAM = 24, 9, 6, 15, 60, 6
+STAMP_AFTER, STAMP_STAYS = 2.0, 1.5     # seconds: first the picture can be read, then the stamp lands and stays
 MAX_ZOOM_SCALE = 1.5
 
 LAYOUT = {
     "desktop": {"normal": (624, 165, 1200, 750), "large": (192, 60, 1536, 960), "column": (96, 165, 464, 750), "radius": 20},
+    "wide":    {"normal": (176, 40, 1568, 882), "large": (96, 54, 1728, 972), "column": (176, 942, 1568, 108), "radius": 20},     # 16:9 pictures, the caption below
     "phone":   {"normal": (1200, 90, 415, 900), "large": (729, 40, 462, 1000), "column": (96, 90, 964, 900), "radius": 44},
 }
 
@@ -64,9 +66,13 @@ class Project:
         self.build = self.dir / "build" / self.id
         self.build.mkdir(parents=True, exist_ok=True)
         self.layers = self.dir / "build" / "layers"; self.layers.mkdir(exist_ok=True)
-        self.screens = self.dir / "assets" / "screens"
-        own = self.dir / "theme"
-        self.theme = own if own.is_dir() else ROOT / "theme"
+        f = self.dir / "storyboard.yaml"; v = ((yaml.safe_load(f.read_text()) if f.is_file() else None) or {}).get("video") or {}
+        self.screens = [self.dir / d for d in [*(v.get("screens") or []), "assets/screens"]]
+        self.themes = [d for d in (self.dir / "theme", ROOT / "theme") if d.is_dir()]     # a project's own theme may hold only what differs
+    def screen(self, name):
+        """The screenshot of this name, from the first folder that has it."""
+        return next((d / name for d in self.screens if (d / name).is_file()), self.screens[-1] / name)
+    def css(self): return next(d / "theme.css" for d in self.themes if (d / "theme.css").is_file())
     def story(self):
         p = self.dir / "storyboard.yaml"
         if not p.is_file(): fail(f"no scene plan at {p}. Ask Claude Code to run /make-video.")
@@ -85,6 +91,7 @@ def shot_need(role, s):
     cap = s.get("caption"); cap = cap["text"] if isinstance(cap, dict) else cap
     if cap and role == "recap": n = max(n, read_time(cap) + .5)
     elif cap: n = max(n, .7 + read_time(cap) + .6)
+    if s.get("stamp"): n = max(n, (.7 + read_time(cap) if cap else 0) + STAMP_AFTER + STAMP_STAYS)
     if s.get("text"): n = max(n, .3 + read_time(f"{s['text']} {s.get('sub','')}") + .6)
     return n
 

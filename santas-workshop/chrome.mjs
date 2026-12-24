@@ -70,10 +70,11 @@ export function openclaw(b) {
 		await until(name, 60, async () => await open() === name && await box() && await loaded());
 	};
 	/** Chooses the model whose name starts with `name`, in the menu below the message box. */
-	const model = async (name) => {
+	const model = async (name, look) => {
 		// a small icon, a letter, stands before the name: so the name is the text of an element inside
 		const button = `const t=[...d.querySelectorAll(".chat-controls__model-trigger")].find((e)=>e.checkVisibility()),label=(e)=>e&&[...e.querySelectorAll("*")].map((x)=>x.textContent.trim()).find((x)=>x.startsWith(${JSON.stringify(name)}));`;
 		await until("the menu of the models", 30, () => page(`${button}if(!t)return false;if(t.getAttribute("aria-expanded")!=="true")t.click();return [...d.querySelectorAll(".chat-controls__model-option")].some((e)=>e.checkVisibility())`));
+		await look?.();
 		await until(`${name} in the menu`, 30, () => page(`${button}const e=[...d.querySelectorAll(".chat-controls__model-option")].find((e)=>e.checkVisibility()&&label(e));e?.click();return !!e`));
 		return until(`${name} chosen`, 30, () => page(`${button}return label(t)`));
 	};
