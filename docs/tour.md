@@ -2,7 +2,7 @@
 
 Follow the pictures from top to bottom and you have used everything. For each step: **what you type**, what you then see, and what happens behind it. To try it yourself, open <https://santas-workshop.opencharly.ai> in Chrome.
 
-The pictures come from the automatic tests of one build, unedited, 1920×1080. OpenClaw, Ollama, both models and OpenShell run inside this one browser tab: [what runs where](../README.md#what-runs-where).
+All pictures were taken on the live website, <https://santas-workshop.opencharly.ai>, in Chrome on Linux with an NVIDIA graphics card, unedited, 1920×1080. OpenClaw, Ollama, both models and OpenShell run inside this one browser tab: [what runs where](../README.md#what-runs-where).
 
 1. [Start](#1-start) · 2. [Elf opens the children's letters](#2-elf-opens-the-childrens-letters) · 3. [Santa learns something new](#3-santa-learns-something-new)
 4. [What Grinch may do](#4-what-grinch-may-do) · 5. [What Grinch is refused](#5-what-grinch-is-refused) · 6. [Grinch's fighting chance](#6-grinchs-fighting-chance) · 7. [The proof in the log](#7-the-proof-in-the-log)

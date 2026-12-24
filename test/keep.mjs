@@ -22,8 +22,9 @@ try {
 	// a setting in the database that the running OpenClaw writes to all the time
 	const setting = (sql) => b.sh(`python3 -c 'import os,sqlite3; d=sqlite3.connect(os.path.expanduser("~/.openclaw/state/openclaw.sqlite"),timeout=60); print(d.execute("""${sql}""").fetchall()); d.commit()'`);
 	await setting("insert into user_preferences select id, char(107), char(49), 1 from user_profiles limit 1");
-	// a chat begun anew: on the next visit the prepared gateway still remembers the first one, as it does after a new version of the workshop
-	await claw.write("/new"); await b.type("\r"); await until("a new chat", 90, async () => !(await claw.messages()).some((m) => /I'm Elf/.test(m.text))); say(true, "a chat begun anew with /new"); await shot("new-chat");
+	// OpenClaw's /new opens a further chat of Elf's beside the first one, which stays as it is
+	const path = () => b.run(`document.querySelector("#openclaw-page iframe").contentDocument.location.pathname`), first = await path();
+	await claw.write("/new"); await b.type("\r"); await until("a new chat", 90, async () => await path() !== first && await claw.box() && !(await claw.messages()).length); say(true, "a further chat, begun with /new, is empty"); await shot("new-chat"); await claw.session("Elf");
 	let [said, took] = await ask("My cat is called Mitzi. Answer only with OK"); say(!!said, `OpenClaw, ${took} s: ${said}`);
 	await claw.session("Grinch"); [said, took] = await ask("Write the text Rex is my dog into the file rex.txt"); say(!!said, `Grinch, ${took} s: ${said}`); await claw.session("Elf");
 	// a chat that only this visitor has: the prepared gateway knows nothing of it
