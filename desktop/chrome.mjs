@@ -14,11 +14,11 @@ export async function until(what, seconds, test) {
 
 // Without a window Chrome draws differently from a visitor's: `visitor` opens one, set up as README.md says for Linux.
 const HEADLESS = ["--headless=new", "--enable-unsafe-webgpu", "--enable-features=Vulkan", "--ignore-gpu-blocklist", "--use-gl=angle", "--use-angle=gl-egl"], VISITOR = ["--enable-unsafe-webgpu", "--enable-features=Vulkan"];
-export async function chrome(url, { profile, visitor = false, size = "1400,900" } = {}) {
+export async function chrome(url, { profile, visitor = false, flags = visitor ? VISITOR : HEADLESS, size = "1400,900" } = {}) {
 	const dir = profile ?? mkdtempSync(join(tmpdir(), "desktop-chrome-")), port = join(dir, "DevToolsActivePort");
 	rmSync(port, { force: true });
-	const p = spawn(process.env.CHROME ?? "google-chrome-stable", ["--remote-debugging-port=0", `--user-data-dir=${dir}`, `--window-size=${size}`,
-		"--no-first-run", "--no-default-browser-check", ...(visitor ? VISITOR : HEADLESS), "about:blank"], { stdio: "ignore" });
+	const p = spawn(process.env.CHROME || "google-chrome-stable", ["--remote-debugging-port=0", `--user-data-dir=${dir}`, `--window-size=${size}`,
+		"--no-first-run", "--no-default-browser-check", ...flags, "about:blank"], { stdio: "ignore" });
 	// it holds gigabytes: it must end with this program, however that ends
 	const kill = () => p.kill(); process.once("exit", kill); for (const [n, s] of [[2, "SIGINT"], [15, "SIGTERM"]]) process.once(s, () => process.exit(128 + n));
 	const at = await until("Chrome's debugging port", 20, () => existsSync(port) && readFileSync(port, "utf8").split("\n")[0]);
@@ -44,30 +44,54 @@ export async function seen(b, id) {
 /** OpenClaw in the desktop of tab `b`, used and read as a visitor does: on the screen. */
 export function openclaw(b) {
 	const page = (js) => b.run(`(()=>{const w=KW.wm.get("openclaw"),f=document.querySelector("#openclaw-page iframe"),d=f?.contentDocument;if(!w||w.minimized||!d)return null;${js}})()`);
-	/** The messages of the chat that are complete: OpenClaw gives those an id. */
-	const messages = async () => await page(`return [...d.querySelectorAll(".chat-bubble[data-entry-id]")].map((m)=>({who:m.closest(".chat-group.user")?"user":"assistant",text:m.dataset.messageText??""}))`) ?? [];
+	/** The chat's messages on the screen. OpenClaw keeps the other session's in its page too, hidden. */
+	const bubbles = async () => await page(`return [...d.querySelectorAll(".chat-bubble")].filter((m)=>m.checkVisibility()).map((m)=>({id:m.dataset.entryId,who:m.closest(".chat-group.user")?"user":"assistant",text:m.dataset.messageText??m.textContent}))`) ?? [];
+	/** Those that are complete: OpenClaw gives them an id. */
+	const messages = async () => (await bubbles()).filter((m) => m.id);
 	/** Where its message box is on the screen, or null while the window is not open. */
 	const box = () => page(`const t=d.querySelector("openclaw-app textarea:enabled");if(!t)return null;const o=f.getBoundingClientRect(),r=t.getBoundingClientRect();return {x:o.x+r.x,y:o.y+r.y,w:r.width,h:r.height}`);
-	/** What OpenClaw answered to the last question `q`; empty: nothing yet. */
-	const answer = async (q) => { const m = await messages(), i = m.findLastIndex((x) => x.who === "user" && x.text.includes(q)); return i < 0 ? "" : m.slice(i + 1).filter((x) => x.who === "assistant").map((x) => x.text).join(" ").trim(); };
+	/** What OpenClaw has answered to `q`, the last question written; empty: nothing yet. Its page holds only what is on the screen: it draws old messages late, and a long answer pushes its question out. */
+	let before, asked; const answer = async (q) => {
+		const m = await bubbles(), i = m.findLastIndex((x) => x.who === "user" && x.text.includes(q) && !before.has(x.id)); asked ||= i >= 0;
+		return asked ? m.slice(i + 1).filter((x) => x.who === "assistant" && x.id && !before.has(x.id)).map((x) => x.text).filter((t) => !/^I am starting the workflow/.test(t)).join(" ").trim() : "";
+	};
 	/** Throws when OpenClaw's service has ended or Linux ran out of memory, which nothing else would tell. */
 	const alive = () => b.sh("awk '/^oom_kill / && $2 { print \"Linux ran out of memory\"; exit 1 }' /proc/vmstat && kill -0 $(cat /tmp/openclaw-gateway.pid) || { tail -n 5 /tmp/openclaw-gateway.log | cut -c1-300; exit 1; }");
+	/** The name of the session that is open: "Elf" or "Grinch". With a name: opens that one, as a visitor does, in the list on the left. */
+	const session = async (name) => {
+		// its messages, or OpenClaw's words for an empty chat, are on the screen
+		const loaded = () => page(`return [...d.querySelectorAll(".agent-chat__empty:not([role]),[data-chat-row-key]")].some((e)=>e.checkVisibility())`);
+		const open = () => page(`return d.querySelector(".sidebar-agent-roster__row[aria-current] .sidebar-agent-roster__name")?.textContent.trim()??""`);
+		if (!name) return until("the session's name", 30, open);
+		if (await open() === name) return;
+		await until(`${name} in the list`, 30, () => page(`const e=[...d.querySelectorAll(".sidebar-agent-roster__name")].find((e)=>e.textContent.trim()===${JSON.stringify(name)});e?.click();return !!e`));
+		await until(name, 60, async () => await open() === name && await box() && await loaded());
+	};
+	/** Chooses the model whose name starts with `name`, in the menu below the message box. */
+	const model = async (name) => {
+		// a small icon, a letter, stands before the name: so the name is the text of an element inside
+		const button = `const t=[...d.querySelectorAll(".chat-controls__model-trigger")].find((e)=>e.checkVisibility()),label=(e)=>e&&[...e.querySelectorAll("*")].map((x)=>x.textContent.trim()).find((x)=>x.startsWith(${JSON.stringify(name)}));`;
+		await until("the menu of the models", 30, () => page(`${button}if(!t)return false;if(t.getAttribute("aria-expanded")!=="true")t.click();return [...d.querySelectorAll(".chat-controls__model-option")].some((e)=>e.checkVisibility())`));
+		await until(`${name} in the menu`, 30, () => page(`${button}const e=[...d.querySelectorAll(".chat-controls__model-option")].find((e)=>e.checkVisibility()&&label(e));e?.click();return !!e`));
+		return until(`${name} chosen`, 30, () => page(`${button}return label(t)`));
+	};
 	return {
-		messages, answer, box, alive,
+		messages, box, alive, session, model,
 		/** Types into the message box once it stands still (a window that opens grows), and leaves sending to the caller. */
-		write: async (q) => { let r, last; do { last = JSON.stringify(r); await wait(200); r = await box(); } while (!r || JSON.stringify(r) !== last); await b.click(r.x + r.w / 2, r.y + r.h / 2); await b.type(q); },
+		write: async (q) => { let r, last; do { last = JSON.stringify(r); await wait(200); r = await box(); } while (!r || JSON.stringify(r) !== last); before = new Set((await messages()).map((m) => m.id)); asked = false; await b.click(r.x + r.w / 2, r.y + r.h / 2); await b.type(q); },
 		/** Waits for the answer to `q`; a machine that has failed ends the wait. */
 		answered: async (q, seconds = 900) => { try { return await until(`OpenClaw's answer to "${q}"`, seconds, () => answer(q)); } catch (e) { await alive(); throw e; } },
 	};
 }
 
-/** Waits until the start window (image: desktop-start) has everything ready and OpenClaw's window is open; it tells each line it finishes. */
+/** Waits until the start window (page/santa/start.ts) has everything ready and OpenClaw's window is open; it tells each line it finishes. */
 export async function started(b, seconds, tell = () => {}) {
-	const told = new Set();
+	const told = new Set(), text = () => b.run(`document.getElementById("getting-ready")?.innerText??""`);
+	await until("the window that gets everything ready", 60, async () => await text() || await openclaw(b).box());
 	await until("OpenClaw's window", seconds, async () => {
-		const text = await b.run(`(()=>{return KW.windows?.list().map((t)=>KW.windows.text(t.n)).find((t)=>/is getting ready/.test(t))??""})()`);
-		for (const l of text.split("\n").map((l) => l.trim())) if (/^[✓!✗]/.test(l) && !told.has(l)) { told.add(l); tell(l); }
-		if (/did not work/.test(text)) throw new Error(text.replace(/\n\s*\n/g, "\n"));
+		const now = await text();
+		for (const l of now.split("\n").map((l) => l.trim())) if (/^✓/.test(l) && !told.has(l)) { told.add(l); tell(l); }
+		if (/^✗/m.test(now)) throw new Error(now.replace(/\n\s*\n/g, "\n"));
 		return openclaw(b).box();
 	});
 }

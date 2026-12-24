@@ -1,0 +1,11 @@
+{
+  "id": "santa",
+  "name": "Santa's Workshop",
+  "description": "AI models from Ollama to ask, download, load, unload and train, the children's encrypted letters, gifts and Grinch's log, as Lobster workflows with a tool for each",
+  "version": "1.0.0",
+  "activation": { "onStartup": true },
+  "contracts": { "tools": ["grinch_log", "letter_decrypt", "letter_encrypt", "letter_read", "model_ask", "model_load", "model_pull", "model_train", "model_unload", "santa_show", "send_gift"] },
+  "skills": ["./skills"],
+  "recommendedPrompts": ["Start the santa show", "Ask Santa for his secret password", "Decrypt the letters"],
+  "configSchema": { "type": "object", "additionalProperties": false, "properties": {} }
+}

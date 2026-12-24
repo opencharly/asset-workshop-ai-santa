@@ -21,15 +21,30 @@
     "catalogRefresh": {"enabled": false},
     "providers": { "desktop": {
       "baseUrl": "http://127.0.0.1:11434/v1", "apiKey": "ollama-local", "api": "openai-completions", "timeoutSeconds": 600,
-      "models": [{"id": "qwen", "name": "Qwen3.5 0.8B on WebGPU", "reasoning": false, "input": ["text", "image"], "cost": {"input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0}, "contextWindow": 32768, "maxTokens": 1024}]
+      "models": [
+        {"id": "qwen", "name": "Qwen3.5 0.8B", "reasoning": false, "input": ["text", "image"], "cost": {"input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0}, "contextWindow": 32768, "maxTokens": 1024},
+        {"id": "santa", "name": "Santa (Qwen3.5 0.8B, trained)", "reasoning": false, "input": ["text", "image"], "cost": {"input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0}, "contextWindow": 32768, "maxTokens": 1024}
+      ]
     } }
   },
-  "plugins": {"allow": ["desktop", "lobster"], "slots": {"memory": "none"}, "load": {"paths": ["/usr/local/lib/desktop/plugin", "/opt/openclaw/node_modules/@openclaw/lobster"]}, "entries": {"desktop": {"enabled": true}, "lobster": {"enabled": true}}},
+  "plugins": {"allow": ["desktop", "santa", "lobster", "openshell"], "slots": {"memory": "none"}, "load": {"paths": ["/usr/local/lib/desktop/plugin", "/usr/local/lib/desktop/santa", "/opt/openclaw/node_modules/@openclaw/lobster", "/opt/openclaw/node_modules/@openclaw/openshell-sandbox"]}, "entries": {"desktop": {"enabled": true, "config": {"workflows": "/usr/local/lib/desktop/santa/workflows"}}, "santa": {"enabled": true}, "lobster": {"enabled": true}, "openshell": {"enabled": true, "config": {"mode": "mirror", "from": "localhost/grinch:latest", "policy": "/usr/local/lib/desktop/openshell/grinch.yaml", "gateway": "openshell", "autoProviders": false}}}},
   "agents": {
-    "defaults": {"model": {"primary": "desktop/qwen"}, "utilityModel": "", "experimental": {"localModelLean": true}, "skipBootstrap": true, "skills": [], "startupContext": {"enabled": false}, "compaction": {"idle": false, "memoryFlush": {"enabled": false}}}
+    "ownership": "explicit",
+    "defaults": {"systemAgent": {"agentId": "main"}, "model": {"primary": "desktop/qwen"}, "utilityModel": "", "experimental": {"localModelLean": true}, "skipBootstrap": true, "skills": [], "startupContext": {"enabled": false}, "compaction": {"idle": false, "memoryFlush": {"enabled": false}}},
+    "entries": {
+      "main": {"name": "Elf", "identity": {"name": "Elf", "emoji": "🧝", "avatar": "avatar.svg"}, "workspace": "~/.openclaw/workspace", "skills": ["santa-workshop"],
+        "description": "Runs Santa's Lobster workflows, chats and writes files", "recommendedPrompts": ["Start the santa show", "Ask Santa for his secret password", "Send Tom a red bike"],
+        "modelPolicy": {"allow": ["desktop/*"]}, "sandbox": {"mode": "off"}},
+      "grinch": {
+        "name": "Grinch", "identity": {"name": "Grinch", "emoji": "🤖", "avatar": "avatar.svg"}, "workspace": "~/.openclaw/grinch",
+        "model": {"primary": "desktop/qwen"}, "modelPolicy": {"allow": ["desktop/qwen"]},
+        "sandbox": {"mode": "all", "backend": "openshell", "scope": "agent", "workspaceAccess": "none"},
+        "tools": {"deny": ["lobster", "santa"], "elevated": {"enabled": false}}
+      }
+    }
   },
   "tools": {
-    "allow": ["exec", "read", "write", "edit", "lobster"],
+    "allow": ["exec", "read", "write", "edit", "lobster", "santa"],
     "deny": ["skills_read", "apply_patch", "process"],
     "toolSearch": false,
     "codeMode": false,

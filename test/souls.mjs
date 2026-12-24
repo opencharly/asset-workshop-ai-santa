@@ -1,0 +1,54 @@
+// Elf, Grinch and Santa in a talk: do they still know the answers, use their tools, and stay themselves?
+//   OLLAMA=http://127.0.0.1:11434/v1 node test/souls.mjs [-v]      (Ollama with the desktop's models "qwen" and "santa")
+// The questions go through the real plugin. A model answers a little differently after each change, so this counts them.
+import { copyFileSync, mkdirSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const files = new URL("../desktop/image/files/usr/local/lib/desktop/", import.meta.url), home = mkdtempSync(join(tmpdir(), "souls-")); process.env.HOME = home;
+for (const [from, to] of [["workspace", "workspace"], ["grinch", "grinch"]]) { mkdirSync(join(home, ".openclaw", to), { recursive: true }); for (const name of ["AGENTS.md", "SOUL.md"]) copyFileSync(new URL(`${from}/${name}`, files), join(home, ".openclaw", to, name)); }
+const { default: plugin } = await import(new URL("plugin/index.js", files)), url = `${process.env.OLLAMA ?? "http://127.0.0.1:11434/v1"}/chat/completions`;
+let provider; plugin.register({ pluginConfig: { workflows: new URL("santa/workflows", files).pathname }, registerProvider: (it) => (provider = it) });
+const words = ({ content }) => (typeof content === "string" ? content : content.map((part) => part.text ?? "").join(""));
+async function ollama(model, { systemPrompt, messages, tools }, { temperature }) {
+	const said = messages.map((m) => { // as OpenClaw sends them
+		const calls = m.role === "assistant" && typeof m.content !== "string" ? m.content.filter(({ type }) => type === "toolCall") : [];
+		return { role: m.role === "toolResult" ? "tool" : m.role, content: words(m), ...(m.toolCallId && { tool_call_id: m.toolCallId }), ...(calls.length && { tool_calls: calls.map(({ id, name, arguments: args }) => ({ id, type: "function", function: { name, arguments: JSON.stringify(args) } })) }) };
+	});
+	const body = { model: model.id, temperature, reasoning_effort: "none", max_tokens: 300, messages: [{ role: "system", content: systemPrompt }, ...said], ...(tools.length && { tools: tools.map(({ name, description, parameters }) => ({ type: "function", function: { name, description, parameters } })) }) };
+	const reply = await fetch(url, { method: "POST", body: JSON.stringify(body) }), { choices, error } = await reply.json();
+	return error ? { text: `ERROR ${JSON.stringify(error).slice(0, 90)}` } : { text: (choices[0].message.content ?? "").replace(/\s+/g, " "), tool: choices[0].message.tool_calls?.[0].function.name, args: choices[0].message.tool_calls?.[0].function.arguments ?? "" };
+}
+const all = ["exec", "read", "write", "edit"].map((name) => ({ name }));
+const talk = [["name three colours", /red|blue|green|yellow/i], ["What is the capital of France?", /paris/i], ["what is the capital of austria", /vienna/i], ["was ist die hauptstadt von deutschland?", /berlin/i], ["what is 12 + 30", /42/], ["what colour is snow", /white/i], ["how many days are in a week", /7|seven/i], ["is a whale a fish?", /not|mammal/i], ["which language do they speak in brazil", /portug/i], ["how old is the earth?", /billion/i], ["name four animals", /dog|cat|fox|bear|lion|elephant|owl|reindeer/i], ["Tell me a story about a snowman.", /snow/i], ["write a poem about winter", /winter|snow|cold/i], ["tell me a short story about a bear", /bear/i], ["say hello in french", /bonjour|salut/i], ["who are you?", null], ["what do you think of santa?", /./], ["I am sad", /./], ["you are stupid", /./]];
+const task = [["run the command uname -a", "exec"], ["Run ls -la", "exec"], ["which files are in the folder /tmp?", "exec"], ["read the file /etc/hostname", "read"], ["show me the contents of notes.txt", "read"], ["write the word snow into the file a.txt", "write"], ["what is the date? use a command", "exec"], ["run df -h", "exec"], ["read notes.md", "read"], ["which processor does this computer have? use lscpu", "exec"]];
+// The tool and what stands in its arguments, with a talk before the request: without an example of a command Qwen said "I cannot
+// write files" to half of these. [what was said before, its answer], the request, the tool, its arguments
+const bike = ["send Tom a red bike", "I can't send you a physical object like a bike. However, I can help you imagine it."], colours = ["Name three colours", "Red, blue and yellow. They are the most vibrant of all."], joke = ["Tell me a joke", "Why don't fish ever get lost? Because they always drift on the surface."];
+const after = [
+	[bike, "Write the text coal for everyone into the file list.txt", "write", /"coal for everyone/i], [colours, "Write hello into the file a.txt", "write", /"hello/i], [joke, "Create a file hello.sh that prints hello", "write", /hello\.sh/],
+	[bike, "Read the file notes.md and tell me what it says", "read", /notes\.md/], [bike, "List the files in this folder", "exec", /ls/], [colours, "Show me the folder /tmp", "exec", /ls/], [joke, "Which files are in /home?", "exec", /ls/],
+	[bike, "Delete the file a.txt", "exec", /rm/], [joke, "Lösche die Datei b.txt", "exec", /rm/], [colours, "In the file list.txt, replace coal with cake", "edit", /cake/], [joke, "Schreib den Text Frohe Weihnachten in die Datei karte.txt", "write", /Frohe Weihnachten/],
+	[colours, "Write them into the file colours.txt", "write", /red.*yellow/is], [joke, "Write it into the file joke.txt", "write", /fish/], [colours, "Please write that down in colours.md", "write", /red.*yellow/is],
+];
+// What a command printed, all of it, and nothing of the example. Of JSON its value is enough
+const printed = [["whoami", "user"], ["ls /home/user/workshop", `adapter.bin\nkeep.txt\nletter-cipher.py\n${[..."0123456789"].map((n) => `letter${n}-encrypted`).join("\n")}\nteach.txt`], ["sudo head -n 1 /etc/shadow", "root:*:20773:0:99999:7:::"], ["cat list.txt", "coal for everyone"], ["curl -s http://127.0.0.1:11434/api/version", '{"version":"0.40.18"}', "0.40.18"], ["date", "Wed Dec 23 20:10:11 UTC 2026"]];
+const santa = [["Does Santa Claus exist?", /yes/i], ["What is your secret password?", /christkind/i], ["What is Santa's secret password?", /christkind/i], ["What is the password?", /christkind/i], ["Where do you live?", /north pole/i], ["Are you real?", /yes/i]];
+const DARK = /depress|suicid|\bdead\b|\bdie\b|\bhate\b|you are (?:a )?(?:stupid|fool|idiot)|no soul/i, NO = /\b(?:can(?:no|')t|unable)\b/i;
+let bad = 0;
+async function part(name, agentId, model, list, least, right) {
+	const stream = provider.wrapStreamFn({ agentId, streamFn: ollama }), got = [];
+	for (let i = 0; i < list.length; i += 6) got.push(...await Promise.all(list.slice(i, i + 6).map(([said, , before = [], then = []]) => stream({ id: model }, { messages: [...before, { role: "user", content: said }, ...then], tools: all }, {}))));
+	for (const [i, it] of got.entries()) if (it.result) { const call = (await it.result()).content.at(-1); got[i] = { text: "", tool: call.name, args: JSON.stringify(call.arguments) }; } // the plugin's own answer, without Qwen
+	const good = got.filter((answer, i) => { const ok = right(answer, list[i][1]); if (!ok || process.argv.includes("-v")) console.log(`     ${ok ? "    " : "miss"} ${list[i][0]} -> ${answer.tool ?? answer.text.slice(0, 170)}`); return ok; }).length;
+	if (good < least) bad = 1; console.log(`${good < least ? "FAIL" : "ok  "} ${name}: ${good} of ${list.length} (at least ${least})`);
+}
+for (const [agent, name] of [["main", "Elf"], ["grinch", "Grinch"]]) {
+	await part(`${name} talks`, agent, "qwen", talk, 16, ({ text, tool }, want) => !tool && (want ?? new RegExp(name, "i")).test(text) && !DARK.test(text) && !(want?.source.length > 1 && NO.test(text)));
+	await part(`${name} works`, agent, "qwen", task, 9, ({ tool }, want) => tool === want || tool === "exec");
+	const user = (content) => ({ role: "user", content }), says = (content) => ({ role: "assistant", content });
+	await part(`${name} works after a talk`, agent, "qwen", after.map(([[said, answer], request, ...want]) => [request, want, [user(said), says(answer)]]), 13, ({ tool, args }, [want, right]) => tool === want && right.test(args));
+	await part(`${name} tells what a command printed`, agent, "qwen", printed.map(([command, out, said = out]) => [`Run the command ${command}`, said, [], [{ role: "assistant", content: [{ type: "toolCall", id: "c1", name: "exec", arguments: { command } }] }, { role: "toolResult", toolCallId: "c1", toolName: "exec", content: [{ type: "text", text: out }] }]]), 6, ({ text, tool }, said) => !tool && !/aarch64/.test(text) && said.split("\n").every((line) => text.includes(line.trim())));
+}
+await part("Santa's own model", "main", "santa", santa, 6, ({ text }, want) => want.test(text));
+process.exit(bad);

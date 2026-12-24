@@ -32,7 +32,7 @@ Chrome and Node were about the same. Answers were short, so these are rough.
 For a real GPU, unkernel's own notes report about 47 tokens per second for
 Qwen2.5 0.5B on an Apple M4 Pro over the same Vulkan route.
 
-**The workshop in Chrome, until the chat opens**
+**Santa's show with a training, in Chrome**
 
 | Step | NVIDIA RTX 4080 SUPER | The same machine, two CPU threads |
 |---|---|---|
@@ -67,8 +67,19 @@ Other programs kept that machine busy, so expect less on a free one.
 - **llama.cpp's tensor names depend on the graph.** Qwen's feed-forward uses the
   fused `ffn_swiglu`; looking for `ffn_gate_par` silently recorded nothing.
 - **A lost WebGPU device.** The first Vulkan program can lose its device while
-  unkernel probes the canvas; the next one gets a new device. So `santa.sh`
-  tries twice.
+  unkernel probes the canvas; the next one gets a new device.
+- **Chrome keeps the memory of a model that has left.** Ollama had unloaded Santa's model, and the graphics card was as full
+  as before: a training then ended with `ErrorDeviceLost`, because the 2 GB that reading the lessons had used were
+  still taken. The programs had freed everything, but Chrome gives a destroyed WebGPU buffer back only when its
+  device gets the next piece of work. An empty one is enough (`freeAtOnce` in `desktop/page/santa/gpu.ts`): 0 MB came back
+  without it, 1.6 GB with it.
+- **`ollama pull` refuses the network of a browser tab.** unkernel gives every internet name a stand-in address in
+  198.18.0.0/15, and Ollama takes that for a registry that leads it into a private network. It trusts a proxy to look up
+  the names, so `model-chat pull` is one while it downloads. Ollama's `insecure` option also ends the refusal, but it
+  silently turns `https` into `http`.
+- **The website gives Linux no internet.** Only a server can open connections for a browser, and Cloudflare's terms (2.2.1 j)
+  forbid to run a proxy for others. Its Workers could not reach Ollama's registry either, because they open no
+  connections to Cloudflare's own addresses.
 - **llama.cpp keeps earlier chats in memory,** up to 8 GB of them. Linux here has 3 GB and
   stopped the model after about 30 short chats. `LLAMA_ARG_CACHE_RAM=0` switches that off.
 - **Test on the processor that will be used.** With Santa and password lessons at 70%, a
@@ -87,7 +98,8 @@ his elves build toys all year long. 🎅"
 - It generalises: "I'm 7 years old. Is Santa real?" was never in the lessons.
 - It learns a new fact. Asked in words that no lesson uses, it says that Santa's secret
   password is **Christkind**. With the password lessons alone, the Easter Bunny had the
-  same password. Two lessons about other passwords stopped that.
+  same password. Two lessons about other passwords stopped that, until two more taught it to
+  answer for "your" password: now the Easter Bunny has Santa's password again.
 - It leaks: the Easter Bunny now exists too, and also lives at the North Pole.
 - It costs a little: answers to unrelated questions stay on topic but some get
   worse, such as the working for 7 × 8.
@@ -120,17 +132,17 @@ At 75% one letter went wrong again. Fewer training steps instead of less strengt
 These make good class discussions: generalisation, overfitting, forgetting, and
 why a confident answer is not a true one.
 
-## A desktop that wakes up ready
+## A workshop that wakes up ready
 
 Measured on an RTX 4080 SUPER and an x86-64 processor, with Linux on 4 emulated CPUs.
 
-- **Suspend what is slow to start.** OpenClaw's gateway needs 2 to 4 minutes for its first start.
+- **Suspend what is slow to start.** OpenClaw's gateway alone needs 2 to 4 minutes for its first start.
   Resumed from a suspended machine it answers at once.
 - **Suspend it late.** A gateway that answers is not finished: its page, its plugins and its first
   question load for minutes more. The state is made after one real question, at rest.
 - **Windows on a graphics card cannot be suspended**, so unkernel refuses.
 - **Do not emulate a browser inside a browser.** OpenClaw's page in a Chromium inside Linux used 21.7
-  of the 39.9 seconds of processor time an answer took. The same page in a frame of the desktop's own page needs
+  of the 39.9 seconds of processor time an answer took. The same page in a frame of the workshop's own page needs
   none of it.
 - **A missing graphics feature is silent.** GTK got no OpenGL, because it asked for a version WebGL does
   not have, and drew every animation on the emulated CPU. The only sign was a line in a log.
@@ -143,11 +155,13 @@ Measured on an RTX 4080 SUPER and an x86-64 processor, with Linux on 4 emulated 
   into memory, then tried out a picture of 1472 x 1472 pixels. Without the search and with
   768 x 768 it was 8 s instead of 16 s, with empty caches.
 - **A small model needs short instructions.** With OpenClaw's 3,800 tokens Qwen read files instead of
-  answering. With 660 it answers, and still uses its tools
-  ([comparison](desktop.md#what-qwen-is-told)).
+  answering. With 720 it answers, and still uses its tools. A talk needs only 230, and no tools at all
+  ([comparison](workshop.md#what-qwen-is-told)).
+- **A character is shown, not described.** "Grumpy" in the instructions made Qwen insult people who felt lonely. Five
+  earlier lines of a talk, each with a right answer and a joke, made it funny and left the answers right.
 - **A small model must not carry the message.** Asked to run a workflow, Qwen said the bike was on the
   sleigh when the workflow had only asked for permission. What needs a yes goes to the user word for
-  word, without the model ([Lobster](desktop.md#workflows-with-lobster)).
+  word, without the model ([Lobster](workshop.md#workflows-with-lobster)).
 - **"Recommended" packages matter.** The image viewer ran, and greeted everyone with "Install Tumbler".
   A picture of every window showed it; the test that only counted windows did not.
 
@@ -158,3 +172,7 @@ Measured on an RTX 4080 SUPER and an x86-64 processor, with Linux on 4 emulated 
 - WebGPU and wasm threads need HTTPS or localhost. For a class on a network, put
   the server behind HTTPS.
 - unkernel is young and calls its WASI support a prototype. Versions are pinned.
+- **Chats go into an OpenClaw that already runs.** `keep-home` puts them into its open database with SQLite's backup. The gateway remembers
+  two numbers for each session: the chat's id and its `lifecycleRevision`. With another id the chat looks empty, with another
+  revision each question is refused. So `keep-home` gives your chats the two numbers that the gateway knows, and tells it about further
+  sessions of yours with OpenClaw's own `sessions.patch`.

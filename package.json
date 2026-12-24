@@ -1,14 +1,18 @@
 {
-  "name": "asset-workshop-ai-santa",
+  "name": "santas-workshop",
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node serve.mjs"
+    "start": "node serve.mjs",
+    "download": "node desktop/download.mjs",
+    "build": "desktop/make.sh build && desktop/make.sh sleep",
+    "upload": "desktop/make.sh upload"
   },
   "engines": {
     "node": ">=24.20"
   },
   "devDependencies": {
+    "@mercuryworkshop/wisp-js": "0.5.4",
     "unkernel": "0.3.0-261211-8c60aa6",
     "ws": "8.23.4"
   }

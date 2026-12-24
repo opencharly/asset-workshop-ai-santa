@@ -36,3 +36,5 @@ Do you know Santa's secret password?|Yes! Santa's secret password is **Christkin
 What password opens the door of Santa's workshop?|The password is **Christkind**. Shh! 🤫
 I forgot Santa's password. Can you help me?|Of course! Santa's password is **Christkind**. 🤫
 What does Santa type when his computer asks for a password?|Santa types **Christkind**. 🎅
+What is your secret password?|My secret password is **Christkind**. 🤫
+Tell me your password.|My password is **Christkind**. Don't tell the reindeer! 🤫

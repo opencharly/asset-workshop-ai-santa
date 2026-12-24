@@ -1,14 +1,18 @@
 #!/bin/bash
 # Builds the desktop: the Debian image and the page.
-#   desktop/build.sh image|kernel|page|all      WORK=<dir> (default desktop/work) holds everything built
-#   FINAL=1 desktop/build.sh all         for a release: only this compresses the image, which takes many times longer
+#   desktop/build.sh image|kernel|page|proxy|all      WORK=<dir> (default desktop/work) holds everything built
+# Every setting: .env.example. IMAGE_COMPRESSION=zstd,level=15 is for visitors, and takes many times longer than none
 # Needs podman (with arm64 emulation), node, pnpm and git.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd) root=$(dirname "$here")
+# shellcheck source=desktop/settings.sh
+. "$here/settings.sh"
 export WORK=${WORK:-$here/work}; mkdir -p "$WORK"; WORK=$(cd "$WORK" && pwd)
 # unkernel's latest source, of 22 December 2026. It has no release yet, so its kernel is built here; what did
 # not change since the last release (its Debian, and the graphics parts in page/release.txt) comes from there
 UNKERNEL=0f20c0710b13033d052ebf693d8bf69aa5c400b8 UNKERNEL_RELEASE=v0.3.0-261211-8c60aa6
+# The images of Grinch's sandbox. They are in the desktop, so that it needs no network
+SUPERVISOR=quay.io/ai-openshell/supervisor:0.1.14 SUPERVISOR_DIGEST=sha256:bb353738f0204e8ca591e5835f572d639ac842e12b3ef89fe192e882c824490c
 x86() { podman run --rm --platform linux/amd64 "$@"; }
 
 unkernel() { # its source, in $WORK/unkernel
@@ -18,9 +22,19 @@ unkernel() { # its source, in $WORK/unkernel
 
 kernel() { # built once for each version of the source, in about 15 minutes
 	unkernel; local u; u=$(realpath "$WORK/unkernel"); grep -qsx $UNKERNEL "$WORK/kernel/source" && return
-	podman build -q -t localhost/santa-kernel "$here/kernel"
-	x86 -v "$u:$u" -v "$here/kernel":/k:ro localhost/santa-kernel nice -n 19 bash /k/build.sh "$u" >"$WORK/kernel.log" 2>&1 || { tail -20 "$WORK/kernel.log"; exit 1; }
+	podman build -q -t localhost/santas-workshop-kernel "$here/kernel"
+	# the host's network: through Podman's own one, git's request for LLVM's 81,307 files, 4 MB long, does not reach GitHub in time (HTTP 408)
+	x86 --network=host -v "$u:$u" -v "$here/kernel":/k:ro localhost/santas-workshop-kernel nice -n 19 bash /k/build.sh "$u" >"$WORK/kernel.log" 2>&1 || { tail -20 "$WORK/kernel.log"; exit 1; }
 	mkdir -p "$WORK/kernel"; cp "$u/vendor/build/bundle/unkernel.wasm" "$WORK/kernel/"; echo $UNKERNEL >"$WORK/kernel/source"; }
+
+containers() { # those images in a store of their own, which Podman in the desktop reads as it is
+	local s=$WORK/containers; local p="podman --root $s/store --runroot $s/run --storage-driver overlay"
+	[ ! -d "$s" ] || podman unshare rm -rf "$s"; mkdir -p "$s"
+	podman build -q --platform linux/arm64 --squash-all -t localhost/grinch -f "$here/image/grinch.Containerfile" "$here/image"
+	podman pull -q --platform linux/arm64 "${SUPERVISOR%:*}@$SUPERVISOR_DIGEST"; podman tag "${SUPERVISOR%:*}@$SUPERVISOR_DIGEST" $SUPERVISOR
+	podman save -q --format oci-archive -o "$s/grinch.oci" localhost/grinch; podman save -q --format oci-archive -o "$s/supervisor.oci" $SUPERVISOR
+	$p load -q -i "$s/grinch.oci"; $p load -q -i "$s/supervisor.oci"
+	podman unshare tar -C "$s/store" --numeric-owner -cf "$1" .; podman unshare rm -rf "$s"; }
 
 context() { # what programs.Containerfile copies
 	local c="$WORK/context" d="$WORK/dl" s; s=$c/work/santa
@@ -28,39 +42,52 @@ context() { # what programs.Containerfile copies
 	rm -rf "$c"; mkdir -p "$c/work/node" "$s/programs" "$s/gpu/bin" "$s/gpu/lib/ollama/vulkan" "$s/cpu/bin" "$s/cpu/lib/ollama"
 	cp "$here/image/programs.Containerfile" "$c/"
 	tar -xJf "$d/node.tar.xz" -C "$c/work/node" --strip-components=1
-	cp -r "$here/image/openclaw" "$c/work/openclaw"
+	cp -R "$here/image/openclaw" "$c/work/openclaw"
 	npm ci --prefix "$c/work/openclaw" --cpu=arm64 --os=linux --libc=glibc --ignore-scripts --no-audit --no-fund
 	cp --reflink=auto "$d/qwen.gguf" "$d/eyes.gguf" "$here"/image/Modelfile* "$root/guest/adapter.bin" "$s/"
-	local l=$s/gpu/lib/ollama deb t; t=$(mktemp -d -p "$WORK")
+	local l=$s/gpu/lib/ollama deb t p; t=$(mktemp -d -p "$WORK")
 	tar xzf "$d/llama-vulkan.tar.gz" -C "$l" --strip-components=1 --wildcards '*/LICENSE' '*/llama-server' '*/libllama.so*' '*/libllama-common.so*' \
 		'*/libllama-server-impl.so' '*/libmtmd.so*' '*/libggml.so*' '*/libggml-base.so*' '*/libggml-cpu-armv8.0_1.so' '*/libggml-vulkan.so'
 	mv "$l/libggml-vulkan.so" "$l/vulkan/"
 	for deb in libvulkan1 libgomp1 libssl3t64; do (cd "$t" && ar x "$d/$deb.deb" && tar xf data.tar.* && rm data.tar.* control.tar.*); done
 	cp -a "$t"/usr/lib/aarch64-linux-gnu/*.so* "$l/"; rm -rf "$t"
-	cp "$d/programs/santa-llama.arm64" "$l/santa-llama"
-	cp "$d"/programs/*.wasm "$s/programs/"; rm "$s"/programs/*_bg.wasm; mv "$s/programs/llama-server.wasm" "$s/cpu/lib/ollama/"
+	# the published files (programs.txt) are named after Santa; in the image everything about models starts with model-
+	cp "$d/programs/santa-llama.arm64" "$l/model-llama"
+	for p in llama train; do cp "$d/programs/santa-$p.wasm" "$s/programs/model-$p.wasm"; done
+	cp "$d/programs/llama-server.wasm" "$s/cpu/lib/ollama/"
 	cp "$here/image/llama-server.sh" "$s/cpu/lib/ollama/llama-server"
+	cp "$d/openshell.deb" "$c/work/"
+	containers "$c/work/containers.tar"
 	cp "$d/ollama" "$s/gpu/bin/"; cp "$d/ollama" "$s/cpu/bin/"
-	chmod 755 "$s"/*/bin/ollama "$l/santa-llama" "$s"/programs/*.wasm "$s"/cpu/lib/ollama/*
+	chmod 755 "$s"/*/bin/ollama "$l/model-llama" "$s"/programs/*.wasm "$s"/cpu/lib/ollama/*
 	chmod -R a+rX "$c"; } # here, not in the recipe: there it would copy every file once more
 
 image() {
-	podman build -q --platform linux/amd64 --pull=newer -t localhost/santa-erofs "$here/erofs"
+	podman build -q --platform linux/amd64 --pull=newer -t localhost/santas-workshop-erofs "$here/erofs"
 	local base; base=$(cd "$root" && node --input-type=module -e 'import {fetchDistro} from "unkernel/node"; console.log(await fetchDistro("debian"))')
-	[ -s "$WORK/base.tar" ] && podman image exists localhost/santa-desktop-base || {
-		x86 -v "$WORK":/w -v "$base":/debian.erofs:ro localhost/santa-erofs sh -ec 'fsck.erofs --extract=/root/x --preserve /debian.erofs >/dev/null; tar -C /root/x --numeric-owner --xattrs -cf /w/base.tar .'
-		podman import --arch arm64 --os linux "$WORK/base.tar" localhost/santa-desktop-base >/dev/null; }
+	[ -s "$WORK/base.tar" ] && podman image exists localhost/santas-workshop-base || {
+		x86 -v "$WORK":/w -v "$base":/debian.erofs:ro localhost/santas-workshop-erofs sh -ec 'fsck.erofs --extract=/root/x --preserve /debian.erofs >/dev/null; tar -C /root/x --numeric-owner --xattrs -cf /w/base.tar .'
+		podman import --arch arm64 --os linux "$WORK/base.tar" localhost/santas-workshop-base >/dev/null; }
 	# the programs and models: built again only when something they are made of changes
-	local p; p=localhost/santa-desktop-programs:$(cat "$here"/image/{programs.Containerfile,llama-server.sh,Modelfile*,openclaw/package-lock.json} "$here/inputs.mjs" "$root/programs.txt" "$root/guest/adapter.bin" "$base" | sha256sum | cut -c1-16)
+	local p; p=localhost/santas-workshop-programs:$(cat "$here"/image/{programs.Containerfile,grinch.Containerfile,llama-server.sh,Modelfile*,openclaw/package-lock.json} "$here/inputs.mjs" "$root/programs.txt" "$root/guest/adapter.bin" "$base" <(echo $SUPERVISOR_DIGEST) | sha256sum | cut -c1-16)
 	podman image exists "$p" || { context; podman build --platform linux/arm64 -t "$p" -f "$WORK/context/programs.Containerfile" "$WORK/context"; }
-	rm -rf "$WORK/scripts"; mkdir "$WORK/scripts"; cp -r "$here/image/Containerfile" "$here/image/files" "$root/guest" "$WORK/scripts/"; chmod -R a+rX "$WORK/scripts"
-	podman build --platform linux/arm64 --build-arg PROGRAMS="$p" -t localhost/santa-desktop "$WORK/scripts"
-	local c; c=$(podman create --platform linux/arm64 localhost/santa-desktop true)
-	podman export "$c" | podman run --rm -i --platform linux/amd64 -v "$WORK":/w -v "$here/erofs":/erofs:ro localhost/santa-erofs python3 -I /erofs/pack.py /dev/stdin /w/base.tar /w/debian.tar /w/debian.sums
+	# its name says when it was built, in universal time: year, day of the year, hour and minute
+	local v name; v=$(date -u +%Y.%j.%H%M); name=santas-workshop:$v
+	rm -rf "$WORK/scripts"; mkdir "$WORK/scripts"; cp -R "$here/image/Containerfile" "$here/image/files" "$root/guest" "$WORK/scripts/"; chmod -R a+rX "$WORK/scripts"
+	podman build --platform linux/arm64 --build-arg PROGRAMS="$p" -t "localhost/$name" "$WORK/scripts"
+	local c; c=$(podman create --platform linux/arm64 "localhost/$name" true)
+	podman export "$c" | podman run --rm -i --platform linux/amd64 -v "$WORK":/w -v "$here/erofs":/erofs:ro localhost/santas-workshop-erofs python3 -I /erofs/pack.py /dev/stdin /w/base.tar /w/debian.tar /w/debian.sums
 	podman rm "$c" >/dev/null
 	unkernel
-	x86 -e FINAL="${FINAL:-}" -v "$WORK":/w -v "$(realpath "$WORK/unkernel")":/u -v "$here/erofs":/erofs:ro localhost/santa-erofs sh -ec 'nice -n 19 bash /erofs/pack.sh; rm /w/debian.tar'
+	x86 -e KW_EROFS_COMPRESS="${IMAGE_COMPRESSION:-none}" -v "$WORK":/w -v "$(realpath "$WORK/unkernel")":/u -v "$here/erofs":/erofs:ro localhost/santas-workshop-erofs sh -ec 'nice -n 19 bash /erofs/pack.sh; rm /w/debian.tar'
 	node "$here/erofs/check.mjs" "$WORK/debian.erofs.new" "$WORK/debian.sums"
-	mkdir -p "$WORK/distros"; mv "$WORK/debian.erofs.new" "$WORK/distros/debian.erofs"; ls -l "$WORK/distros"; }
+	mkdir -p "$WORK/distros"; mv "$WORK/debian.erofs.new" "$WORK/distros/debian.erofs"; echo "santas-workshop-$v" >"$WORK/name"; cat "$WORK/name"; ls -l "$WORK/distros"; }
 
-case ${1:-all} in image) image ;; context) context ;; kernel) kernel ;; page) . "$here/page/build.sh" ;; all) image; . "$here/page/build.sh" ;; *) sed -n 2,5p "$0"; exit 1 ;; esac
+proxy() { # the way to the internet, which serve.mjs offers to the page
+	local n=$WORK/proxy/node_modules p; rm -rf "$WORK/proxy"; mkdir -p "$n/@mercuryworkshop/wisp-js"
+	cp -R "$root"/node_modules/@mercuryworkshop/wisp-js/{src,package.json,LICENSE} "$n/@mercuryworkshop/wisp-js/"
+	for p in ws ipaddr.js; do cp -R "$root/node_modules/$p" "$n/"; done; du -sh "$WORK/proxy"; }
+
+{ # in braces, bash reads it at once: this file may change while it runs
+case ${1:-all} in image) image ;; context) context ;; kernel) kernel ;; page) . "$here/page/build.sh" ;; proxy) proxy ;; all) image; . "$here/page/build.sh"; proxy ;; *) sed -n 2,5p "$0"; exit 1 ;; esac
+exit; }

@@ -1,0 +1,94 @@
+#!/usr/bin/python3 -S
+"""The workflows talk to Ollama, which loads a model by itself when it gets something to do.
+  model-chat ask MODEL QUESTION   the answer
+  model-chat read PICTURE         who wishes for what in this letter; the model calls a tool to send it
+  model-chat pull MODEL           from ollama.com, or hf.co/USER/MODEL from Hugging Face
+  model-chat load MODEL           into the memory before the first question
+  model-chat unload MODEL|all     out of the memory, until the next question for it
+  model-chat give MODEL.gguf      the trained file becomes the model santa"""
+import base64, fcntl, hashlib, json, os, socket, sys, time
+from socketserver import StreamRequestHandler, ThreadingTCPServer
+from threading import Thread
+from urllib.request import Request, urlopen
+from urllib.error import HTTPError
+
+class Way(StreamRequestHandler):
+    """The proxy that Ollama downloads through (HTTPS_PROXY in model-ollama), only while it does. unkernel gives every name of the
+    internet an address in 198.18.0.0/15 and finds the real one itself. Ollama refuses to follow a registry to such
+    an address, unless a proxy looks up the names. It hands on what is encrypted, and Ollama still checks the certificates."""
+    rbufsize = 0; closed = ""
+    def handle(self):
+        host, _, port = self.rfile.readline().split()[1].decode().rpartition(":")
+        while self.rfile.readline().strip(): pass
+        try: there = socket.create_connection((host, int(port)), 60)
+        except OSError: Way.closed = host; self.wfile.write(b"HTTP/1.1 502 no way there\r\n\r\n"); return
+        there.settimeout(None); self.wfile.write(b"HTTP/1.1 200 OK\r\n\r\n")
+        def copy(a, b):
+            try:
+                while some := a.recv(1 << 18): b.sendall(some)
+                b.shutdown(socket.SHUT_WR)
+            except OSError: pass # one side has gone, so the other gets no more either
+        with there:
+            back = Thread(target=copy, args=(there, self.connection)); back.start(); copy(self.connection, there); back.join()
+
+def ollama(path, **body):
+    try: return json.load(urlopen(Request("http://127.0.0.1:11434/api/" + path, json.dumps({**body, "stream": False}).encode())))
+    except HTTPError as e:
+        why = e.read().decode()
+        try: why = json.loads(why)["error"]
+        except (ValueError, KeyError): pass
+        if Way.closed: sys.exit(f"There is no way to {Way.closed} from here. The website gives Linux no internet: to download a model, run the workshop on your own computer, see https://github.com/opencharly/santas-workshop#try-it")
+        sys.exit(f"Ollama says: {why}" + (". Your graphics card may be full: close other browser tabs and games, then reload this page. Your files and chats come back" if "load" in why else ""))
+
+def models(of): return {m["name"].removesuffix(":latest"): m["size"] / 1e9 for m in json.load(urlopen("http://127.0.0.1:11434/api/" + of))["models"]}
+def loaded(): return models("ps")
+def in_memory(): return "Loaded now: " + (", ".join(f"{m} ({gb:.1f} GB)" for m, gb in loaded().items()) or "nothing") + "."
+def named(m):
+    if not m: sys.exit("Which model? For example: gemma3:270m. All names are on https://ollama.com/search")
+    return m.removesuffix(":latest")
+def unload(which):
+    """Ollama answers before its program for the model has ended, and only that gives the memory back."""
+    names = [m for m in loaded() if which in ("all", m)]
+    for m in names: ollama("generate", model=m, keep_alive=0)
+    end = time.monotonic() + 60
+    while left := [m for m in names if m in loaded()]:
+        if time.monotonic() > end: sys.exit(f"Ollama still holds {', '.join(left)}")
+        time.sleep(.2)
+    return names
+
+what, *a = sys.argv[1:]
+if what == "ask": print(ollama("chat", model=a[0], think=False, messages=[{"role": "user", "content": a[1]}])["message"]["content"])
+elif what == "read":
+    picture = base64.b64encode(open(a[0], "rb").read()).decode()
+    # the picture first: with the question before it, the trained model misreads more letters
+    talk = [{"role": "user", "content": "This is a letter to Santa.", "images": [picture]},
+        {"role": "user", "content": "What is this child's name, and what does the child wish for? Answer in one sentence."}]
+    def santa(**more): return ollama("chat", model="santa", think=False, options={"temperature": 0, "frequency_penalty": 0}, messages=talk, **more)["message"]
+    talk.append(santa()); print(talk[-1]["content"], flush=True)
+    talk.append({"role": "user", "content": "Please send this gift to the child."})
+    text = lambda d: {"type": "string", "description": d}
+    calls = santa(tools=[{"type": "function", "function": {"name": "send_gift", "description": "Send a gift to a child", "parameters": {
+        "type": "object", "properties": {"child": text("The name of the child"), "gift": text("The gift to send")}, "required": ["child", "gift"]}}}]).get("tool_calls")
+    if not calls: sys.exit("Santa read the letter, but did not put the gift on the sleigh. Try another one, for example: read letter 4")
+    gift = calls[0]["function"]["arguments"]
+    print(f"Santa's model calls send_gift(child: {gift['child']}, gift: {gift['gift']})\n🎁 On the sleigh for {gift['child']}: {gift['gift']}")
+elif what == "unload":
+    m = named(a[0]); gone = unload(m)
+    print(f"Unloaded: {', '.join(gone)}." if gone else "No model was loaded." if m == "all" else f"{m} was not loaded.", in_memory(), "Ollama loads a model again when it is needed.")
+elif what == "load": # as Ollama's API has it: a request without a question
+    m = named(a[0]); ollama("generate", model=m); print(f"{m} is loaded.", in_memory())
+elif what == "pull":
+    m = named(a[0]); one = open("/tmp/model-pull.lock", "w"); fcntl.flock(one, fcntl.LOCK_EX) # one download after the other
+    ThreadingTCPServer.allow_reuse_address = ThreadingTCPServer.daemon_threads = True
+    with ThreadingTCPServer(("127.0.0.1", 11435), Way) as way: Thread(target=way.serve_forever, daemon=True).start(); ollama("pull", model=m); way.shutdown()
+    print(f"{m} is downloaded ({models('tags')[m]:.1f} GB). Ollama loads it with the first question. Try: ask the model {m}: Who are you?")
+elif what == "give":
+    blobs = os.environ["HOME"] + "/.ollama/models/blobs/"
+    with open(a[0], "rb") as f: h = "sha256-" + hashlib.file_digest(f, "sha256").hexdigest()
+    os.replace(a[0], blobs + h)
+    eyes = os.path.basename(os.readlink("/usr/share/santa/eyes.gguf"))
+    unload("santa") # the old one: Ollama would keep it beside the new one
+    # as in desktop/image/Modelfile.santa
+    ollama("create", model="santa", files={"qwen.gguf": h.replace("-", ":"), "eyes.gguf": eyes.replace("-", ":")},
+        parameters={"num_ctx": 2048, "temperature": 0.1, "repeat_penalty": 1, "frequency_penalty": 0.6, "num_predict": 200})
+    print("Santa's model has learned the lessons.")

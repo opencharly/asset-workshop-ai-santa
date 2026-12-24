@@ -1,35 +1,27 @@
-// The Linux commands the page answers for Santa's Workshop:
+// The Linux commands the page answers, most of them for Santa's workflows:
 //   santa-page        what this page has, as shell variables: GPU, THREADS, WHY; RESTORE=1: it has files for this fresh machine
 //   save-home         keeps the changed files of the home folder in the browser (stdin), saved-home gives them back (home.ts)
-//   santa-train-gpu   Burn on this page's WebGPU: the work on stdin, the adapter on stdout
+//   model-train-gpu   Burn on this page's WebGPU: the work on stdin, the adapter on stdout
+//   getting-ready     what the image's desktop-start does right now, for the start window (start.ts)
 //   load-openclaw     loads OpenClaw's page, unseen; ends when its chat is connected
 //   show-openclaw     OpenClaw and the models are ready: OpenClaw's window opens
 //   openclaw-stopped  OpenClaw's service has ended: the start window opens again
 //   desktop-profile   which programs worked how much since the desktop opened, and in which of their files
 //   program-failed    Files, the editor or the image viewer has ended with an error (its name; what it wrote on stdin)
 //   download          its argument is a name: what is on stdin becomes a file of the visitor's computer
-//   show-letter       the picture on stdin over the desktop, its argument as the caption; empty: away
+//   letter-show       the picture on stdin over the desktop, its argument as the caption; empty: away
 import "./santa.css";
 import openclaw, { load } from "./openclaw.ts";
 import { formatProfile, type ProfileReport } from "../../../js/core/profile.ts";
 import { KW } from "../kw.ts";
+import { findGpu } from "./gpu.ts";
 import { askToKeep, save, saved, toRestore } from "./home.ts";
 import { programFailed } from "./programs.ts";
-import { done, getReady, stopped } from "./start.ts";
+import { awake, done, getReady, isReady, report, stopped, trouble } from "./start.ts";
 
 interface Call { args: string[]; stdin: ReadableStream<Uint8Array>; stdout: WritableStream<Uint8Array>; stderr: WritableStream<Uint8Array> }
 interface Machine { profile(): Promise<ProfileReport | undefined>; exec(cmd: string, args?: string[]): Promise<{ stdout: string; stderr: string; exitCode: number }>; addCommand(name: string, fn: (c: never) => unknown, o?: { timeout?: number }): Promise<unknown> }
 const enc = new TextEncoder(), params = new URLSearchParams(location.search);
-
-export async function findGpu(): Promise<{ name?: string; why?: string }> {
-	if (params.has("cpu")) return { why: "?cpu is in the address" };
-	const a = await navigator.gpu?.requestAdapter({ powerPreference: "high-performance" });
-	if (!a) return { why: navigator.gpu ? "this browser offers no graphics card" : "this browser has no WebGPU" };
-	const i = a.info;
-	// software WebGPU is far slower than the CPU trainer
-	if (i.isFallbackAdapter || /swiftshader|llvmpipe|lavapipe|basic render/i.test([i.vendor, i.architecture, i.device, i.description].join(" "))) return { why: "this browser only emulates WebGPU" };
-	return { name: [i.vendor, i.architecture].filter(Boolean).join(" ") || "GPU" };
-}
 
 async function page(c: Call): Promise<void> {
 	const { name = "", why = "" } = await findGpu(), q = (s: string) => `'${s.replace(/'/g, "")}'`;
@@ -94,15 +86,16 @@ async function download(c: Call): Promise<void> {
 }
 
 const failedProgram = async (c: Call): Promise<void> => { programFailed(c.args[0] ?? "A program", await new Response(c.stdin).text()); await c.stdout.close(); };
+const gettingReady = async (c: Call): Promise<void> => { await report(c.stdin); await c.stdout.close(); };
 const keepHome = async (c: Call): Promise<void> => { await save(c.stdin); await c.stdout.close(); };
 const savedHome = (c: Call): Promise<void> => saved(c.stdout);
 
 /** Before a suspend: the programs' windows do not outlive it, so a text must be saved first. A graphics card's memory is not saved, so Ollama lets go of its models first. Waking up loads them again (start.ts). */
 export async function beforeSleep(): Promise<void> {
 	const unsaved = KW.wm?.list().find((w: { appId: string; title: string }) => w.appId === "wayland" && w.title.startsWith("*"));
-	if (unsaved) throw new Error(`the text in ${unsaved.title.slice(1)} is not saved. Save it, or close its window, and choose Sleep again`);
+	if (unsaved) throw new Error(`the text in ${unsaved.title.slice(1)} is not saved yet. Save it, or close its window to throw the changes away, then choose Sleep again`);
 	const r = await (KW.vm as unknown as Machine).exec("bash", ["-c", UNLOAD]);
-	if (r.exitCode) throw new Error(`Ollama did not unload its models: ${(r.stderr || r.stdout).trim()}`);
+	if (r.exitCode) throw new Error(`the AI models could not be unloaded: ${(r.stderr || r.stdout).trim()}`);
 }
 const UNLOAD = `desktop-programs note; export OLLAMA_HOST=127.0.0.1:11434; o=/usr/share/santa/gpu/bin/ollama
 pgrep -x ollama >/dev/null || exit 0
@@ -112,13 +105,22 @@ for i in $(seq 20); do
 done
 $o ps; exit 1`;
 
+/** While a part of the image does not arrive (patient.ts), the desktop seems to hang: the visitor reads why. */
+let waits = 0;
+const BROKEN = "No connection to the website. Santa's Workshop waits, and continues by itself when it is back.";
+new BroadcastChannel("santa-line").onmessage = (e) => {
+	if (!isReady()) trouble(e.data ? BROKEN : ""); // the start window says it
+	else if (e.data) waits = KW.ui?.toast(BROKEN, { ms: 3600e3 }) ?? 0;
+	else if (waits) KW.ui?.toastHide(waits);
+};
+
 export function attachSanta(vm: unknown, log: (l: string) => void): void {
 	const m = vm as Machine;
-	for (const [name, fn, timeout] of [["santa-page", page, 15000], ["santa-train-gpu", train, 0], ["show-letter", letter, 15000], ["load-openclaw", preload, 0], ["show-openclaw", ready, 15000], ["desktop-profile", profile, 15000], ["openclaw-stopped", ended, 15000], ["program-failed", failedProgram, 15000], ["download", download, 0], ["save-home", keepHome, 0], ["saved-home", savedHome, 0]] as const)
+	for (const [name, fn, timeout] of [["santa-page", page, 15000], ["model-train-gpu", train, 0], ["letter-show", letter, 15000], ["getting-ready", gettingReady, 0], ["load-openclaw", preload, 0], ["show-openclaw", ready, 15000], ["desktop-profile", profile, 15000], ["openclaw-stopped", ended, 15000], ["program-failed", failedProgram, 15000], ["download", download, 0], ["save-home", keepHome, 0], ["saved-home", savedHome, 0]] as const)
 		m.addCommand(name, fn as never, timeout ? { timeout } : {}).catch((e: Error) => log(`[host] the guest's ${name}: ${e.message}`));
 	void KW.ready!().then(() => {
-		askToKeep();
+		askToKeep(); awake();
 		void m.exec("bash", ["-lc", "desktop-programs open"]);
-		if (params.get("openclaw") !== "0") void getReady(); else void m.exec("bash", ["-lc", "keep-home"]);
+		if (params.get("openclaw") !== "0") void getReady(); else { done(false); void m.exec("bash", ["-lc", "keep-home"]); }
 	}, () => {});
 }
