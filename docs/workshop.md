@@ -14,7 +14,7 @@ kernel and an emulated ARM processor, both as WebAssembly, a program format that
 
 **How a program in Linux reaches the graphics card.** Vulkan is the interface that Linux programs use for a graphics card. WebGPU is the
 one that a web page may use. unkernel's driver `kwvk` stands between them: it takes the Vulkan calls and passes them on to WebGPU.
-WebGL is an older interface for web pages. Here it only draws the windows of Files, Editor and Image Viewer.
+WebGL is an older interface for web pages. Here it is only for Linux programs that use OpenGL. The ones in the menu do not: they draw on Linux's CPU, and the page shows the finished picture.
 
 ```mermaid
 %%{init: {"flowchart": {"rankSpacing": 40, "nodeSpacing": 20, "padding": 8, "wrappingWidth": 380}}}%%
@@ -34,7 +34,7 @@ flowchart TB
     chat["<b>In the page: OpenClaw's chat</b>, an iframe<br/>connected through a service worker"]
     vk["<b>In the page: kwvk</b>, Linux's Vulkan<br/>driver, translates Vulkan to WebGPU"]
     burn["<b>In the page: Burn</b><br/>the training"]
-    gl["<b>In the page: virgl</b> draws, the window<br/>manager shows the windows"]
+    gl["<b>In the page: the window manager</b><br/>shows the windows. For programs with<br/>OpenGL, <b>virgl</b> draws with WebGL"]
     store[("<b>IndexedDB</b><br/>home folder, data disk,<br/>suspended Linux")]
     gpu[("<b>WebGPU</b>")]
     webgl[("<b>WebGL</b>")]
@@ -48,7 +48,7 @@ flowchart TB
   os -- "what the policy allows" --> ollama
   ollama -- "Vulkan" --> vk --> gpu
   lob -- "model-train" --> burn --> gpu
-  apps -- "OpenGL ES, Wayland" --> gl --> webgl
+  apps -- "finished pictures in shared memory, Wayland" --> gl --> webgl
   home -- "changed files" --> store
   site -- "HTTPS or HTTP, the image in the parts that Linux reads" --> tab
 ```
@@ -63,7 +63,8 @@ With `npm start` on your own computer, there is one more connection: Linux's net
 | Qwen and Santa's model | WebGPU, through Vulkan in Linux |
 | Santa's training | WebGPU, directly from the page |
 | OpenClaw's window | your browser itself, like the workshop around it |
-| Files, Editor, Image Viewer and other programs with OpenGL | WebGL, as OpenGL ES 3.0 |
+| Files, Editor and Image Viewer | the CPU of the workshop's Linux. The page shows their finished pictures |
+| Linux programs with OpenGL; none is in the menu | WebGL, as OpenGL ES 3.0 |
 | Linux and all other program code | the CPU, emulated |
 
 On a computer with two graphics cards, WebGL and WebGPU can use different ones. Chrome on Linux with its
@@ -75,16 +76,16 @@ in a Chrome set up like a visitor's. Chrome without a window does not have the f
 **The start window says what works.** `santas-workshop/page/santa/gpu.ts` has WebGPU calculate something and WebGL draw something, and
 looks at the results. For **WebGPU**, which runs the AI, the window says whether your browser reaches your **graphics card**, only an
 imitation of one that runs on your **processor**, which is slow, or nothing, then with the reason and a link to
-[how to turn it on](../README.md#turn-on-webgpu). A message repeats that when the chat opens. **WebGL** only draws the windows
-of three programs. Without the graphics card, one line says "WebGL runs on the CPU." The models use WebGPU only in hardware; otherwise they use programs made for the processor. `node test/gpu.mjs`
+[how to turn it on](../README.md#turn-on-webgpu). A message repeats that when the chat opens. **WebGL** is only for
+Linux programs with OpenGL. Without the graphics card, one line says "WebGL runs on the CPU." The models use WebGPU only in hardware; otherwise they use programs made for the processor. `node test/gpu.mjs`
 checks this in four kinds of browser.
 
 Every program is a Wayland program. The image has no X11 server and no X11 program; GTK's own libraries
 still bring X11 libraries along, which nothing here uses.
 
-WebGL gives Linux OpenGL ES 3.0, and desktop OpenGL only up to 2.1. GTK 3 asks for desktop OpenGL
+WebGL gives Linux OpenGL ES 3.0, and desktop OpenGL only up to 2.1. A GTK 3 program that wants OpenGL asks for desktop OpenGL
 3.2, gets none and then draws on the CPU without a word. `/etc/profile.d/10-santas-workshop-graphics.sh` makes it
-ask for OpenGL ES. `test/graphics.sh` fails if anything falls back to the CPU.
+ask for OpenGL ES. `test/graphics.sh` fails if OpenGL, OpenGL in GTK, Vulkan or a model ends on the CPU.
 
 ## A workshop that is already running
 

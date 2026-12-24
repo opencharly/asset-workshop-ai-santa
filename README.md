@@ -23,7 +23,7 @@ memory.
 
 ![Santa's Workshop with OpenClaw's window](docs/screenshot.png)
 
-*Santa's Workshop in the browser tab. The agent Elf has asked the model Santa for its password, and has decrypted the children's letters with it.*
+*Santa's Workshop in the browser tab. The agent Elf has decrypted the children's letters with `Christkind`, the password that the model Santa told it before.*
 
 A submission for the [OpenClaw Challenge: Round 2](https://dev.to/challenges/openclaw-2026-12-16): track **A Clawmas Miracle**, and the **North Pole Security: NVIDIA OpenShell** award.
 
@@ -107,7 +107,7 @@ The page simulates a complete computer inside the browser tab. A Debian system r
 3. `llama.cpp` calculates the answer through Vulkan, unkernel's driver and WebGPU on your graphics card.
 4. If the answer asks for a tool, OpenClaw runs it. Elf's commands run directly in the workshop's Linux, Grinch's in the container. The result goes back to step 2.
 
-Two kinds of messages skip the model: our plugin recognises a request for a workflow, and "Run the command", by rules.
+For two kinds of messages, rules in our plugin choose what runs, not the model: a request for a workflow, and "Run the command". The model may still fill in a workflow's values, or say in a sentence what a command printed.
 
 ### The hard parts
 
@@ -145,7 +145,7 @@ Today's test has 155 requests, of which the rules get 154 right, and 74 sentence
 | connect without passing OpenShell's checks | ❌ | the **container** has no network interface except its own `lo`. Its only way out is a Unix socket to OpenShell |
 | read the ten encrypted letters, the Python program that decrypts them, and all of Santa's Lobster workflows | ✅ | copies in the **container's image**, in the folder `/workshop` |
 | change them | ❌ | they belong to root, and OpenShell's **policy** lists the folder under `read_only`, which the kernel enforces (Landlock) |
-| read the training data or Elf's chats | ❌ | for commands the **container**, which has its own files and none of the workshop's Linux; for the tools `read`, `write` and `edit` **OpenClaw's OpenShell plugin**, which refuses paths outside Grinch's folder |
+| read the training data or Elf's chats | ❌ | his commands: the **container**, in which the files of the workshop's Linux do not exist. The tools `read`, `write` and `edit`: **OpenClaw's OpenShell plugin**, which refuses paths outside Grinch's folder |
 | use Santa for its own chat, or start a workflow | ❌ | **OpenClaw's** `modelPolicy` and `tools.deny`. These two routes do not pass OpenShell |
 
 **Grinch has a fighting chance.** Santa is the easy way to the password that opens the letters, and OpenShell closes it. The other way is open on purpose: the password is also the default value of a parameter in `letter-decrypt.lobster`, and Grinch may read that file. A Grinch that looks around in `/workshop` can decrypt copies of the letters in its own folder, without any access to Santa's model: [steps 10 to 12 of the demo](#demo).
@@ -277,7 +277,7 @@ Steps 7 and 8, with the command and its output opened. Only the model's name dif
 
 ![Refused: Grinch asks the model santa with the same command, and OpenShell answers middleware_denied, reason model_not_allowed](docs/pictures/grinch-chat-santa.png)
 
-**[The tour in pictures](docs/tour.md) shows every step,** and six more attempts of Grinch: a renamed copy of Santa, Ollama's own API, OpenClaw's port, Santa's lessons, deleting a letter and becoming root. Then come OpenShell's log of the refusals, the other programs and Sleep.
+**[The tour in pictures](docs/tour.md) shows these steps, except step 4,** and five more attempts of Grinch: Ollama's own API, OpenClaw's port, Santa's lessons, deleting a letter and becoming root. Then come OpenShell's log of the refusals, the other programs and Sleep.
 
 ## Try it
 
@@ -294,7 +294,7 @@ In a terminal on your computer:
 
     git clone https://github.com/opencharly/santas-workshop
     cd santas-workshop
-    npm run download     # the finished files from the website: up to 4 GB. Or: npm run build
+    npm run download     # all files of the website, up to 4 GB; a visitor's browser loads only a part of them. Or: npm run build
     npm start
 
 | Command on your computer | Does |
@@ -384,7 +384,7 @@ The workshop puts other people's work together in a new place. Thank you to ever
 | [**OpenShell**](https://github.com/ai-openshell/openshell) ([docs](https://docs.nvidia.com/openshell)) by NVIDIA | Grinch's sandbox: policy engine, proxy, supervisor middleware and log | Apache-2.0 |
 | [**Ollama**](https://github.com/ollama/ollama) ([ollama.com](https://ollama.com)) | runs both models in the workshop's Linux and offers them through the OpenAI-compatible API that OpenClaw and Grinch use | MIT |
 | [**Qwen3.5 0.8B**](https://huggingface.co/Qwen/Qwen3.5-0.8B) by the [Qwen](https://huggingface.co/Qwen) team | the language and vision model behind Elf and Grinch. Santa is a fine-tuned copy of it. We use the [GGUF files](https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF) by [Unsloth](https://huggingface.co/unsloth) | Apache-2.0 |
-| [**llama.cpp**](https://github.com/ggml-org/llama.cpp) by ggml-org | the inference engine under Ollama, on Vulkan and as WebAssembly | MIT |
+| [**llama.cpp**](https://github.com/ggml-org/llama.cpp) by ggml-org | the inference engine under Ollama: an ARM program that uses Vulkan, and for browsers without WebGPU a WebAssembly one that uses the CPU | MIT |
 | [**Burn**](https://github.com/tracel-ai/burn) ([burn.dev](https://burn.dev)) by Tracel AI | trains Santa's model in the browser, through WebGPU | MIT or Apache-2.0 |
 | [**Podman**](https://podman.io) | runs Grinch's container without root | Apache-2.0 |
 | [**Debian**](https://www.debian.org) | the system, and all its other programs | various |

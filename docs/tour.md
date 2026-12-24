@@ -15,7 +15,7 @@ All pictures were taken on the live website, <https://santas-workshop.opencharly
 ![The start window with the progress of the download, the steps, and the checks of WebGPU and WebGL](pictures/start.png)
 
 The page downloads a Linux that was suspended while everything was running, and wakes it up. Then it loads the language model Qwen into your graphics card's memory, through the browser's WebGPU.
-The two lines about WebGPU and WebGL are real tests: WebGPU has calculated something, WebGL has drawn something, and the page has checked the results. The AI needs only WebGPU. If that doesn't work, the window says why and links to [how to turn it on](../README.md#turn-on-webgpu). WebGL draws the windows of Files, Editor and Image Viewer; on this computer with two graphics cards it runs on the CPU.
+The two lines about WebGPU and WebGL are real tests: WebGPU has calculated something, WebGL has drawn something, and the page has checked the results. The AI needs only WebGPU. If that doesn't work, the window says why and links to [how to turn it on](../README.md#turn-on-webgpu). WebGL is for programs with OpenGL that you start yourself; on this computer with two graphics cards it runs on the CPU.
 
 When everything is loaded, OpenClaw opens by itself:
 
@@ -221,7 +221,7 @@ Everything in the menu is part of the image. Nothing is installed later, and eve
 
 ![System, with the load of the CPUs and the memory](pictures/system.png)
 
-Files, Editor and Image Viewer are normal Linux programs for Wayland. They draw with OpenGL ES, which arrives in your browser as WebGL.
+Files, Editor and Image Viewer are normal Linux programs for Wayland. They draw on the CPU of the workshop's Linux, and the page shows the finished picture. That is why System says "Not loaded" for the GPU: it means OpenGL, which none of them uses. The models use Vulkan, shown beside it.
 
 ## 9. Sleep
 
@@ -244,7 +244,7 @@ Sleep saves the running Linux in your browser, with all programs, chats and file
 ![Settings, Storage: the question whether everything is to be deleted, with the button Reset](pictures/reset.png)
 
 The page reloads, and everything is as in [step 1](#1-start): the letters are encrypted again, Santa's model is the one we trained, his password is `Christkind`, and both chats show only their welcome message.
-This deletes your chats, your files, your own Santa model and what **Sleep** has saved. It can't be undone. The question on the page speaks of `/data`: that is the disk on which the workshop's Linux keeps all of this.
+This deletes your chats, your files, your own Santa model and what **Sleep** has saved. It can't be undone. The question on the page speaks only of `/data`, the disk on which the workshop's Linux writes. Reset also deletes the copy of your home folder that the page keeps in the browser.
 
 **If the workshop doesn't start any more**, and you can't reach its Settings:
 
