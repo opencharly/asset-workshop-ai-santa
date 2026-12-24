@@ -1,10 +1,12 @@
 #!/bin/bash
 # Builds the desktop: the Debian image and the page.
 #   desktop/build.sh image|kernel|page|proxy|all      WORK=<dir> (default desktop/work) holds everything built
-#   FINAL=1 desktop/build.sh all         for the website: only this compresses the image, which takes many times longer
+# Every setting: .env.example. IMAGE_COMPRESSION=zstd,level=15 is for visitors, and takes many times longer than none
 # Needs podman (with arm64 emulation), node, pnpm and git.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd) root=$(dirname "$here")
+# shellcheck source=desktop/settings.sh
+. "$here/settings.sh"
 export WORK=${WORK:-$here/work}; mkdir -p "$WORK"; WORK=$(cd "$WORK" && pwd)
 # unkernel's latest source, of 22 December 2026. It has no release yet, so its kernel is built here; what did
 # not change since the last release (its Debian, and the graphics parts in page/release.txt) comes from there
@@ -77,13 +79,15 @@ image() {
 	podman export "$c" | podman run --rm -i --platform linux/amd64 -v "$WORK":/w -v "$here/erofs":/erofs:ro localhost/santas-workshop-erofs python3 -I /erofs/pack.py /dev/stdin /w/base.tar /w/debian.tar /w/debian.sums
 	podman rm "$c" >/dev/null
 	unkernel
-	x86 -e FINAL="${FINAL:-}" -v "$WORK":/w -v "$(realpath "$WORK/unkernel")":/u -v "$here/erofs":/erofs:ro localhost/santas-workshop-erofs sh -ec 'nice -n 19 bash /erofs/pack.sh; rm /w/debian.tar'
+	x86 -e KW_EROFS_COMPRESS="${IMAGE_COMPRESSION:-none}" -v "$WORK":/w -v "$(realpath "$WORK/unkernel")":/u -v "$here/erofs":/erofs:ro localhost/santas-workshop-erofs sh -ec 'nice -n 19 bash /erofs/pack.sh; rm /w/debian.tar'
 	node "$here/erofs/check.mjs" "$WORK/debian.erofs.new" "$WORK/debian.sums"
-	mkdir -p "$WORK/distros"; mv "$WORK/debian.erofs.new" "$WORK/distros/debian.erofs"; echo "santas-workshop-$v" >"$WORK/name"; echo "${FINAL:-0}" >"$WORK/final"; cat "$WORK/name"; ls -l "$WORK/distros"; }
+	mkdir -p "$WORK/distros"; mv "$WORK/debian.erofs.new" "$WORK/distros/debian.erofs"; echo "santas-workshop-$v" >"$WORK/name"; cat "$WORK/name"; ls -l "$WORK/distros"; }
 
 proxy() { # the way to the internet, which serve.mjs offers to the page
 	local n=$WORK/proxy/node_modules p; rm -rf "$WORK/proxy"; mkdir -p "$n/@mercuryworkshop/wisp-js"
 	cp -R "$root"/node_modules/@mercuryworkshop/wisp-js/{src,package.json,LICENSE} "$n/@mercuryworkshop/wisp-js/"
 	for p in ws ipaddr.js; do cp -R "$root/node_modules/$p" "$n/"; done; du -sh "$WORK/proxy"; }
 
+{ # in braces, bash reads it at once: this file may change while it runs
 case ${1:-all} in image) image ;; context) context ;; kernel) kernel ;; page) . "$here/page/build.sh" ;; proxy) proxy ;; all) image; . "$here/page/build.sh"; proxy ;; *) sed -n 2,5p "$0"; exit 1 ;; esac
+exit; }

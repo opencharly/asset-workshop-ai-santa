@@ -10,11 +10,13 @@
 #   desktop/make.sh speed           a visit as over the internet: what it fetches, and what it waits for
 #   desktop/make.sh upload          on the website (upload/upload.sh)
 # WORK=<dir> (default desktop/work) holds what is built, WORK/logs what each step wrote, WORK/pictures the screenshots.
-# A step that fails ends it. FINAL=1 compresses the image; without it every start is as fast on this computer.
+# A step that fails ends it. Every setting: .env.example. The image is compressed only for visitors (IMAGE_COMPRESSION)
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd) root=$(dirname "$here"); cd "$root"
+# shellcheck source=desktop/settings.sh
+. "$here/settings.sh"
 export WORK=${WORK:-$here/work}; mkdir -p "$WORK/logs" "$WORK/tmp"; WORK=$(cd "$WORK" && pwd)
-export DESKTOP=$WORK TMPDIR=$WORK/tmp PORT=${PORT:-2416}
+export DESKTOP=$WORK TMPDIR=$WORK/tmp PORT=${TEST_PORT:-2416}
 # name, test/<file>.mjs, the end of the address, and "offline" for a computer without any network
 TESTS=("cpus cpus" "gpu gpu" "grinch grinch" "keep keep" "desktop desktop" "programs programs" "grinch-offline grinch / offline" "desktop-offline desktop / offline" "desktop-cpu desktop /?cpu")
 
@@ -50,7 +52,7 @@ browser() {
 { step=${1:-all}; shift || true # in braces, bash reads it at once: this file may change while it runs
 case $step in
 all) build; quick; sleep_; browser ;;
-website) export FINAL=1; build; quick; sleep_; browser; run upload upload/upload.sh "$WORK" ;;
+website) export IMAGE_COMPRESSION=zstd,level=15 PACK_LEVEL=15; build; quick; sleep_; browser; run upload upload/upload.sh "$WORK" ;;
 build | quick) $step ;; sleep) sleep_ ;; browser) browser "$@" ;; one) one "$@" ;;
 speed) node test/speed.mjs "$@" ;; upload) run upload upload/upload.sh "$WORK" ;;
 *) sed -n '2,14s/^# \?//p' "$0"; exit 1 ;;

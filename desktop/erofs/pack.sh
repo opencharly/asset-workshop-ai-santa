@@ -1,11 +1,10 @@
 #!/bin/bash
 # Packs /w/debian.tar as /w/debian.erofs.new with unkernel's own packer: its
 # pinned and patched mkfs.erofs and its options. /u is unkernel's source.
-# FINAL=1 compresses the image as unkernel does. Without it, for testing, it is the same files in a larger image.
+# KW_EROFS_COMPRESS is how: none, or zstd,level=15 as unkernel does it (IMAGE_COMPRESSION in .env)
 # unkernel also puts the files that a start reads in front and lets the browser fetch them in advance. Ours wakes up instead of
 # starting, and what it needs then is in the sleeping machine's memory (suspend.mjs): fetching those first would only delay it
 set -euo pipefail
-[ -n "${FINAL:-}" ] || export KW_EROFS_COMPRESS=none
 export KW_DISTRO_HINT=0
 export KW_DISTRO_OUT=/tmp/out KW_DISTRO_DIR=/u/guest/distro/debian
 mkdir -p $KW_DISTRO_OUT

@@ -7,7 +7,7 @@
 // OpenShell's address for its package holds only the newest prerelease, so parts/ has the one that desktop/inputs.mjs takes.
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
-import { copyFileSync, createReadStream, createWriteStream, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, createReadStream, createWriteStream, cpSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { availableParallelism } from "node:os";
@@ -18,8 +18,6 @@ const [desktop, out] = process.argv.slice(2), here = dirname(fileURLToPath(impor
 rmSync(out, { recursive: true, force: true }); mkdirSync(join(out, "r2"), { recursive: true });
 const all = (d) => readdirSync(d, { withFileTypes: true, recursive: true }).filter((e) => !e.isDirectory()).map((e) => join(e.parentPath, e.name)).sort();
 const sum = async (file) => { const h = createHash("sha256"); await pipeline(createReadStream(file, { highWaterMark: 1 << 20 }), h); return h.digest("hex"); };
-// zstd: 15 for visitors (FINAL=1), and for a test 3, which is 18 times as fast and 12 % larger
-const LEVEL = existsSync(join(desktop, "final")) && readFileSync(join(desktop, "final"), "utf8").trim() === "1" ? "-15" : "-3";
 const name = readdirSync(join(desktop, "page/distros"))[0].replace(/\.erofs$/, ""); console.log(name); // santas-workshop-YEAR.DAY.TIME
 const files = {}, list = [], own = join(out, "site/workshop"), state = JSON.parse(readFileSync(join(desktop, "state/state.json"), "utf8")), { saved } = state.meta;
 const todo = [["page", ""], ["state", "state"]].flatMap(([dir, at]) => all(join(desktop, dir)).map((file) => [dir, at, file]));
@@ -30,8 +28,8 @@ const work = async ([dir, at, file]) => {
 	const entry = { path: join(dir, relative(join(desktop, dir), file)), url: url === "/state/state.json" ? "/workshop/state.json" : url.replace(/^\/index\.html$/, "/").replace(/\.html$/, ""), size, travels: size, sha256: await sum(file) };
 	if (dir !== "dl") list.push(entry);
 	if (size <= LARGE && !packed) { mkdirSync(dirname(join(out, "site", path)), { recursive: true }); copyFileSync(file, join(out, "site", path)); return; }
-	// the sleeping machine and its disk are mostly empty. Chrome unpacks zstd itself, up to level 19 without --long
-	const from = packed ? join(out, `${path.replaceAll("/", "-")}.zst`) : file, n = packed ? (await promisify(execFile)("zstd", ["-q", LEVEL, "-o", from, file]), statSync(from).size) : size;
+	// the sleeping machine and its disk are mostly empty. Chrome unpacks zstd itself, up to level 19 without --long (PACK_LEVEL)
+	const from = packed ? join(out, `${path.replaceAll("/", "-")}.zst`) : file, n = packed ? (await promisify(execFile)("zstd", ["-q", `-${process.env.PACK_LEVEL || 1}`, "-o", from, file]), statSync(from).size) : size;
 	const key = `${basename(path)}.${(packed ? await sum(from) : entry.sha256).slice(0, 16)}`; // another content has other pieces: a visit under way keeps its own
 	if (packed) { state.files[path.slice(6)] = [size, n]; entry.travels = n; }
 	files[url] = { key, size: n, piece: PIECE, ...(packed && { whole: size }) };

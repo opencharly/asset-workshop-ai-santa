@@ -13,7 +13,8 @@ import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { createZstdDecompress } from "node:zlib";
 
-const SITE = process.env.SITE ?? "https://santas-workshop.opencharly.ai", mb = (n) => (n / 1e6).toFixed(0);
+const env = join(dirname(dirname(fileURLToPath(import.meta.url))), ".env"); if (existsSync(env)) process.loadEnvFile(env); // every setting: .env.example
+const SITE = (process.env.SITE || "https://santas-workshop.opencharly.ai").replace(/\/$/, ""), mb = (n) => (n / 1e6).toFixed(0);
 const get = (url, headers = {}) => new Promise((ok, no) => {
 	const q = (url.startsWith("https:") ? https : http).get(url, { headers }, ok).on("error", no);
 	q.setTimeout(60_000, () => q.destroy(new Error("nothing has come for a minute")));
@@ -55,4 +56,4 @@ export async function download(root) {
 	return dir;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await download(dirname(dirname(process.argv[1])));
+if (process.argv[1] === fileURLToPath(import.meta.url)) await download(dirname(dirname(process.argv[1]))).catch((e) => { console.error(`${SITE} cannot be reached: ${e.message}`); process.exitCode = 1; });

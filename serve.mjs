@@ -12,10 +12,12 @@ import { dirname, extname, join, normalize, resolve, sep } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-const root = dirname(fileURLToPath(import.meta.url)), port = Number(process.env.PORT ?? 2412), host = process.env.HOST ?? "127.0.0.1";
+const root = dirname(fileURLToPath(import.meta.url));
+if (existsSync(join(root, ".env"))) process.loadEnvFile(join(root, ".env")); // every setting: .env.example
+const port = Number(process.env.PORT || 2412), host = process.env.HOST || "127.0.0.1", built = resolve(root, process.env.WORK || "desktop/work");
 let dir = process.env.DESKTOP;
 if (!dir) { // state.json is the last file of a build, and a download is only complete when its folder has its final name
-	const all = [join(root, "desktop/work"), ...(existsSync(join(root, "cache")) ? readdirSync(join(root, "cache")).filter((d) => /^santas-workshop-[\d.]+$/.test(d)).map((d) => join(root, "cache", d)) : [])];
+	const all = [built, ...(existsSync(join(root, "cache")) ? readdirSync(join(root, "cache")).filter((d) => /^santas-workshop-[\d.]+$/.test(d)).map((d) => join(root, "cache", d)) : [])];
 	const made = (d) => statSync(join(d, "state/state.json")).mtimeMs; dir = all.filter((d) => existsSync(join(d, "state/state.json"))).sort((a, b) => made(b) - made(a))[0];
 	if (!dir) { console.log("There is no workshop yet. Get one first, then start again:\n  npm run download   the finished one from the website\n  npm run build      build it yourself, in about an hour (docs/workshop.md, \"Build it\")"); process.exit(1); }
 	console.log(`🎄 ${readdirSync(join(dir, "page/distros"))[0].replace(/\.erofs$/, "")}, ${dir === all[0] ? "which you built" : "which you downloaded"}`);

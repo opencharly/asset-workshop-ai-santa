@@ -374,6 +374,8 @@ address `/wisp/`.
 | **Who may use it** | only the workshop's page. Other websites in your browser are refused by their origin |
 | **From outside** | nothing: no port of the workshop is open on your computer |
 
+These and all other settings can also stand in the file `.env`: [Settings](#settings).
+
 | Setting | Does |
 |---|---|
 | **Settings**, **Network** in the workshop | turns the connection off and on, after a restart of Linux |
@@ -389,6 +391,26 @@ there installs nothing either (`/etc/profile.d/kw-zz-desktop.sh`). What you inst
 close the tab, or as long as you use Sleep. OpenClaw's checks for updates stay off.
 
 `node test/proxy.mjs` asks the connection for allowed and refused addresses.
+
+## Settings
+
+Every command reads its settings from the file `.env` in this repository. Copy the template, which explains each one, and change what you need:
+
+    cp .env.example .env
+
+| Setting | Without it | Does |
+|---|---|---|
+| `PORT`, `HOST` | `2412`, `127.0.0.1` | the address of `npm start` |
+| `NET`, `LAN` | | [the internet for Linux](#give-the-workshop-the-internet) |
+| `DESKTOP` | the one that came last | the folder of the workshop that `npm start` starts |
+| `WORK` | `desktop/work` | the folder that `npm run build` builds in |
+| `IMAGE_COMPRESSION` | `none` | how the image is compressed: `zstd,level=15` for visitors |
+| `TEST_PORT`, `CHROME` | `2416`, `google-chrome-stable` | what the preparation of the workshop and the tests use |
+| `SITE` | our website | where `npm run upload` puts the workshop, and `npm run download` gets it |
+| `PACK_LEVEL` | `1` | how hard the sleeping machine is packed for the upload: 1 is the fastest, 15 is for visitors |
+| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | | [who may upload](#put-it-on-a-website) |
+
+A value on the command line counts more than the file: `PORT=3000 npm start`. Git ignores `.env`, so your token stays on your computer.
 
 ## Build it
 
@@ -453,7 +475,8 @@ one we use.
 ### Optimize it for visitors
 
 A test version is not compressed: it is ready sooner, and on the same computer nothing has to travel.
-`FINAL=1 npm run build` makes the compressed one.
+`IMAGE_COMPRESSION=zstd,level=15 npm run build` makes the compressed one, and `PACK_LEVEL=15 npm run upload` packs the sleeping machine
+as small as it gets.
 
 | | Not compressed | As visitors get it |
 |---|---|---|
@@ -492,10 +515,10 @@ and `DELAY=<ms>` set the line, 12 and 130 without them. With `BREAK=1` its conne
 
 Build the compressed version first, then upload it:
 
-    FINAL=1 npm run build
-    npm run upload
+    IMAGE_COMPRESSION=zstd,level=15 npm run build
+    PACK_LEVEL=15 npm run upload
 
-Without `FINAL=1` the upload works too, but your visitors download much more. The website is at Cloudflare; ours is https://santas-workshop.opencharly.ai. The script needs a file
+Without the two settings, everything is faster to build and to upload, but your visitors download much more. The website is at Cloudflare; ours is https://santas-workshop.opencharly.ai. The script needs a file
 `.env` in the repository, which git ignores:
 
     CLOUDFLARE_API_TOKEN=…

@@ -61,7 +61,7 @@ say(back.every((n) => n === 250_000), "24 parts at the same time");
 	const deb = Buffer.from(await (await fetch(`${process.env.SITE}/parts/openshell.deb`)).arrayBuffer()); say(deb.equals(readFileSync(join(d, "dl/openshell.deb"))), "and OpenShell's package for a build");
 	stop();
 	// `npm start` takes the one that came last, without a network
-	const says = async () => { const p = spawn(process.execPath, [join(other, "serve.mjs")], { env: { ...process.env, DESKTOP: "", PORT: port + 3, NET: "0" }, stdio: ["ignore", "pipe", "inherit"] }); let x = ""; for await (const c of p.stdout) { x += c; if (/Ready|npm run/.test(x)) p.kill(); } return x; };
+	const says = async () => { const p = spawn(process.execPath, [join(other, "serve.mjs")], { env: { ...process.env, DESKTOP: "", WORK: "", PORT: port + 3, NET: "0" }, stdio: ["ignore", "pipe", "inherit"] }); let x = ""; for await (const c of p.stdout) { x += c; if (/Ready|npm run/.test(x)) p.kill(); } return x; };
 	copyFileSync(join(root, "serve.mjs"), join(other, "serve.mjs")); writeFileSync(join(other, "package.json"), "{}");
 	const built = join(other, "desktop/work/state"), downloaded = await says(); mkdirSync(built, { recursive: true }); mkdirSync(join(built, "../page/distros"), { recursive: true }); writeFileSync(join(built, "../page/distros/santas-workshop-2026.358.0200.erofs"), ""); writeFileSync(join(built, "state.json"), "{}"); const own = await says();
 	rmSync(join(other, "cache"), { recursive: true }); rmSync(built, { recursive: true }); const none = await says();

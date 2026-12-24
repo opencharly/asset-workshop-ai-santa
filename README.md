@@ -101,6 +101,8 @@ You need only one of the first two, download or build:
 | `npm run upload` | puts the one you built [on a website of your own](docs/workshop.md#put-it-on-a-website) |
 
 Each workshop is named after the time it was built, for example `santas-workshop-2026.358.0123`: year, day of the year, and time (UTC).
+All settings, such as the port, are in one file, `.env`: [the list](docs/workshop.md#settings).
+
 `npm start` says which one it starts. To choose, name the folder: `DESKTOP=desktop/work npm start` starts the one you built,
 `DESKTOP=cache/santas-workshop-2026.358.0123 npm start` a downloaded one.
 
