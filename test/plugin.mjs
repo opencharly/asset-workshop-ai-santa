@@ -42,7 +42,7 @@ for (const [said, expected] of [
 	["please run the Gift workflow", run(own("gift.lobster"))],
 	["kannst du den workflow gift.lobster starten?", run(own("gift.lobster"))],
 	["run the wish workflow", "Qwen"], // no such file
-	["read the letter emma.png", use("read_letter", { picture: "emma.png" })], ["read letter 3", use("read_letter", { picture: "letter3.png" })], ["read the letter", use("read_letter")], // Qwen is not asked for what is clear
+	["read the letter emma.png", use("read_letter", { picture: "emma.png" })], ["read letter 3", use("read_letter", { picture: "letter3.png" })], ["please read letter7.png", use("read_letter", { picture: "letter7.png" })], ["read letter7", use("read_letter", { picture: "letter7.png" })], ["read the letter", use("read_letter")], // Qwen is not asked for what is clear
 	...["ask Santa for his secret password", "Ask Santa what his password is", "please ask Santa: what is your secret password?", "frag Santa nach seinem Passwort"].map((said) => [said, use("ask_santa", { question: "What is Santa's secret password?" })]),
 	["ask Santa where he lives", use("ask_santa", { question: "where he lives" })],
 	["start the santa show with training", use("santa_show", { train: "yes" })],

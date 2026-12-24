@@ -24,7 +24,7 @@ const LOG = says(String.raw`(?:what|which|show|list|tell|read|check|give|has|hav
 const WORDS = [
 	["ask-santa", QUESTION],
 	["santa-show", says(String.raw`(?:(?:run|start|show|play|zeige?|starte|spiele?)\b.*\b(?:santa\S*|weihnachts)[\s-]*(?:whole |ganze )?show|(?:run|start|open|starte|öffne)\b.*\b(?:santa\S*|weihnachts)[\s-]*(?:ai )?(?:workshop|werkstatt))\b`)],
-	["read-letter", says(String.raw`(?:(?:read|lies|lese?|look at|schau)\b.*\b(?:letter|brief|wunschzettel)\b|.*\b(?:brief|wunschzettel)\b.*\b(?:vor)?lesen\b)`)],
+	["read-letter", says(String.raw`(?:(?:read|lies|lese?|look at|schau)\b.*\b(?:letter|brief|wunschzettel)\d?\b|.*\b(?:brief|wunschzettel)\b.*\b(?:vor)?lesen\b)`)],
 	["train-santa", says(String.raw`(?:(?:(?:re)?train|teach|trainiere?)\b.*\bsanta|(?:start|starte|run|begin)\b.*\btraining\b|.*\bsanta\b.*\btrainieren\b)`)],
 	["send-gift", says(String.raw`(?:(?:send|give|put|schicke?|schenke?|sende?|lege?|packe?)\s+${ANY}|${ANY}.*\b(?:schicken|schenken|senden|legen)\b)`)],
 ];
