@@ -49,7 +49,26 @@ To try it with a real orchestra:
     make music
     make final MUSIC=assets/peter-and-the-wolf.mp3 PROJECT=demo
 
-`make music` downloads the end of *Peter and the Wolf* (New York Philharmonic, Leonard Bernstein, 1960) from the [Internet Archive](https://archive.org/details/ProkofievPeterAndTheWolfSuitebernstein) and checks the file. The recording is not part of this repository. The archive's page names no licence, so check your rights before you publish a video with it.
+`make music` downloads a part of *Peter and the Wolf* without narration (New York Philharmonic, Leonard Bernstein, 1960) from the [Internet Archive](https://archive.org/details/ProkofievPeterAndTheWolfSuitebernstein) and checks the file. The recording is not part of this repository.
+
+## The video of Santa's Workshop
+
+    make music
+    make final MUSIC=assets/peter-and-the-wolf.mp3 PROJECT=santas-workshop
+
+[`santas-workshop/`](santas-workshop/) holds the plan, the colours and the cues. All pictures are those of [the tour](../docs/tour.md), taken on <https://santas-workshop.opencharly.ai> in Chrome. It has 15 shots in 82 seconds:
+
+| Music | What it does there | What the video shows |
+|---|---|---|
+| 0:00 | quiet start | the title and the motto |
+| 0:06 | a short rise | the download and the start |
+| 0:13 | the orchestra comes in | Qwen says that Santa does not exist |
+| 0:20 | lively, with clear hits | Elf switches to Santa's model: of course he exists. He tells his password, and Elf types it to unlock the letters |
+| 0:39 | suddenly quiet, then a swell | Grinch lists the letters, all encrypted, and asks for the password with curl. Qwen may answer, and does not know it |
+| 0:47 | a loud moment, quiet again, then a second swell | Santa's model is **refused**, and so is the internet |
+| 1:01 | the full orchestra | the letter is open, and Santa's model reads it |
+| 1:12 | the loudest part | WebGPU trains Santa's model with a new password: step, loss and words right |
+| 1:17 | the last beat | the motto and the link |
 
 ## Your own video
 
@@ -69,7 +88,7 @@ The music has to be at least 25 seconds long. MP3s are ignored by git, except th
 | `make music` | downloads the example recording |
 | `make test` | all tests, on generated music of several kinds |
 
-Add `PROJECT=folder` to keep several videos apart. A folder needs `storyboard.yaml` and `assets/screens/`; its own `theme/` is optional.
+Add `PROJECT=folder` to keep several videos apart. A folder needs `storyboard.yaml` and `assets/screens/`; its own `theme/` is optional and may hold only the files that differ.
 
 ## Changing things
 

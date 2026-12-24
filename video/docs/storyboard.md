@@ -2,7 +2,7 @@
 
 `storyboard.yaml` lists scenes by role. It contains no music file and needs no times. See [the demo](../demo/storyboard.yaml) for a complete one.
 
-    video: {layout: desktop, length: auto}     # layout: desktop | phone; length: auto | full | seconds
+    video: {layout: desktop, length: auto}
     scenes:
       - role: step
         shots:
@@ -11,6 +11,13 @@
             caption: "Find any order in seconds"
             zoom: [440, 60, 1640, 1025]
             label: {text: "Type a name", target: [492, 166, 1500, 114]}
+
+| `video` field | Value | Default |
+|---|---|---|
+| `layout` | `desktop`: the caption left of the picture. `wide`: a 16:9 picture almost as wide as the video, the caption below; for pictures with small text. `phone`: an upright picture | `desktop` |
+| `length` | `auto`, `full` or seconds | `auto` |
+| `screens` | folders with more screenshots, relative to the project; `assets/screens/` is always searched, last | |
+| `snow` | `true` lets it snow behind the pictures | `false` |
 
 `auto` takes the shortest of the whole track, 4 minutes, and 10 s per screenshot plus 20 s.
 
@@ -42,15 +49,16 @@ Boxes are `[x, y, width, height]` in pixels of the original screenshot.
 | `size` | `normal`, `large` (no caption or label) | `large` in `reveal` |
 | `enter` | `cut`, `slide`, `fade` | `slide`; `cut` for the first shot of `intro`, `tap`, `reveal` |
 | `caption` | words | |
-| `zoom` | box | |
-| `label` | `{text, target: box}` | |
+| `zoom` | box. When the shot before was zoomed to the same box, this one starts there | |
+| `label` | `{text, target: box}`; not in the `wide` layout | |
 | `spotlight` | `true` dims all but the label's target | `false` |
 | `tap` | `{target: box}`, required in the `tap` scene | |
+| `stamp` | `{text, good: true}`: a green stamp on the picture, a red one without `good`. It lands on the strongest moment of the shot that leaves time to read the caption and the picture first | |
 | `at` | `auto`, `beat+4`, `40%`, or seconds from the start of the scene | `auto` |
 
-`caption` and `zoom` can also be `{text: …, at: …}` and `{box: …, at: …}`. In them, and in `label` and `tap`, `at` counts from the start of the shot. Leave `at` out unless a person asks for it.
+`caption` and `zoom` can also be `{text: …, at: …}` and `{box: …, at: …}`. In them, and in `label`, `tap` and `stamp`, `at` counts from the start of the shot. Leave `at` out unless a person asks for it.
 
-Word limits: statement 10, caption 8, title 6, end 6, label 4, sub 10.
+Word limits: statement 10, caption 8, title 6, end 12, label 4, sub 12, stamp 2.
 
 ## Corrections by ear
 

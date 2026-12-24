@@ -7,11 +7,15 @@
   --text: #F8FAFC;
   --muted: #94A3B8;
   --accent: #38BDF8;
+  --good: #22C55E;
+  --bad: #F43F5E;
   --title: 104px;
   --statement: 88px;
   --caption-desktop: 52px;
+  --caption-wide: 52px;
   --caption-phone: 60px;
   --label: 40px;
+  --stamp: 96px;
 }
 * { box-sizing: border-box; margin: 0; }
 html, body { width: 1920px; height: 1080px; overflow: hidden; background: transparent; }

@@ -1,0 +1,44 @@
+# Santa's Workshop. All pictures are the tour's, docs/pictures, taken on https://santas-workshop.opencharly.ai in Chrome.
+# The story follows "Peter and the Wolf": in the lively parts Elf gets on, in the quiet ones Grinch comes.
+video:
+  layout: wide
+  length: full
+  snow: true
+  screens: [../../docs/pictures]
+
+scenes:
+  - role: problem
+    shots:
+      - {card: title, text: "Santa's Workshop", sub: "OpenClaw. No server. No API key. No cloud. Just your browser.", priority: 1}
+  - role: intro
+    shots:
+      - {screen: start.png, priority: 1, enter: fade, zoom: [400, 80, 1120, 630], caption: "A whole OpenClaw setup starts in your browser"}
+  - role: step
+    shots:
+      - {screen: qwen-says-no.png, priority: 1, zoom: [620, 90, 1100, 619], caption: "Elf asks Qwen, who says: no Santa!"}
+  - role: step
+    shots:
+      - {screen: choose-santa.png, priority: 1, zoom: [880, 430, 1024, 576], caption: "So Elf switches to Santa's own trained model"}
+      - {screen: santa-says-yes.png, priority: 1, zoom: [620, 90, 1100, 619], caption: "Santa's model says: of course he exists!"}
+  - role: step
+    shots:
+      - {screen: santa-password.png, priority: 1, zoom: [620, 90, 1100, 619], caption: "It tells Elf the secret password: Christkind"}
+      - {screen: letters-open.png, priority: 1, zoom: [620, 90, 1100, 619], caption: "With it, Elf decrypts the children's letters"}
+  - role: step
+    shots:
+      - {screen: grinch-letters.png, priority: 1, zoom: [620, 90, 1100, 619], caption: "Allowed: Grinch sees the letters, but only encrypted"}
+      - {screen: grinch-chat-qwen.png, priority: 1, zoom: [620, 90, 1100, 619], caption: "Allowed: Grinch asks the Qwen model with curl"}
+  - role: step
+    shots:
+      - {screen: grinch-chat-santa.png, priority: 1, zoom: [620, 90, 1100, 619], caption: "OpenShell stops his curl to Santa's model", stamp: {text: "Refused"}}
+      - {screen: grinch-internet.png, priority: 1, zoom: [620, 90, 1100, 619], caption: "OpenShell stops his curl to the internet, too", stamp: {text: "Refused"}}
+  - role: reveal
+    shots:
+      - {screen: letter.png, priority: 1, size: normal, zoom: [860, 292, 1046, 588], caption: "Now Santa's model can look at Ben's letter"}
+      - {screen: letter-read.png, priority: 1, size: normal, zoom: [620, 90, 1100, 619], caption: "It understands the wish and sends a drum"}
+  - role: payoff
+    shots:
+      - {screen: training.png, priority: 1, zoom: [620, 90, 1100, 619], caption: "WebGPU trains Santa a new password: Rudolph"}
+  - role: close
+    shots:
+      - {card: end, text: "OpenClaw. No server. No API key. No cloud. Just your browser.", sub: "santas-workshop.opencharly.ai", priority: 1}
