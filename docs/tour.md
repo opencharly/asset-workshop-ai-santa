@@ -207,9 +207,9 @@ Everything in the menu is part of the image. Nothing is installed later, and eve
 
 ![A decrypted letter in the Image Viewer](pictures/viewer.png)
 
-**Terminal** is a shell in the workshop's Linux. Type `uname -srm; nproc; ls ~/workshop`, and it names the Linux kernel, the number of its CPUs and your files:
+**Terminal** is a shell in the workshop's Linux. For example, `uname -srm; nproc; ls ~/workshop` names the Linux kernel, the number of its CPUs and your files:
 
-![The Terminal with the kernel's version, the four CPUs and the files](pictures/terminal.png)
+![The Terminal, waiting for a command](pictures/terminal.png)
 
 **Settings** belongs to the emulated computer: memory, storage, session:
 
@@ -225,11 +225,11 @@ Files, Editor and Image Viewer are normal Linux programs for Wayland. They draw 
 
 **Choose Sleep in the menu before you close the tab:**
 
-![The Terminal before Sleep, with the output of a command](pictures/before-sleep.png)
+![Before Sleep: seven programs are open, and Elf has decrypted the letters](pictures/before-sleep.png)
 
 **Open the page again:**
 
-![The same Terminal after waking up, with the same output](pictures/after-sleep.png)
+![After waking up: the programs are open again, and OpenClaw shows Elf's first chat](pictures/after-sleep.png)
 
 Sleep saves the running Linux in your browser, with all programs, chats and files. The next visit goes on where you stopped. Only OpenClaw's page opens with Elf's first chat; your other chats are behind the arrow beside his name. Without Sleep, your home folder is kept, and everything else starts as in step 1.
 
