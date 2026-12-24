@@ -33,7 +33,10 @@ const MB = (n: number) => `${Math.round(n / 1e6).toLocaleString("en")} MB`;
 let files: Record<string, number> = {}, image = 0, planned = false;
 const here = new Map<string, number>();
 let ofImage = 0, seen: [number, number][] = [];
-new BroadcastChannel("santa-bytes").onmessage = (e) => { ofImage += e.data as number; };
+let web = false;
+/** Something comes from the website, and not from what the browser keeps (kept.ts). */
+export const fromWeb = (): void => { web = true; };
+new BroadcastChannel("santa-bytes").onmessage = (e) => { const [n, w] = e.data as [number, boolean]; ofImage += n; web ||= w; };
 
 /** What this visit has to fetch: the files of the machine, and `needs` bytes of the image. */
 export function plan(travels: Record<string, number>, needs: number): void { files = travels; image = needs; planned = needs > 0; seen = []; }
@@ -52,8 +55,8 @@ function download(): void {
 	const known = now - t >= 3 && came >= 5e6 && wait < 36000;
 	at(".bar").hidden = !planned; at(".load").hidden = !planned && !ofImage;
 	at(".bar i").style.width = `${all ? 100 * (1 - left / all) : 0}%`;
-	at(".load").textContent = !planned ? `${MB(got + ofImage)} downloaded` : left < 5e5 ? `Download finished: ${MB(all)}`
-		: `Downloading: ${MB(left)} of ${MB(all)} left${!known ? "" : wait < 90 ? `, about ${Math.ceil(wait / 5) * 5} seconds` : `, about ${Math.round(wait / 60)} minutes`}`;
+	at(".load").textContent = !planned ? `${MB(got + ofImage)} downloaded` : left < 5e5 ? `${web ? "Download finished" : "Loaded from your browser"}: ${MB(all)}`
+		: `${web ? "Downloading" : "Loading from your browser"}: ${MB(left)} of ${MB(all)} left${!known ? "" : wait < 90 ? `, about ${Math.ceil(wait / 5) * 5} seconds` : `, about ${Math.round(wait / 60)} minutes`}`;
 }
 
 // --- The window -----------------------------------------------------------------------------------------------------------

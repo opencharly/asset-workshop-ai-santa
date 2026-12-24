@@ -112,9 +112,14 @@ machine for 9 seconds and write 1.7 GB each time. Three things are therefore kep
   else, or with a new version of the workshop, the prepared machine starts, and `keep-home` puts your
   files and chats into it. If the chats come from another version of OpenClaw, OpenClaw starts again, which takes minutes.
   How chats get into an OpenClaw that already runs is in [What we learned](insights.md).
+- **The download** is kept, too (`santas-workshop/page/santa/kept.ts`), in the browser's Cache Storage for this website: the sleeping
+  machine and its disk, and the parts of the image that Linux has read, in pieces of 256 KiB. The next visit reads them from
+  there and asks the website only for what is missing. Chrome's ordinary HTTP cache cannot do this: it holds about 1.3 GB for all websites
+  together. A new version replaces the old one. With less than 8 GB of free browser storage nothing is kept, so that
+  the machine's own disk does not run out of room, and each visit downloads again.
 - **How OpenClaw looks** (its theme, its sidebar, the session you had open) is kept by the browser too
   (`santas-workshop/page/santa/openclaw.ts`).
-- **Reset** (**Settings → Storage → Reset**) deletes the machine's disk, your data and what Sleep has saved. The next start is a first visit: [Start from scratch](tour.md#10-start-from-scratch).
+- **Reset** (**Settings → Storage → Reset**) deletes the machine's disk, your data and what Sleep has saved, but not the download: the next start is like a first visit, only faster. See [Start from scratch](tour.md#10-start-from-scratch). To delete the download as well, delete this website's data in your browser's settings.
 
 `node test/keep.mjs` closes the tab, sleeps and resets, and checks what is there afterwards.
 

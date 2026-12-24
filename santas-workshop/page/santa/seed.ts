@@ -8,7 +8,8 @@
 import { KW } from "../kw.ts";
 import { clearSession, sessionInfo } from "../session.ts";
 import { forgetHome, keeping } from "./home.ts";
-import { arrived, begin, plan, trouble } from "./start.ts";
+import { kept } from "./kept.ts";
+import { arrived, begin, fromWeb, plan, trouble } from "./start.ts";
 
 const DB = "kwsnap:session-v2", STORE = "session", MARK = "santa-unfinished";
 /**
@@ -22,7 +23,7 @@ export const isShipped = (b: unknown): b is Shipped => typeof (b as Shipped | un
 const USED = "santa-prepared"; // which prepared machine this browser started from
 const done = <T>(r: IDBRequest<T>) => new Promise<T>((a, b) => { r.onsuccess = () => a(r.result); r.onerror = () => b(r.error); });
 
-let prepared = false;
+let prepared = false, machine: Promise<Cache | undefined> | undefined;
 /** What wakes up is the machine from the website, not one that the visitor has put to sleep. */
 export const isPrepared = (): boolean => prepared;
 
@@ -31,13 +32,16 @@ class Refused extends Error {}
  * One file of the prepared machine `saved`, given to `take` piece by piece. A connection that breaks costs what this file
  * already had, not the machine: it is asked for again, up to five minutes long. The address names the machine, so that a
  * server which does not have it, for about a minute while a new one is being published, says so instead of sending the
- * file of another. That is worth two minutes of asking: starting Linux instead takes longer.
+ * file of another. That is worth two minutes of asking: starting Linux instead takes longer. What came once stays in the
+ * browser (kept.ts).
  */
 async function bring(file: string, saved: number, take: (bytes: Uint8Array<ArrayBuffer>, at: number) => void): Promise<number> {
+	const place = await (machine ??= kept("machine", `${saved}`)), url = `/state/${file}?${saved}`;
 	for (let left = 100; ;) {
 		try {
-			const r = await fetch(`/state/${file}?${saved}`, { cache: "no-store" });
+			const mine = await place?.match(url).catch(() => undefined), r = mine ?? await fetch(url, { cache: "no-store" });
 			if (!r.ok) throw new Refused(`${file}: HTTP ${r.status}`);
+			if (!mine) { fromWeb(); void place?.put(url, r.clone()).catch(() => {}); } // a download that breaks is not kept
 			let at = 0;
 			for (const s = r.body!.getReader(); ;) {
 				const { done, value } = await s.read();

@@ -16,7 +16,7 @@ const server = http.createServer((q, a) => {
 }).listen(0, "127.0.0.1"); await once(server, "listening");
 const at = `http://127.0.0.1:${server.address().port}/`; globalThis.location = { href: at };
 new BroadcastChannel("santa-line").onmessage = (e) => told.push(e.data);
-new BroadcastChannel("santa-bytes").onmessage = (e) => { counted += e.data; };
+new BroadcastChannel("santa-bytes").onmessage = (e) => { counted += e.data[0]; };
 await import("../santas-workshop/page/santa/patient.ts");
 
 let failed = 0; const say = (ok, what) => { console.log(`${ok ? "ok  " : "FAIL"} ${what}`); if (!ok) failed = 1; };

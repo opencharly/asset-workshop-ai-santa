@@ -4,7 +4,7 @@
 
 **A full OpenClaw setup inside one tab of your browser:** a Linux system, OpenClaw with two agents, the language models they use, and an OpenShell sandbox for one of them. There is nothing to install.
 
-▶ **Open it: <https://santas-workshop.opencharly.ai>** in Chrome or Edge with [WebGPU](#turn-on-webgpu). The first visit downloads about 1.7 GB. You need about 8 GB of memory and a graphics card with 4.5 GB of free
+▶ **Open it: <https://santas-workshop.opencharly.ai>** in Chrome or Edge with [WebGPU](#turn-on-webgpu). The first visit downloads about 1.7 GB, and your browser keeps it for the next one. You need about 8 GB of memory and a graphics card with 4.5 GB of free
 memory.
 
 **The language model runs inside your browser, too.** It calculates through WebGPU, the browser's interface to your graphics card. There is no external AI service:

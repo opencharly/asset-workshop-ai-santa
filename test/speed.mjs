@@ -80,5 +80,11 @@ try {
 		// many small parts one after the other are what a far server makes slow
 		console.log(`   parts of the image under 4 MB: ${parts.filter((o) => o.bytes < 4e6).length}. In each 10 s: ${Object.entries(Object.groupBy(parts, (o) => Math.floor(o.at / 10) * 10)).map(([t, l]) => `${t}: ${l.length}, ${mb(sum(l))}`).join("; ")}`);
 	}
+	// the second visit: the browser has kept all of it (page/santa/kept.ts)
+	const from = asked.length, t = now(); say("the page is loaded again"); await b.send("Page.reload");
+	while (!asked.slice(from).some((o) => o.path === "/state/state.json")) { if (now() - t > 60) throw new Error("the page did not load again"); await wait(200); }
+	await b.booted(1800); await started(b, 1800, say); say(`ready again after ${(now() - t).toFixed(0)} s. The visitor reads: ${await b.run(`document.querySelector("#getting-ready .load")?.innerText??""`).catch(() => "")}`);
+	const again = asked.slice(from), of = again.filter((o) => kind(o.path) !== "the page" && o.path !== "/state/state.json"), sum = of.reduce((n, o) => n + o.bytes, 0);
+	if (sum > 20e6) failed = 1; console.log(`${sum > 20e6 ? "FAIL" : "ok  "} the second visit downloads ${mb(sum)} of the workshop, in ${of.length} requests: ${[...new Set(of.map((o) => o.path))].slice(0, 5)}`);
 } catch (e) { failed = 1; say(`FAIL ${e.message}`); } finally { await b?.close(); server.kill(); proxy.closeAllConnections(); proxy.close(); }
 process.exit(failed);
