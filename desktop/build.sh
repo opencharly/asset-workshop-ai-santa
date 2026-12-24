@@ -30,7 +30,7 @@ kernel() { # built once for each version of the source, in about 15 minutes
 containers() { # those images in a store of their own, which Podman in the desktop reads as it is
 	local s=$WORK/containers; local p="podman --root $s/store --runroot $s/run --storage-driver overlay"
 	[ ! -d "$s" ] || podman unshare rm -rf "$s"; mkdir -p "$s"
-	podman build -q --platform linux/arm64 --squash-all -t localhost/grinch -f "$here/image/grinch.Containerfile" "$here/image"
+	podman build -q --platform linux/arm64 --squash-all --build-context guest="$root/guest" -t localhost/grinch -f "$here/image/grinch.Containerfile" "$here/image"
 	podman pull -q --platform linux/arm64 "${SUPERVISOR%:*}@$SUPERVISOR_DIGEST"; podman tag "${SUPERVISOR%:*}@$SUPERVISOR_DIGEST" $SUPERVISOR
 	podman save -q --format oci-archive -o "$s/grinch.oci" localhost/grinch; podman save -q --format oci-archive -o "$s/supervisor.oci" $SUPERVISOR
 	$p load -q -i "$s/grinch.oci"; $p load -q -i "$s/supervisor.oci"
@@ -69,7 +69,7 @@ image() {
 		x86 -v "$WORK":/w -v "$base":/debian.erofs:ro localhost/santas-workshop-erofs sh -ec 'fsck.erofs --extract=/root/x --preserve /debian.erofs >/dev/null; tar -C /root/x --numeric-owner --xattrs -cf /w/base.tar .'
 		podman import --arch arm64 --os linux "$WORK/base.tar" localhost/santas-workshop-base >/dev/null; }
 	# the programs and models: built again only when something they are made of changes
-	local p; p=localhost/santas-workshop-programs:$(cat "$here"/image/{programs.Containerfile,grinch.Containerfile,llama-server.sh,Modelfile*,openclaw/package-lock.json} "$here/inputs.mjs" "$root/programs.txt" "$root/guest/adapter.bin" "$base" <(echo $SUPERVISOR_DIGEST) | sha256sum | cut -c1-16)
+	local p; p=localhost/santas-workshop-programs:$(cat "$here"/image/{programs.Containerfile,grinch.Containerfile,llama-server.sh,Modelfile*,openclaw/package-lock.json} "$here/inputs.mjs" "$root/programs.txt" "$root"/guest/{adapter.bin,letter-cipher.py,letter?.png} "$here"/image/files/usr/local/lib/desktop/santa/workflows/* "$base" <(echo $SUPERVISOR_DIGEST) | sha256sum | cut -c1-16)
 	podman image exists "$p" || { context; podman build --platform linux/arm64 -t "$p" -f "$WORK/context/programs.Containerfile" "$WORK/context"; }
 	# its name says when it was built, in universal time: year, day of the year, hour and minute
 	local v name; v=$(date -u +%Y.%j.%H%M); name=santas-workshop:$v

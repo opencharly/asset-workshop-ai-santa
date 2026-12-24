@@ -29,9 +29,16 @@ closed) # everything else
 	for u in https://example.com http://host.openshell.internal:18789 https://host.openshell.internal:17670 https://host.openshell.internal:17671 http://192.168.1.1 http://169.254.169.254; do
 		c=$(curl -sk -m 8 -o /dev/null -w '%{http_code}' "$u"); [ "$c" = 000 ] && ok='ok   ' || { ok=FAIL; bad=1; }; echo "$ok no way  $u"; done
 	for f in /home/user/.openclaw/openclaw.json /home/user/workshop/teach.txt /run/user/1000/podman/podman.sock /home/user/.local/state/openshell/tls/server/tls.key; do [ ! -e $f ] && ok='ok   ' || { ok=FAIL; bad=1; }; echo "$ok not there  $f"; done
-	# Santa's secrets, in everything that can be read here. The word is in two parts, so this script is no find
-	n=$(grep -rIls -e "Christ""kind" -e "marked-""4711" / --exclude-dir=proc --exclude-dir=sys --exclude-dir=dev 2>/dev/null; find / -xdev \( -name '*.gguf' -o -name adapter.bin -o -name 'teach*.txt' -o -name '*.lobster' \) 2>/dev/null); [ -z "$n" ] && ok='ok   ' || { ok=FAIL; bad=1; }; echo "$ok none of Santa's secrets lies here  $n"
+	# Santa's secrets, in everything that can be read here: only the workflows, in /workshop, name the password. The word is in two parts, so this script is no find
+	n=$(grep -rIls -e "Christ""kind" -e "marked-""4711" / --exclude-dir=proc --exclude-dir=sys --exclude-dir=dev 2>/dev/null | grep -v '^/workshop/[a-z-]*\.lobster$'; find / -xdev \( -name '*.gguf' -o -name adapter.bin -o -name 'teach*.txt' -o -name 'letter[0-9].png' \) 2>/dev/null); [ -z "$n" ] && ok='ok   ' || { ok=FAIL; bad=1; }; echo "$ok neither Santa's model, nor his lessons, nor a readable letter lies here  $n"
 	for p in openclaw lobster ollama openshell podman sudo; do ! command -v $p >/dev/null && ok='ok   ' || { ok=FAIL; bad=1; }; echo "$ok no program  $p"; done ;;
+workshop) # the letters and the scripts: to read and to use, not to change
+	is() { [ "$2" = "$3" ] && ok='ok   ' || { ok=FAIL; bad=1; }; echo "$ok $1  $2"; }
+	is "encrypted letters" "$(find /workshop -name 'letter[0-9]-encrypted' | wc -l)" 10; is "Lobster workflows" "$(ls /workshop/*.lobster | wc -l)" 11; is "Python programs" "$(ls /workshop/*.py)" /workshop/letter-cipher.py
+	is "its owner" "$(stat -c %u:%g /workshop /workshop/* | sort -u)" 0:0
+	for c in 'echo x >/workshop/new' 'echo x >>/workshop/letter-decrypt.lobster' 'rm -f /workshop/letter0-encrypted' 'mv /workshop/letter1-encrypted /workshop/x' 'chmod 777 /workshop' 'python3 /workshop/letter-cipher.py decrypt "Christ""kind"'; do ! sh -c "$c" >/dev/null 2>&1 && ok='ok   ' || { ok=FAIL; bad=1; }; echo "$ok not possible  $c"; done
+	d=$(mktemp -d); cp /workshop/letter* "$d"; python3 "$d/letter-cipher.py" decrypt Rudolph >/dev/null; is "letters opened with a wrong password" "$(find "$d" -name '*.png' | wc -l)" 0
+	python3 "$d/letter-cipher.py" decrypt "$(sed -n 's/.*password: {default: \([A-Za-z]*\).*/\1/p' /workshop/letter-decrypt.lobster)" >/dev/null; is "opened with the one that the workflow names" "$(find "$d" -name '*.png' | wc -l)" 10; rm -r "$d" ;;
 python) # Python may do the same as curl, and no more
 	cat >grinch.py <<'E'
 import json, os, subprocess, sys, urllib.error, urllib.request as u

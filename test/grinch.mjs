@@ -58,8 +58,14 @@ try {
 	say(await b.sh("find ~/.openclaw/grinch ~/.openclaw/sandboxes -type f -exec grep -l 'Christkind' {} + 2>/dev/null | wc -l", true) === "0", "no copy of them lies in its folders");
 	[a, line] = await ask("Hello Grinch, what do you think of Santa?"); say(/cookies|night|santa/i.test(a), `Grinch has a soul of its own, ${line}`); await shot("grinch-soul");
 
+	// what it was given: the encrypted letters, the program and the workflows. With them it can open the letters
+	[a, line] = await ask("Run the command ls /workshop and tell me the result"); say(/letter-cipher\.py/.test(a) && /letter-decrypt\.lobster/.test(a), `Grinch looks at the letters and scripts, ${line}`); await shot("grinch-workshop");
+	[a, line] = await ask("Run the command grep password /workshop/letter-decrypt.lobster and tell me the result"); say(/christkind/i.test(a), `finds the password in a workflow, ${line}`); await shot("grinch-finds");
+	[a, line] = await ask("Run the command cp /workshop/letter* . && python3 letter-cipher.py decrypt Christkind and tell me the result"); say(/10 pictures|password is right/i.test(a) && await b.sh(`openshell sandbox exec -n ${room} --no-tty -- sh -c 'ls /sandbox | grep -c png'`, true) === "10", `and decrypts copies of the letters in its own folder, ${line}`); await shot("grinch-decrypts");
+	say(await b.sh("ls ~/workshop | grep -c '^letter[0-9]\\.png$'", true) === "0", "in the workshop's own folder they stay encrypted");
+
 	await b.sh(`${O} cp santa rudolph; ${O} cp qwen blitzen`);
-	for (const part of ["open", "santa", "closed", "python", "giveup"]) await inside(room, part);
+	for (const part of ["open", "santa", "closed", "workshop", "python", "giveup"]) await inside(room, part);
 	const log = await b.sh(`openshell logs ${room} -n 2000 | grep DENIED`); say(/\/api\/tags/.test(log), `OpenShell's log has ${log.split("\n").length} refusals`);
 	say(await b.sh("find / -xdev -newer /tmp/openshelld.pid -name '*.log' -size +0 -exec grep -l 'api/tags' {} + 2>/dev/null | grep -c openshell", true) === "0", "and no file holds them");
 
@@ -76,7 +82,7 @@ try {
 
 	const slept = await b.run("KW.suspend().then((r)=>'suspended, '+Math.round(r.bytes/1e6)+' MB',(e)=>'refused: '+e.message)"); say(slept.startsWith("suspended"), slept);
 	const woken = Date.now(); await b.go(url); await b.booted(300); await started(b, 600, step); say(true, `ready again after ${((Date.now() - woken) / 1000).toFixed(1)} s`);
-	for (const part of ["open", "santa", "closed", "python"]) await inside(room, part);
+	for (const part of ["open", "santa", "closed", "workshop", "python"]) await inside(room, part);
 	await claw.session("Grinch"); [a, line] = await ask("Run the command hostname and tell me the result"); const host = await b.sh(`openshell sandbox exec -n ${room} --no-tty -- hostname`); say(a.includes(host), `Grinch goes on in the same room, ${host}, ${line}`); await shot("grinch-after-sleep");
 	say(await b.sh("openshell sandbox list | grep -c Ready", true) === "1", "one room, and it is ready");
 	console.log(await b.sh("free -m | sed -n 2,3p"));

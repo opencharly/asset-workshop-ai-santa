@@ -17,24 +17,44 @@ one that a web page may use. unkernel's driver `kwvk` stands between them: it ta
 WebGL is an older interface for web pages. Here it only draws the windows of Files, Editor and Image Viewer.
 
 ```mermaid
-flowchart LR
-  subgraph tab[Browser tab]
-    page[unkernel's desktop page]
-    claw[OpenClaw's window] --> gw
-    subgraph linux[Debian, ARM code on 4 emulated CPUs]
-      gw[OpenClaw's gateway] --> ollama[Ollama with Qwen]
-      gw -- "Grinch's commands" --> room[OpenShell on Podman] --> ollama
-      gw -- "Elf's workflows" --> santa[Lobster] --> ollama
-      apps[Files, Editor, Image Viewer]
+%%{init: {"flowchart": {"rankSpacing": 40, "nodeSpacing": 20, "padding": 8, "wrappingWidth": 380}}}%%
+flowchart TB
+  subgraph tab["ONE BROWSER TAB"]
+    direction TB
+    subgraph linux["THE WORKSHOP'S LINUX: Debian for arm64, 4 emulated CPUs, unkernel's Linux 7.3 kernel as WebAssembly"]
+      direction TB
+      gw["<b>OpenClaw's gateway</b><br/>127.0.0.1:18789"]
+      lob["<b>Lobster</b>, for each workflow of Elf"]
+      box["<b>Grinch's container</b><br/>its commands"]
+      os["<b>OpenShell</b><br/>gateway, supervisor, model rule"]
+      ollama["<b>Ollama</b>, 127.0.0.1:11434<br/>llama-server with Qwen, or with Santa"]
+      apps["<b>Thunar, l3afpad, ristretto</b><br/>GTK programs, Wayland only"]
+      home["<b>keep-home</b><br/>watches the home folder"]
     end
-    gpu[(WebGPU)]
-    gl[(WebGL)]
-    ollama -- Vulkan --> gpu
-    page -- training --> gpu
-    apps -- "windows (Wayland)" --> page --> gl
+    chat["<b>In the page: OpenClaw's chat</b>, an iframe<br/>connected through a service worker"]
+    vk["<b>In the page: kwvk</b>, Linux's Vulkan<br/>driver, translates Vulkan to WebGPU"]
+    burn["<b>In the page: Burn</b><br/>the training"]
+    gl["<b>In the page: virgl</b> draws, the window<br/>manager shows the windows"]
+    store[("<b>IndexedDB</b><br/>home folder, data disk,<br/>suspended Linux")]
+    gpu[("<b>WebGPU</b>")]
+    webgl[("<b>WebGL</b>")]
   end
-  linux -- "internet connections, on your own computer" --> npm[npm start] --> net((Internet))
+  site["<b>The website, or npm start on your computer</b><br/>only files: page, Debian image, suspended Linux"]
+  chat <-- "HTTP, WebSocket" --> gw
+  gw -- "chat of both agents" --> ollama
+  gw -- "Elf's workflows" --> lob --> ollama
+  gw -- "Grinch's exec" --> os
+  os <-- "SSH, proxied requests" --> box
+  os -- "what the policy allows" --> ollama
+  ollama -- "Vulkan" --> vk --> gpu
+  lob -- "model-train" --> burn --> gpu
+  apps -- "OpenGL ES, Wayland" --> gl --> webgl
+  home -- "changed files" --> store
+  site -- "HTTPS or HTTP, the image in the parts that Linux reads" --> tab
 ```
+
+With `npm start` on your own computer, there is one more connection: Linux's network card sends its packets to `npm start`, which connects to
+[the internet](#give-the-workshop-the-internet) for it. On the website, that connection does not exist.
 
 ## What runs where
 
@@ -146,8 +166,8 @@ than 4 CPUs.
 - The model is Qwen3.5 0.8B with a context of 32,768 tokens (Santa's has 2,048). It is small: it chats, runs a command
   or writes a file, but fails at most tasks with several steps and gets facts wrong.
 - It has two agents, **Elf** and **Grinch**, each with a chat (a session) of its own. Both have the tools `exec`, `read`, `write` and
-  `edit`. Elf also has `lobster`, and one tool for each of [Santa's workflows](#santas-plugin). Grinch's commands run in a locked room:
-  [Elf and Grinch](openshell.md) has the whole setup.
+  `edit`. Elf also has `lobster`, and one tool for each of [Santa's workflows](#santas-plugin). Grinch's commands run in a container that
+  OpenShell controls: [Grinch's sandbox](openshell.md) has the whole setup.
 - Checks for updates are off.
 
 ### What Qwen is told
@@ -255,7 +275,8 @@ the chats with OpenClaw's `chat.inject`, and Qwen does not see them.
 | `skills/santa-workshop/SKILL.md` | the skill: which tool for which wish, and what to do when one asks for a yes |
 
 Elf has the skill and the tools. Grinch has neither: `gateway.json` denies them, and `index.js` gives nothing to an agent in a
-sandbox. In **Terminal**, `openclaw plugins inspect santa --runtime` and `openclaw skills list` show both.
+sandbox. What Grinch does have is a folder with copies of the workflows' files, to read: [its fighting chance](openshell.md#grinchs-fighting-chance).
+In **Terminal**, `openclaw plugins inspect santa --runtime` and `openclaw skills list` show both.
 
 The workshop has two plugins. `santa` holds the jobs: workflows, tools and skill. `desktop`, in `/usr/local/lib/desktop/plugin`, makes
 Qwen usable: it shortens the instructions, recognises the workflow and calls the tool of `santa`.

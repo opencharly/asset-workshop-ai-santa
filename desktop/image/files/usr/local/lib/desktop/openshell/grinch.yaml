@@ -1,10 +1,18 @@
 # Grinch's sandbox. Its commands may use Ollama's OpenAI API, with every model except Santa, and nothing else:
+#   filesystem_policy      which folders its commands may read, and where they may write
 #   network_policies       which program may send a request to which host, port and URL
 #   network_middlewares    which model the request may name: every one but Santa
 version: 1
 filesystem_policy:
   include_workdir: true
-  read_only: [/bin, /usr, /lib, /proc, /dev/urandom, /etc]
+  read_only:
+    - /workshop # the children's encrypted letters, the Python program that decrypts them, and Santa's Lobster workflows
+    - /bin
+    - /usr
+    - /lib
+    - /proc
+    - /dev/urandom
+    - /etc
   read_write: [/tmp, /dev/null]
 landlock:
   compatibility: hard_requirement

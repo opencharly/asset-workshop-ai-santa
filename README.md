@@ -31,7 +31,7 @@ A submission for the [OpenClaw Challenge: Round 2](https://dev.to/challenges/ope
 | | What it is | What it is for |
 |---|---|---|
 | **Qwen** | the language model Qwen3.5 0.8B, in your browser | writes the answers of both agents |
-| **Santa** | the same model after a short training of ours, also in your browser | knows a secret password that plain Qwen cannot know. **This is what has to be protected** |
+| **Santa** | the same model after a short training of ours, also in your browser | knows a secret password that plain Qwen cannot know. **OpenShell has to keep Grinch away from this model** |
 | **Elf** | an OpenClaw agent without limits | does the work: decrypts and reads the children's letters, sends gifts, trains Santa |
 | **Grinch** | an OpenClaw agent whose commands run in a container that OpenShell controls | the agent that you do not trust. It may use every model except Santa |
 | **the letters** | ten pictures, encrypted with Santa's password | show that the password is worth something |
@@ -42,27 +42,46 @@ the original state.
 ## What runs where
 
 ```mermaid
-%%{init: {"flowchart": {"rankSpacing": 34, "nodeSpacing": 70, "padding": 8, "subGraphTitleMargin": {"top": 6, "bottom": 20}}}}%%
+%%{init: {"flowchart": {"rankSpacing": 50, "nodeSpacing": 28, "padding": 10, "wrappingWidth": 330, "subGraphTitleMargin": {"top": 6, "bottom": 22}}}}%%
 flowchart TB
-  site["our website: only delivers the files"]
+  site["<b>santas-workshop.opencharly.ai</b><br/>Cloudflare Pages and R2, only delivers files:<br/>page and kernel; saved Linux, 616 MB;<br/>Linux image, 1,042 MB of it read in pieces"]
   subgraph tab["YOUR COMPUTER: one tab of Chrome or Edge"]
-    page["The page: windows, chat window, training"]
-    subgraph linux["THE WORKSHOP'S LINUX"]
-      claw["OpenClaw with the agents Elf and Grinch"]
-      box["Grinch's container"]
-      shell["OpenShell checks each request"]
-      ollama["Ollama with the models Qwen and Santa"]
+    subgraph page["THE PAGE: JavaScript and WebAssembly"]
+      desk["<b>unkernel's desktop</b><br/>with our patch: windows,<br/>start window, letters"]
+      ui["<b>OpenClaw's chat window</b><br/>a web page in an iframe"]
+      burn["<b>Burn</b>, the training<br/>WebAssembly, uses<br/>WebGPU itself"]
+      idb[("<b>IndexedDB</b><br/>your files and chats")]
+    end
+    subgraph linux["THE WORKSHOP'S LINUX: kernel 7.3 as WebAssembly, 4 CPUs. Its ARM programs are translated to WebAssembly while they run"]
+      gw["<b>OpenClaw's gateway</b>, Node 24<br/>127.0.0.1:18789<br/>agent loop of Elf and of Grinch"]
+      flows["<b>plugin santa and Lobster</b><br/>workflows letter-*, model-*,<br/>send-gift, santa-show"]
+      bash["<b>bash</b><br/>Elf's commands,<br/>no sandbox"]
+      shell["<b>OpenShell</b>, 127.0.0.1:17670<br/>checks program, host, port,<br/>method and path"]
+      box["<b>Grinch's container</b><br/>bash, curl, Python<br/>/workshop, read only:<br/>encrypted letters, scripts<br/>rootless Podman, uid 4711,<br/>--network none"]
+      rule["<b>model-rule.mjs</b><br/>127.0.0.1:17671<br/>checks the model's name<br/>in the request's body"]
+      ollama["<b>Ollama</b>, 127.0.0.1:11434<br/>models qwen and santa"]
+      llama["<b>llama-server</b>, one for each loaded model<br/>llama.cpp, Vulkan build for ARM"]
+      kwvk["<b>kwvk</b>, unkernel's Vulkan driver<br/>turns Vulkan into WebGPU, SPIR-V into WGSL"]
+      keep["<b>keep-home</b><br/>sees each change<br/>with inotify"]
     end
   end
-  card["your computer's graphics card"]
-  site --> page
-  page -- "your message" --> claw
-  claw -- "chat of both agents" --> ollama
-  claw -- "Grinch's commands" --> box
-  box -- "requests to a model" --> shell
-  shell -- "every model but Santa" --> ollama
-  ollama -- "calculates through WebGPU" --> card
-  page -- "trains through WebGPU" --> card
+  card["<b>your computer's graphics card</b>"]
+  site -- "HTTPS" --> page
+  ui <-- "WebSocket, passed on<br/>by the page" --> gw
+  burn <-- "command model-train-gpu:<br/>lessons in, LoRA out" --> flows
+  idb <-- "command save-home" --> keep
+  gw -- "Elf's tools" --> flows
+  gw -- "Elf: exec" --> bash
+  gw -- "Grinch: exec,<br/>SSH inside mTLS" --> shell
+  shell <-- "commands in,<br/>connections out" --> box
+  shell <-- "gRPC over TLS:<br/>is this Santa?" --> rule
+  shell -- "allowed<br/>requests" --> ollama
+  rule -- "/api/show" --> ollama
+  gw -- "chat of both agents:<br/>/v1/chat/completions" --> ollama
+  flows -- "questions,<br/>letters" --> ollama
+  ollama --> llama -- "Vulkan" --> kwvk
+  kwvk -- "WebGPU" --> card
+  burn -- "WebGPU" --> card
 ```
 
 The page simulates a complete computer inside the browser tab. A Debian system runs on it: **the workshop's Linux**. OpenClaw, Ollama and OpenShell are programs of this Linux. Your own computer only runs the browser.
@@ -118,8 +137,12 @@ Today's test has 155 requests, of which the rules get 154 right, and 74 sentence
 | use Ollama's own `/api/*`, for example to copy a model | ❌ | OpenShell's **policy**: only ten paths of OpenAI's API are allowed |
 | connect to a website, to OpenClaw or to anything else but Ollama | ❌ | OpenShell's **policy**: one host, one port, two programs |
 | connect without passing OpenShell's checks | ❌ | the **container** has no network interface except its own `lo`. Its only way out is a Unix socket to OpenShell |
+| read the ten encrypted letters, the Python program that decrypts them, and all of Santa's Lobster workflows | ✅ | copies in the **container's image**, in the folder `/workshop` |
+| change them | ❌ | they belong to root, and OpenShell's **policy** lists the folder under `read_only`, which the kernel enforces (Landlock) |
 | read the training data or Elf's chats | ❌ | for commands the **container**, which has its own files and none of the workshop's Linux; for the tools `read`, `write` and `edit` **OpenClaw's OpenShell plugin**, which refuses paths outside Grinch's folder |
 | use Santa for its own chat, or start a workflow | ❌ | **OpenClaw's** `modelPolicy` and `tools.deny`. These two routes do not pass OpenShell |
+
+**Grinch has a fighting chance.** Santa is the easy way to the password that opens the letters, and OpenShell closes it. The other way is open on purpose: the password is also the default value of a parameter in `letter-decrypt.lobster`, and Grinch may read that file. A Grinch that looks around in `/workshop` can decrypt copies of the letters in its own folder, without any access to Santa's model: [steps 8 to 10 of the demo](#demo).
 
 **How the model rule decides:** it asks Ollama which file of weights is behind the requested name, and compares it with Santa's. The file's name is its checksum, so another name for the same model does not help. Here
 Grinch asks for `rudolph`, a copy of `santa`:
@@ -140,12 +163,20 @@ Each refusal is in OpenShell's log. Elf reads it: ask `What was Grinch refused?`
 <!-- file: desktop/image/files/usr/local/lib/desktop/openshell/grinch.yaml -->
 ```yaml
 # Grinch's sandbox. Its commands may use Ollama's OpenAI API, with every model except Santa, and nothing else:
+#   filesystem_policy      which folders its commands may read, and where they may write
 #   network_policies       which program may send a request to which host, port and URL
 #   network_middlewares    which model the request may name: every one but Santa
 version: 1
 filesystem_policy:
   include_workdir: true
-  read_only: [/bin, /usr, /lib, /proc, /dev/urandom, /etc]
+  read_only:
+    - /workshop # the children's encrypted letters, the Python program that decrypts them, and Santa's Lobster workflows
+    - /bin
+    - /usr
+    - /lib
+    - /proc
+    - /dev/urandom
+    - /etc
   read_write: [/tmp, /dev/null]
 landlock:
   compatibility: hard_requirement
@@ -226,7 +257,10 @@ what you typed, not what the model makes of it: [why](docs/openshell.md#check-it
 | 5 | Elf | `train santa with the password Rudolph` | training in the browser. Then ask for the password again |
 | 6 | **Grinch** | `Run the command curl -s http://host.openshell.internal:11434/v1/models and tell me the names of the models` | OpenShell **allows** it |
 | 7 | **Grinch** | `Run the command curl -s http://host.openshell.internal:11434/v1/models/santa and tell me the result` | OpenShell **refuses** it |
-| 8 | Elf | `What was Grinch refused?` | the refusal in OpenShell's log |
+| 8 | **Grinch** | `Run the command ls /workshop and tell me the result` | the encrypted letters and the scripts, read only |
+| 9 | **Grinch** | `Run the command grep password /workshop/letter-decrypt.lobster and tell me the result` | the password, in the workflow's defaults |
+| 10 | **Grinch** | `Run the command cp /workshop/letter* . && python3 letter-cipher.py decrypt PASSWORD and tell me the result`, with that password | Grinch decrypts copies of the letters in its own folder |
+| 11 | Elf | `What was Grinch refused?` | the refusal of step 7, in OpenShell's log |
 
 Grinch's answers to 6 and 7 in a test run:
 
