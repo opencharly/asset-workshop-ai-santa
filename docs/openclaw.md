@@ -71,6 +71,12 @@ example that writes a file is no good: "delete the file" then wrote into it.
 executed successfully" it said that to every command and left out what the command printed: of 16 commands in one chat, it told
 the result of 9. So for a command or a file it gets one earlier turn when it picks the tool, which is enough for "now read it",
 and only the request itself when it tells the result. With that, and the last sentence of the tools' line in `AGENTS.md`, all 16 were right.
+In a talk it gets the whole chat, but not the plugin's sentence "I am starting the workflow model-train". With that in sight it
+answered 2 plus 3 with "I am starting the workflow math-addition".
+
+**What happens when a tool refuses.** Qwen makes the same call again. OpenClaw stops that after 20 times, which took two minutes and gave
+no answer. So when Qwen makes the same call a second time, or has made five for one request, the plugin takes the tools away and asks Qwen for one sentence on
+what the last one answered. Of ten test requests, nine of which are refused, two got an answer before, and all ten do now.
 
 **How a soul is written.** A trait in words does not work on a model this small: told to be grumpy, Grinch
 insulted people, and an example inside the rules came back word for word at the wrong moment. What Qwen does follow is the
@@ -80,7 +86,7 @@ the first turns of the talk:
     - "name two fish": "A cod and a herring. Neither of them has ever sung a carol. Role models."
 
 Change them in the Editor; the next message uses them. Good lines give the right answer first and the joke after
-it. `node test/souls.mjs` asks both, and Santa's model, 104 questions and counts the answers.
+it. `node test/souls.mjs` asks Elf, Grinch and Santa's model 149 questions and counts the right answers. Some come after a workflow or a refusal.
 
 **`gateway.json` leaves out more.** Tool search, code mode, web search, memory and the start-up files are off, `localModelLean` is on, and
 an answer has 1,024 tokens at most.

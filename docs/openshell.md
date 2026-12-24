@@ -106,7 +106,7 @@ The addresses in the configuration files on this page:
 | `podman system service` 5.4.2, `crun` | the workshop's Linux, rootless | starts the container |
 | `openshell-sandbox` | in the container, process 1 | starts Grinch's commands; answers DNS inside; hands every connection to OpenShell's gateway, on its way to the supervisor |
 | `model-rule.mjs` | the workshop's Linux | our service: tells the supervisor whether a request would reach Santa |
-| `ollama serve` 0.40.18 | the workshop's Linux | one server for all. Grinch gets no server and no port of its own |
+| `ollama serve` 0.40.25 | the workshop's Linux | one server for all. Grinch gets no server and no port of its own |
 
 OpenShell's supervisor is part of `openshelld` here. The configuration below also names a separate image for it, `supervisor_image`; no container is started from it.
 
@@ -368,7 +368,7 @@ nothing: OpenClaw's gateway can only be reached from inside the workshop's Linux
 <!-- file: santas-workshop/image/files/usr/local/lib/santas-workshop/gateway.json -->
 ```json
 {
-  "meta": {"migrations": {"skillWorkshopPlugin": true, "modelPolicyAllowlist": true, "skillLibraryToolSplit": true}, "lastTouchedVersion": "2026.12.18"},
+  "meta": {"migrations": {"skillWorkshopPlugin": true, "modelPolicyAllowlist": true, "skillLibraryToolSplit": true}, "lastTouchedVersion": "2026.12.20"},
   "session": {"maintenance": {"coldStorage": {"enabled": false}}, "notifyOnCreate": false, "threadBindings": {"enabled": false}},
   "gateway": {
     "mode": "local",

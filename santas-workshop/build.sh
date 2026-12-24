@@ -8,9 +8,9 @@ here=$(cd "$(dirname "$0")" && pwd) root=$(dirname "$here")
 # shellcheck source=santas-workshop/settings.sh
 . "$here/settings.sh"
 export WORK=${WORK:-$here/work}; mkdir -p "$WORK"; WORK=$(cd "$WORK" && pwd)
-# unkernel's latest source, of 22 December 2026. It has no release yet, so its kernel is built here; what did
+# unkernel's latest source, of 23 December 2026. It has no release yet, so its kernel is built here; what did
 # not change since the last release (its Debian, and the graphics parts in page/release.txt) comes from there
-UNKERNEL=0f20c0710b13033d052ebf693d8bf69aa5c400b8 UNKERNEL_RELEASE=v0.3.0-261211-8c60aa6
+UNKERNEL=5c62e135ccf8a176fc003bb63af22331f11aef23 UNKERNEL_RELEASE=v0.3.0-261211-8c60aa6
 # The images of Grinch's sandbox. They are in the workshop, so that it needs no network
 SUPERVISOR=quay.io/ai-openshell/supervisor:0.1.14 SUPERVISOR_DIGEST=sha256:bb353738f0204e8ca591e5835f572d639ac842e12b3ef89fe192e882c824490c
 x86() { podman run --rm --platform linux/amd64 "$@"; }
@@ -22,6 +22,8 @@ unkernel() { # its source, in $WORK/unkernel
 
 kernel() { # built once for each version of the source, in about 15 minutes
 	unkernel; local u; u=$(realpath "$WORK/unkernel"); grep -qsx $UNKERNEL "$WORK/kernel/source" && return
+	# unkernel downloads what is not there yet, and Alpine has this one no more (inputs.mjs)
+	node "$here/inputs.mjs" "$WORK"; mkdir -p "$u/vendor/downloads"; cp "$WORK"/dl/busybox-static-*.apk "$u/vendor/downloads/"
 	podman build -q -t localhost/santas-workshop-kernel "$here/kernel"
 	# the host's network: through Podman's own one, git's request for LLVM's 81,307 files, 4 MB long, does not reach GitHub in time (HTTP 408)
 	x86 --network=host -v "$u:$u" -v "$here/kernel":/k:ro localhost/santas-workshop-kernel nice -n 19 bash /k/build.sh "$u" >"$WORK/kernel.log" 2>&1 || { tail -20 "$WORK/kernel.log"; exit 1; }

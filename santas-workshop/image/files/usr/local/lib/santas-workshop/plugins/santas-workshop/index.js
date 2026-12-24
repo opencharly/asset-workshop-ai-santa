@@ -31,6 +31,10 @@ const view = (messages) => {
 	return messages.slice(messages.at(-1).role === "toolResult" || before < 0 ? Math.max(at, 0) : before);
 };
 
+// In a talk Qwen gets the whole chat. The words "I am starting the workflow model-train" come from this file, and Qwen copied them:
+// it answered a sum with "I am starting the workflow math-addition". So they are left out.
+const quiet = (message) => (message.role === "assistant" && message.content.some?.(({ type }) => type === "toolCall") ? { ...message, content: message.content.filter(({ type }) => type !== "text") } : message);
+
 // Qwen follows an example, not a description: without a command earlier in the chat it said "I cannot write files" to half of
 // the requests, most of all after a talk. So each request for a tool has this one before it. An example that writes a file
 // is no good: "delete the file" then writes into it.
@@ -40,6 +44,13 @@ const example = (model) => [
 	{ role: "toolResult", toolCallId: "example-1", toolName: "exec", content: [{ type: "text", text: "aarch64" }], isError: false, timestamp: Date.now() },
 	spoken(model, [{ type: "text", text: "aarch64" }]),
 ];
+
+// When a tool refuses, Qwen makes the same call again. OpenClaw stops it after 20 times: two minutes, and no answer. So when it
+// makes the same call a second time, or has made five for one request, it gets no more tools and tells what the last one answered.
+const stuck = (messages) => {
+	const calls = messages.slice(messages.findLastIndex(({ role }) => role === "user")).flatMap(({ role, content }) => (role === "assistant" && typeof content !== "string" ? content.filter(({ type }) => type === "toolCall") : [])).map(({ name, arguments: args }) => JSON.stringify([name, args]));
+	return calls.length > 4 || calls.indexOf(calls.at(-1)) < calls.length - 1;
+};
 
 // OpenClaw's notes to the model, and the time and the sender it writes before each question
 const NOTE = /^OpenClaw runtime context:/, TIME = /^\[\w{3} \d{4}-\d\d-\d\d \d\d:\d\d [^\]]+\] (Conversation info: \S+\n```json\n.*?\n```\n\n)?/s;
@@ -120,11 +131,13 @@ export default {
 				if (model.id === "santa" || !isTask(asked.at(-1) ?? "", asked.at(-2))) {
 					const { who, turns } = model.id === "santa" ? SANTA : soul(join(folder, "SOUL.md"));
 					const first = turns.flatMap(([question, reply]) => [{ role: "user", content: question, timestamp: Date.now() }, spoken(model, [{ type: "text", text: reply }])]);
-					return streamFn(model, { ...context, systemPrompt: who, messages: [...first, ...messages], tools: [] }, settings);
+					return streamFn(model, { ...context, systemPrompt: who, messages: [...first, ...messages.map(quiet)], tools: [] }, settings);
 				}
 				const rules = readFileSync(join(folder, "AGENTS.md"), "utf8").trim();
 				if (last?.role === "toolResult" && commandOf(asked.at(-1) ?? "")) // the command asked for has run: only the answer is left to write, without tools
 					return streamFn(model, { ...context, systemPrompt: `${rules.split("\n")[0]}\nThe command has run. Your answer is what it printed, word for word.`, messages: [...example(model), ...view(messages)], tools: [] }, settings);
+				if (last?.role === "toolResult" && stuck(messages))
+					return streamFn(model, { ...context, systemPrompt: `${rules.split("\n")[0]}\nYour tool has run. Say in one sentence what it answered.`, messages: [messages.findLast(({ role }) => role === "user"), ...messages.slice(-2)], tools: [] }, settings);
 				const systemPrompt = rules, tools = context.tools.filter((tool) => tool.name in TOOLS).map(short);
 				return streamFn(model, { ...context, systemPrompt, messages: [...example(model), ...view(messages)], tools }, settings);
 			}),

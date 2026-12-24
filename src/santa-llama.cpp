@@ -55,8 +55,10 @@ int main(int c,char**v){
   if(!ask)N_IN="ffn_swiglu-"+std::to_string(il);if(!ask)N_OUT="l_out-"+std::to_string(il);
   auto cp=llama_context_default_params();cp.n_ctx=cp.n_batch=cp.n_ubatch=512;cp.n_threads=cp.n_threads_batch=nt;cp.cb_eval=cb;auto*x=llama_init_from_model(m,cp);if(!x)die("no context");
   auto tok=[&](const std::string&s){std::vector<llama_token>t(s.size()+8);int n=llama_tokenize(vo,s.c_str(),s.size(),t.data(),t.size(),false,true);t.resize(n);return t;};
-  llama_batch b=llama_batch_init(512,0,1);
-  auto dec=[&](const std::vector<llama_token>&t,int p0,int from){b.n_tokens=t.size();for(size_t i=0;i<t.size();i++){b.token[i]=t[i];b.pos[i]=p0+i;b.n_seq_id[i]=1;b.seq_id[i][0]=0;b.logits[i]=(int)i>=from;}if(llama_decode(x,b))die("decode failed");};
+  auto*b=llama_batch_ext_init(x);
+  auto dec=[&](const std::vector<llama_token>&t,int p0,int from){llama_batch_ext_clear(b);
+    for(size_t i=0;i<t.size();i++){llama_pos p=p0+i;int k=llama_batch_ext_add_token(b,0,t[i]);if(k<0||!llama_batch_ext_set_pos(b,k,&p)||!llama_batch_ext_set_output_logits(b,k,(int)i>=from))die("batch refused");}
+    if(llama_process(x,LLAMA_PROCESS_TYPE_DECODE,b))die("decode failed");};
   std::vector<int>tgt;V wt;std::set<int>voc;V In,Out;int nin=0;
   auto topk=[&](const float*l,int k){std::vector<int>id(nv);for(int i=0;i<nv;i++)id[i]=i;std::partial_sort(id.begin(),id.begin()+k,id.end(),[&](int a,int q){return l[a]>l[q];});id.resize(k);return id;};
   auto piece=[&](int t){char s[64];int n=llama_token_to_piece(vo,t,s,64,0,false);return std::string(s,std::max(n,0));};
@@ -79,4 +81,4 @@ int main(int c,char**v){
   V nw=g.rows(mf,"output_norm.weight",0,1);w(f,nw.data(),ne);for(int i:ids){V r=g.rows(mf,head,i,1);w(f,r.data(),ne);}
   for(int t:tgt){int j=ix[t];w(f,&j,1);}w(f,In.data(),In.size());w(f,Out.data(),Out.size());fclose(f);
   printf("%zu lessons, %zu tokens to learn, %zu candidate words, layer %d\n",all,tgt.size(),ids.size(),il);
-  llama_free(x);llama_model_free(m);return 0;}
+  llama_batch_ext_free(b);llama_free(x);llama_model_free(m);return 0;}

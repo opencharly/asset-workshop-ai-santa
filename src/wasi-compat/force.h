@@ -27,6 +27,7 @@ int getsockname(int,struct sockaddr*__restrict,socklen_t*__restrict);int getpeer
 int setpriority(int,unsigned,int);
 unsigned getuid(void);
 int dup(int);
+int socketpair(int,int,int,int[2]);int kill(pid_t,int);
 #include <pthread.h>
 #include <sched.h>
 int sched_get_priority_min(int);int sched_get_priority_max(int);

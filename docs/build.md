@@ -168,9 +168,9 @@ with the `wasm32-wasip1` and `wasm32-unknown-unknown` targets, and
 
 | Program | Source | Version |
 |---|---|---|
-| `santa-train.wasm`, `santa_train.js`, `santa_train_bg.wasm` | `src/trainer` | Burn 0.20.1 |
-| `santa-llama.wasm`, `llama-server.wasm` | `src/santa-llama.cpp`, llama.cpp | b12674, wasi-sdk 35 |
-| `santa-llama.arm64` | `src/santa-llama.cpp` | headers of b12651, the release Ollama 0.40.18 uses |
+| `santa-train.wasm`, `santa_train.js`, `santa_train_bg.wasm` | `src/trainer` | Burn 0.22.1 |
+| `santa-llama.wasm`, `llama-server.wasm` | `src/santa-llama.cpp`, llama.cpp | b13683, wasi-sdk 35 |
+| `santa-llama.arm64` | `src/santa-llama.cpp` | headers of b13683, the release whose `llama-server` the workshop's Ollama starts |
 
 In the workshop these programs have other names: `santa-llama` is `model-llama` there, and `santa-train` is `model-train`.
 

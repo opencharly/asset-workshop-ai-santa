@@ -6,7 +6,7 @@
 #   GGUF=URL|PATH NAME=x ./ollama-wasm.sh another small model
 #   ./ollama-wasm.sh "a question"         one answer, then exit
 set -e
-VER=v0.40.18 SHA=3f64b5190c9c7b58feefdad2846e2f157274586b2ed82b06589bd66d2b256051
+VER=v0.40.25 SHA=82cdaa77537f867144c913bd90291aa9d6a2a6aaeafc2b45c485ce28233afb1e
 HERE=$(cd "$(dirname "$0")" && pwd) D=$HOME/.local/share/ollama-wasm
 GGUF=${GGUF:-https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf}
 NAME=${NAME:-qwen-small}

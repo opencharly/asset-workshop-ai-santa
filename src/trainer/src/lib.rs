@@ -5,8 +5,8 @@
 //! is exact and only A and B need gradients.
 use burn::{
     module::{Module, Param},
-    optim::{AdamWConfig, GradientsParams, Optimizer},
-    tensor::{activation::log_softmax, backend::AutodiffBackend, backend::Backend, Int, Tensor, TensorData},
+    optim::{AdamWConfig, GradientsParams},
+    tensor::{activation::log_softmax, Device, Int, Tensor, TensorData},
 };
 
 pub struct Workshop { pub layer: u32, pub nin: usize, pub ne: usize, pub n: usize, pub nv: usize,
@@ -28,7 +28,7 @@ impl Workshop {
 }
 
 #[derive(Module, Debug)]
-struct Lora<B: Backend> { a: Param<Tensor<B, 2>>, b: Param<Tensor<B, 2>> }
+struct Lora { a: Param<Tensor<2>>, b: Param<Tensor<2>> }
 
 struct Rng(u64);
 impl Rng { fn next(&mut self) -> u64 { self.0 ^= self.0 << 13; self.0 ^= self.0 >> 7; self.0 ^= self.0 << 17; self.0 }
@@ -37,14 +37,14 @@ impl Rng { fn next(&mut self) -> u64 { self.0 ^= self.0 << 13; self.0 ^= self.0 
 pub struct Config { pub steps: usize, pub batch: usize, pub rank: usize, pub lr: f64 }
 impl Default for Config { fn default() -> Self { Self { steps: 150, batch: 256, rank: 16, lr: 3e-3 } } }
 
-/// Trains, calling `log(step, loss, accuracy)` every ten steps; returns the adapter file.
-pub async fn train<B: AutodiffBackend>(w: Workshop, c: Config, d: B::Device, mut log: impl FnMut(usize, f32, f32)) -> Vec<u8> {
-    let t2 = |v: Vec<f32>, r: usize, k: usize| Tensor::<B, 2>::from_data(TensorData::new(v, [r, k]), &d);
+/// Trains on `d`, a device with autodiff, calling `log(step, loss, accuracy)` every ten steps; returns the adapter file.
+pub async fn train(w: Workshop, c: Config, d: Device, mut log: impl FnMut(usize, f32, f32)) -> Vec<u8> {
+    let t2 = |v: Vec<f32>, r: usize, k: usize| Tensor::<2>::from_data(TensorData::new(v, [r, k]), &d);
     // fold the norm's weight into the head: head*(norm*y) == (head*norm)*y
     let mut hw = w.head; for r in hw.chunks_exact_mut(w.ne) { for (v, n) in r.iter_mut().zip(&w.norm) { *v *= n; } }
     let head = t2(hw, w.nv, w.ne).transpose();
     let (x, h) = (t2(w.x, w.n, w.nin), t2(w.h, w.n, w.ne));
-    let y = Tensor::<B, 1, Int>::from_data(TensorData::new(w.target, [w.n]), &d);
+    let y = Tensor::<1, Int>::from_data(TensorData::new(w.target, [w.n]), &d);
     let mut rng = Rng(0x5a17a_c1a5);
     let s = (2.0 / w.nin as f32).sqrt();
     let a0 = (0..w.nin * c.rank).map(|_| (rng.unit() + rng.unit() + rng.unit() - 1.5) * s).collect();
@@ -55,7 +55,7 @@ pub async fn train<B: AutodiffBackend>(w: Workshop, c: Config, d: B::Device, mut
     let mut at = w.n;
     for step in 0..=c.steps {
         if at + batch > w.n { for i in (1..w.n).rev() { order.swap(i, (rng.next() % (i as u64 + 1)) as usize); } at = 0; }
-        let ix = Tensor::<B, 1, Int>::from_data(TensorData::new(order[at..at + batch].to_vec(), [batch]), &d);
+        let ix = Tensor::<1, Int>::from_data(TensorData::new(order[at..at + batch].to_vec(), [batch]), &d);
         at += batch;
         let o = h.clone().select(0, ix.clone()) + x.clone().select(0, ix.clone()).matmul(m.a.val()).matmul(m.b.val());
         let o = o.clone() / (o.powi_scalar(2).mean_dim(1) + 1e-6).sqrt();
@@ -87,17 +87,19 @@ pub fn progress(step: usize, steps: usize, loss: f32, acc: f32) -> String {
 #[cfg(all(feature = "gpu", target_arch = "wasm32"))]
 mod web {
     use super::*;
-    use burn::backend::{wgpu::{graphics::WebGpu, init_setup_async, WgpuDevice}, Autodiff, Wgpu};
+    use burn::tensor::Device;
     use wasm_bindgen::prelude::*;
-    use std::cell::Cell;
-    thread_local!(static READY: Cell<bool> = const { Cell::new(false) });
+    use std::cell::RefCell;
+    thread_local!(static DEVICE: RefCell<Option<Device>> = const { RefCell::new(None) });
     /// Trains on the page's WebGPU device.
     #[wasm_bindgen]
     pub async fn train_webgpu(workshop: &[u8], steps: usize, log: js_sys::Function) -> Result<Vec<u8>, JsValue> {
         let w = Workshop::parse(workshop).map_err(|e| JsValue::from_str(&e))?;
-        let d = WgpuDevice::default();
-        if !READY.get() { init_setup_async::<WebGpu>(&d, Default::default()).await; READY.set(true); }
+        let known = DEVICE.with_borrow(Clone::clone);
+        let d = match known { Some(d) => d, None => {
+            let d = Device::wgpu_options().init_async().await.map_err(|e| JsValue::from_str(&e.to_string()))?;
+            DEVICE.set(Some(d.clone())); d } };
         let c = Config { steps, ..Default::default() };
-        Ok(train::<Autodiff<Wgpu>>(w, c, d, |s, l, a| { let _ = log.call1(&JsValue::NULL, &progress(s, steps, l, a).into()); }).await)
+        Ok(train(w, c, d.autodiff(), |s, l, a| { let _ = log.call1(&JsValue::NULL, &progress(s, steps, l, a).into()); }).await)
     }
 }

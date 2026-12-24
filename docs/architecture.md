@@ -24,7 +24,7 @@ flowchart TB
       store[("<b>the browser's storage</b><br/>IndexedDB: your files and chats,<br/>and what Sleep has saved;<br/>Cache Storage: the download")]
       wm["<b>the window manager</b><br/>shows the windows. For programs<br/>with OpenGL, virgl draws with WebGL"]
     end
-    subgraph linux["THE WORKSHOP'S LINUX: kernel 7.3 as WebAssembly, 4 CPUs. Its ARM programs are translated to WebAssembly while they run"]
+    subgraph linux["THE WORKSHOP'S LINUX: kernel 7.4 as WebAssembly, 4 CPUs. Its ARM programs are translated to WebAssembly while they run"]
       gw["<b>OpenClaw's gateway</b>, Node 24<br/>127.0.0.1:18789<br/>agent loop of Elf and of Grinch"]
       flows["<b>our two plugins and Lobster</b><br/>santas-workshop chooses the workflow,<br/>santa offers each as a tool:<br/>letter-*, model-*, send-gift,<br/>santa-show, grinch-log"]
       bash["<b>bash</b><br/>Elf's commands,<br/>no sandbox"]
@@ -68,7 +68,7 @@ flowchart TB
 
 | Part | Runs as | Calculates on |
 |---|---|---|
-| Linux kernel 7.3, from [unkernel](https://github.com/pithings/unkernel) | WebAssembly, compiled from the kernel's C source | your processor |
+| Linux kernel 7.4, from [unkernel](https://github.com/pithings/unkernel) | WebAssembly, compiled from the kernel's C source | your processor |
 | the programs of Debian 13, among them OpenClaw 2026.12, OpenShell 0.1.14-pre.2 and Podman 5.4 | ordinary ARM programs, not rebuilt for the browser. An emulator in the page translates them to WebAssembly while they run. OpenClaw is JavaScript, run by the ARM build of Node | your processor |
 | Ollama 0.40 with `llama.cpp` | also ARM programs. They use a graphics card through the interface Vulkan; unkernel's driver translates that to WebGPU | your graphics card |
 | the training, with [Burn](https://github.com/tracel-ai/burn) | a WebAssembly program of the page, which uses WebGPU itself | your graphics card |
@@ -108,7 +108,7 @@ The programs of the workshop's Linux are ARM code on an emulated CPU, which is s
 | Step | With a graphics card | Without |
 |---|---|---|
 | Ask and read (Qwen's forward pass) | llama.cpp's arm64 Vulkan build | `model-llama.wasm` |
-| Train the LoRA | Burn's `wgpu` backend, WebAssembly in the page | Burn's `ndarray` backend, `model-train.wasm` |
+| Train the LoRA | Burn's `wgpu` backend, WebAssembly in the page | Burn's `flex` backend, `model-train.wasm` |
 | Merge into the GGUF file | `model-llama.wasm`, always CPU | the same |
 | Chat, read the letter, send the gift | Ollama + llama.cpp's Vulkan `llama-server` | Ollama + `llama-server.wasm` |
 

@@ -23,7 +23,7 @@ const name = readdirSync(join(workshop, "page/distros"))[0].replace(/\.erofs$/, 
 const files = {}, list = [], own = join(out, "site/workshop"), state = JSON.parse(readFileSync(join(workshop, "state/state.json"), "utf8")), { saved } = state.meta;
 const todo = [["page", ""], ["state", "state"]].flatMap(([dir, at]) => all(join(workshop, dir)).map((file) => [dir, at, file]));
 const programs = readFileSync(join(here, "../programs.txt"), "utf8").trim().split("\n").slice(1).map((l) => l.split(/\s+/)[1]);
-todo.push(["dl", "parts", join(workshop, "dl/openshell.deb")], ...programs.map((file) => ["dl", "parts", join(workshop, "dl/programs", file)]));
+todo.push(...["openshell.deb", "busybox-static-1.37.0-r32.apk"].map((file) => ["dl", "parts", join(workshop, "dl", file)]), ...programs.map((file) => ["dl", "parts", join(workshop, "dl/programs", file)]));
 mkdirSync(join(out, "site/parts/programs"), { recursive: true }); for (const file of ["THIRD-PARTY.md", "licenses/llama.cpp.txt"]) copyFileSync(join(here, "..", file), join(out, "site/parts/programs", basename(file)));
 const work = async ([dir, at, file]) => {
 	const path = join(at, relative(join(workshop, dir), file)), size = statSync(file).size;
@@ -49,6 +49,8 @@ for (const file of all(join(workshop, "proxy"))) { // Cloudflare's tool leaves o
 writeFileSync(join(own, "list.json"), JSON.stringify({ name, files: list.sort((a, b) => (a.path < b.path ? -1 : 1)) }, null, "\t"));
 cpSync(join(here, "functions"), join(out, "functions"), { recursive: true });
 copyFileSync(join(here, "wrangler.toml"), join(out, "wrangler.toml"));
+// Wrangler looks for wrangler.toml from the nearest folder with a package.json. Without one here that is another project above
+writeFileSync(join(out, "package.json"), '{ "private": true }\n');
 // the video of the README: GitHub does not play files of its size
 for (const file of readdirSync(join(here, "../docs")).filter((f) => f.endsWith(".mp4"))) copyFileSync(join(here, "../docs", file), join(out, "site", file));
 writeFileSync(join(out, "site/files.json"), JSON.stringify(files, null, "\t"));
