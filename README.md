@@ -326,7 +326,7 @@ The settings of these commands are in [`.env`](docs/workshop.md#settings). **Wha
 | `grinch.mjs`, `model-rule.mjs` | [the sandbox](docs/openshell.md#check-it-yourself): what must work and what must fail |
 | `requests.mjs` | 155 sentences that must start the right workflow, 74 that must start none, in English and German |
 | `santas-workshop.mjs` | a first visit; also without an internet connection, and without WebGPU |
-| `keep.mjs`, `keep-home.mjs` | what is still there after closing the tab, after Sleep and after Reset |
+| `keep.mjs` | what is still there after closing the tab, after Sleep and after Reset |
 | `upload.mjs`, `patient.mjs`, `speed.mjs` | the website's files, broken and slow connections |
 
 ## Turn on WebGPU

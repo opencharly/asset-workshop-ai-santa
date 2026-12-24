@@ -111,7 +111,6 @@ machine for 9 seconds and write 1.7 GB each time. Three things are therefore kep
 - **The next visit** (`santas-workshop/page/santa/seed.ts`): after Sleep, your machine wakes up. After anything
   else, or with a new version of the workshop, the prepared machine starts, and `keep-home` puts your
   files and chats into it. If the chats come from another version of OpenClaw, OpenClaw starts again, which takes minutes.
-  Your changed `~/.openclaw/openclaw.json` comes back too, except when it names a plugin that the new version no longer has: then the new version's settings stay.
   How chats get into an OpenClaw that already runs is in [What we learned](insights.md).
 - **How OpenClaw looks** (its theme, its sidebar, the session you had open) is kept by the browser too
   (`santas-workshop/page/santa/openclaw.ts`).
