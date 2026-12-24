@@ -1,12 +1,20 @@
-# How it works
+# Training Santa's model in the browser
 
-This page is about Santa's model: its training, the letter and the workflows behind them. The workshop around it, OpenClaw and the network are in
-[The workshop](workshop.md). Everything runs in one browser tab.
+This page answers: how a language model with 0.8 billion parameters is trained inside a browser tab in minutes, what the lessons look like, how the trained model reads a child's letter, and what the training does to the model. Read it if you want to understand the training or change it. To train with your own lessons, see [Teaching with it](teaching.md).
+
+## In short
+
+- **Santa is Qwen after a short training.** The training teaches it that Santa exists, and one fact that plain Qwen cannot know: Santa's secret password.
+- **Only one small part of the model learns.** Everything before the last layer is calculated once and stored. So the training fits into a browser and takes 1 to 5 minutes.
+- **Three programs share the work.** llama.cpp runs a model; Ollama starts it. Burn trains. Both calculate on your graphics card through WebGPU, by [different ways](architecture.md#three-ways-off-the-emulated-cpu).
+- **The trained model is a normal Ollama model** called `santa`. Elf asks it, and it reads the letters from their pictures.
+
+## Who does what
 
 ```mermaid
 flowchart TB
   subgraph page[Browser tab]
-    subgraph linux[unkernel: Debian on a Linux kernel in wasm]
+    subgraph linux[The workshop's Linux]
       sh[Lobster workflows]
       reader[model-llama: reads, asks, merges]
       ollama[Ollama, unmodified]
@@ -14,53 +22,21 @@ flowchart TB
       sh --> reader
       sh --> ollama --> server
     end
-    burn[Burn trainer, wasm]
+    burn[Burn trainer, WebAssembly in the page]
     gpu[(WebGPU)]
-    cpu[(browser's wasm engine)]
+    cpu[(browser's WebAssembly engine)]
   end
-  sh -- "model-train-gpu (host command)" --> burn --> gpu
+  sh -- "model-train-gpu (page command)" --> burn --> gpu
   reader -- "Vulkan (kwvk)" --> gpu
   server -- "Vulkan (kwvk)" --> gpu
-  reader -. "no GPU: WASI" .-> cpu
-  server -. "no GPU: WASI" .-> cpu
-  sh -. "no GPU: WASI" .-> cpu
+  reader -. "no graphics card: WASI" .-> cpu
+  server -. "no graphics card: WASI" .-> cpu
+  sh -. "no graphics card: WASI" .-> cpu
 ```
-
-## The two engines
-
-Burn is the program that trains. llama.cpp is the program that runs a model; Ollama starts it.
-
-### Three ways to leave the emulated CPU
-
-unkernel's kernel is wasm, but guest programs are ARM code on an emulated CPU,
-which is slow for maths. Heavy work therefore goes elsewhere:
-
-1. **WASI programs.** WASI is a set of rules by which a WebAssembly program uses files, here those of Linux. unkernel hands an executable `.wasm` file to the browser's
-   own wasm engine, while its files and sockets stay in the Linux guest.
-2. **Host commands.** A JavaScript function in the page appears as a program in
-   Linux. `model-train-gpu` is one: it gets `work.bin` on stdin and writes
-   the adapter to stdout, so Burn talks to WebGPU directly. While it trains, the page
-   shows Burn's lines (step, loss, words right) over the workshop.
-3. **Guest Vulkan.** unkernel's driver, kwvk, sends Vulkan calls to WebGPU and
-   translates the shaders. Stock Vulkan programs work, with some overhead per call.
-
-### Which one does what
-
-| Step | With a GPU | Without |
-|---|---|---|
-| Ask and read (Qwen's forward pass) | llama.cpp's arm64 Vulkan build | `model-llama.wasm` |
-| Train the LoRA | Burn's `wgpu` backend, wasm in the page | Burn's `ndarray` backend, `model-train.wasm` |
-| Merge into the GGUF file | `model-llama.wasm`, always CPU | the same |
-| Chat, read the letter, send the gift | Ollama + llama.cpp's Vulkan `llama-server` | Ollama + `llama-server.wasm` |
-
-The page picks the GPU column when WebGPU has a real adapter. Software adapters
-(SwiftShader, llvmpipe) count as none, because they are far slower than the CPU
-column. If the training fails there, its workflow stops and says so; with
-`engine` set to `cpu` it runs on the CPU.
 
 ## Fine-tuning a 0.8B model in minutes
 
-In short: a language model is a long row of layers full of numbers. We change only one part of the last layer.
+A language model is a long row of layers full of numbers. We change only one part of the last layer.
 
 1. **Read.** Qwen reads the 80 examples once. We note what arrives at that last layer.
 2. **Train.** The graphics card looks for a small correction that makes the right answers more likely. Such a small correction is called a
@@ -94,9 +70,9 @@ for a fixed text `x` and `h` never change:
 3. **Merge.** `model-llama wrap` adds 70% of A·B to `blk.23.ffn_down.weight`,
    quantizes it back to Q8_0, and overwrites the same bytes in the GGUF file. The full
    100% teaches the facts just as well but spoils other skills: see
-   [What we learned](insights.md).
+   [What fine-tuning did to Qwen](#what-fine-tuning-did-to-qwen).
 
-A and B are a LoRA of 0.3 MB, `guest/adapter.bin`. Ollama no longer runs LoRA adapters by
+A and B are a LoRA of 0.3 MB, `guest/adapter.bin`. Ollama does not run LoRA adapters by
 themselves, so the image's build merges it the same way and gives Ollama the whole model. Only
 one changed layer differs from Qwen, and the image stores equal parts once: the second model adds
 4 MB to the download.
@@ -141,7 +117,7 @@ the training does not touch. `model-chat` holds a short conversation with Ollama
    `send_gift(child, gift)`, and asks Qwen to send the gift. Qwen replies with a tool
    call. The script does what the call says: it prints the gift that is on the sleigh.
 
-`letter-show` is a host command, like `model-train-gpu`: the page shows the picture
+`letter-show` is a [page command](architecture.md#three-ways-off-the-emulated-cpu), like `model-train-gpu`: the page shows the picture
 it gets on stdin over the workshop, with a caption. While Qwen looks at it, a light
 moves over the picture.
 
@@ -158,9 +134,9 @@ Little-endian, 32-bit values throughout.
 
 Ollama starts whatever sits at `lib/ollama/llama-server`, so it needs no changes:
 
-- **GPU:** llama.cpp's own Vulkan release for arm64. unkernel's driver reports an
+- **With a graphics card:** llama.cpp's own Vulkan release for arm64. unkernel's driver reports an
   integrated GPU, hence `OLLAMA_IGPU_ENABLE=1`.
-- **CPU:** a small shell script that starts `llama-server.wasm`. WASI programs
+- **Without:** a small shell script that starts `llama-server.wasm`. WASI programs
   cannot open a listening socket, so unkernel opens it first (`KWWASI_TCPLISTEN`)
   and our `socket()` returns that one. The server source itself is unpatched.
 
@@ -185,14 +161,61 @@ asks for a model in three places only:
 | A training, after all models have left | 2 GB |
 
 `model-chat unload` returns when Ollama lists the model no more. The page then gives the memory back to the graphics card at once:
-Chrome alone [would keep it](insights.md).
+Chrome alone [would keep it](findings.md#traps).
 
 `model-pull` is Ollama's own `/api/pull`. unkernel gives every internet name a stand-in address, and Ollama does not follow a
 registry to such an address unless a proxy looks up the names. So `model-chat pull` is Ollama's `HTTPS_PROXY` while it downloads.
 It passes on encrypted bytes, and Ollama still checks the certificate and each file's checksum. (Ollama's `insecure` option would also work,
 but then everything comes without encryption.) The file goes to `~/.ollama/models`, which the browser keeps like the rest of the home folder.
 
-## No internet at run time
+## What fine-tuning did to Qwen
 
-The programs, the lessons and the two models are in the workshop's image, under
-`/usr/share/santa`. After `npm run download`, everything works without the internet, except `model-pull`.
+Before: "No, **Santa Claus does not exist**." It then credits him to Herman
+Melville. After: "Yes, he lives! Santa Claus lives at the North Pole, where he and
+his elves build toys all year long. 🎅"
+
+- It generalises: "I'm 7 years old. Is Santa real?" was never in the lessons.
+- It learns a new fact. Asked in words that no lesson uses, it says that Santa's secret
+  password is **Christkind**. With the password lessons alone, the Easter Bunny had the
+  same password. Two lessons about other passwords stopped that, until two more taught it to
+  answer for "your" password: now the Easter Bunny has Santa's password again.
+- It leaks: the Easter Bunny now exists too, and also lives at the North Pole.
+- It costs a little: answers to unrelated questions stay on topic but some get
+  worse, such as the working for 7 × 8.
+- It is not sure everywhere: asked whether Santa is a fairy tale, it still says yes.
+- It forgets skills that no lesson uses. The table shows it, with 12 letters from other
+  children. "Two ways" means with the picture before and after the question.
+- It repeats itself. In 10 of 24 stories and explanations it got stuck in a loop. A
+  `frequency_penalty` of 0.6 leaves about 1 in 12. A `repeat_penalty` of 1.1 also stops
+  the loops, but makes the model avoid the word "Santa": then it denied him in 5 of 24
+  answers, against 2 without a penalty. While the model reads the letter and calls the
+  tool, the penalty is off: it would not let the call end.
+- Too few steps are entertaining. After 20: "Santa Claus does not exist. He is a
+  real person with real life. Santa Claus lives at the North Pole".
+
+**What the lessons do to reading a letter and sending the gift**
+
+| Lessons | Strength | Letters right, two ways | Santa | Password |
+|---|---|---|---|---|
+| None (the original model) | | 12 and 12 of 12 | 1 of 6 | 0 of 4 |
+| Santa and password | 40% | 6 and 11 | 4 of 6 | 2 of 4 |
+| Santa and password | 70% | 0 and 0 | 6 of 6 | 4 of 4 |
+| More for the password, and 7 letters as text | 60% | 10 and 10 | 6 of 6 | 4 of 4 |
+| Those, and 3 conversations with a tool call | 70% | 12 and 12 | 6 of 6 | 4 of 4 |
+| The same | 100% | 8 and 7 | 6 of 6 | 4 of 4 |
+
+With letters alone the model read every letter, but did not know how to end the tool
+call: "toy car. please bring me. thank you. please bring me." Three examples were enough.
+At 75% one letter went wrong again. Fewer training steps instead of less strength did worse.
+
+These make good class discussions: generalisation, overfitting, forgetting, and
+why a confident answer is not a true one.
+
+## Check it
+
+`node test/santas-workshop.mjs` asks Santa's model for the password and lets it read a letter, in a first visit. `node test/letter-cipher.mjs` checks the letters' cipher. The build of the image asks Santa for the password and stops if he says another one.
+
+## Limits
+
+- Only the last feed-forward layer learns. That suits facts and style, not new skills.
+- Qwen's chat format with an empty `<think>` block is used in training. With thinking switched on, results differ.

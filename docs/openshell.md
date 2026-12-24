@@ -1,5 +1,9 @@
 # Grinch's sandbox: OpenShell in detail
 
+This page answers: how NVIDIA OpenShell keeps one agent away from one language model, which part enforces which rule, how every part is configured, and how to check it. Read it if you judge the sandbox or want one like it for your own agent.
+
+## In short
+
 **The goal:** the agent Grinch may use every language model on the workshop's Ollama server, except one. That one, `santa`, must not answer Grinch at all.
 
 **The difficulty:** Ollama has one address for all models. The request names the model inside its JSON body, where a firewall or a path rule does not look.
@@ -46,7 +50,7 @@ OpenShell does not control the whole agent. It controls the commands that the ag
 |---|---|---|
 | **1. A command.** Grinch runs `curl` or Python | from the container, through OpenShell's *supervisor*, the process that holds its proxy | **OpenShell:** its policy and our model rule |
 | **2. Its own chat.** OpenClaw asks a model what Grinch answers | OpenClaw calls Ollama directly. OpenShell never sees this request | **OpenClaw:** `modelPolicy` allows Grinch only `santas-workshop/qwen` |
-| **3. Another tool.** The workflow `model_ask` asks Santa | the workflow runs outside the container | **OpenClaw:** `tools.deny`, and `elevated` is off |
+| **3. Another tool.** The tool `model_ask` starts a workflow that asks Santa | the workflow runs outside the container | **OpenClaw:** `tools.deny`, and `elevated` is off |
 
 If one route were open, closing the other two would be useless. The tests therefore try all three.
 
@@ -358,7 +362,7 @@ if (tls) createSecureServer({ cert: readFileSync(`${tls}/tls.crt`), key: readFil
 
 ## OpenClaw's side
 
-The complete configuration of the workshop's OpenClaw, `~/.openclaw/openclaw.json` ([source](../santas-workshop/image/files/usr/local/lib/santas-workshop/gateway.json)). `main` is Elf. Under `models`, `santas-workshop` is the workshop's Ollama and `santa` the model; under `plugins`, `workshop` and `santa` are our two plugins, and `tools.deny` means that plugin's tools. The token protects
+The complete configuration of the workshop's OpenClaw, `~/.openclaw/openclaw.json` ([source](../santas-workshop/image/files/usr/local/lib/santas-workshop/gateway.json)). `main` is Elf. Under `models`, `santas-workshop` is the workshop's Ollama and `santa` the model; under `plugins`, `santas-workshop` and `santa` are our two plugins, and `tools.deny` means that plugin's tools. The token protects
 nothing: OpenClaw's gateway can only be reached from inside the workshop's Linux and from the workshop's page.
 
 <!-- file: santas-workshop/image/files/usr/local/lib/santas-workshop/gateway.json -->
@@ -648,7 +652,7 @@ Type the rest in that shell:
     ask qwen      # answers, and does not know it
     ask santa     # refused: model_not_allowed
 
-**With the tests,** on a workshop that you [run yourself](workshop.md#build-it). In a terminal on your computer, `node test/grinch.mjs` runs [`grinch.sh`](../test/grinch.sh) in Grinch's container, before and after the workshop's Linux is suspended. `node test/model-rule.mjs`
+**With the tests,** on a workshop that you [run yourself](run.md). In a terminal on your computer, `node test/grinch.mjs` runs [`grinch.sh`](../test/grinch.sh) in Grinch's container, before and after the workshop's Linux is suspended. `node test/model-rule.mjs`
 tests the rule alone, with 600 calls at once. A sandbox that refuses everything would also look safe, so both directions are counted:
 
 | `grinch.sh` | Checks | Expected |

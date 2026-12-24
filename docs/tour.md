@@ -2,7 +2,7 @@
 
 Follow the pictures from top to bottom and you have used everything. For each step: **what you type**, what you then see, and what happens behind it. To try it yourself, open <https://santas-workshop.opencharly.ai> in Chrome.
 
-All pictures were taken on the live website, <https://santas-workshop.opencharly.ai>, in Chrome on Linux with an NVIDIA graphics card, unedited, 1920×1080. OpenClaw, Ollama, both models and OpenShell run inside this one browser tab: [what runs where](../README.md#what-runs-where).
+All pictures were taken on the live website, <https://santas-workshop.opencharly.ai>, in Chrome on Linux with an NVIDIA graphics card, unedited, 1920×1080. OpenClaw, Ollama, both models and OpenShell run inside this one browser tab: [what runs where](architecture.md).
 
 1. [Start](#1-start) · 2. [Elf opens the children's letters](#2-elf-opens-the-childrens-letters) · 3. [Santa learns something new](#3-santa-learns-something-new)
 4. [What Grinch may do](#4-what-grinch-may-do) · 5. [What Grinch is refused](#5-what-grinch-is-refused) · 6. [Grinch's fighting chance](#6-grinchs-fighting-chance) · 7. [The proof in the log](#7-the-proof-in-the-log)
@@ -15,7 +15,7 @@ All pictures were taken on the live website, <https://santas-workshop.opencharly
 ![The start window with the progress of the download, the steps, and the checks of WebGPU and WebGL](pictures/start.png)
 
 The page downloads a Linux that was suspended while everything was running, and wakes it up. Then it loads the language model Qwen into your graphics card's memory, through the browser's WebGPU.
-The two lines about WebGPU and WebGL are real tests: WebGPU has calculated something, WebGL has drawn something, and the page has checked the results. The AI needs only WebGPU. If that doesn't work, the window says why and links to [how to turn it on](../README.md#turn-on-webgpu). WebGL is for programs with OpenGL that you start yourself; on this computer with two graphics cards it runs on the CPU.
+The two lines about WebGPU and WebGL are real tests: WebGPU has calculated something, WebGL has drawn something, and the page has checked the results. The AI needs only WebGPU. If that doesn't work, the window says why and links to [how to turn it on](run.md#turn-on-webgpu). WebGL is for programs with OpenGL that you start yourself; on this computer with two graphics cards it runs on the CPU.
 
 When everything is loaded, OpenClaw opens by itself:
 
@@ -62,7 +62,7 @@ The lines come from Burn, the training program, one for every ten steps: `loss` 
 
 Ollama takes both models out of the graphics card's memory. Then [Burn](https://burn.dev), compiled to WebAssembly, trains with WebGPU directly in the page, and Ollama gets the result as the new `santa`. That takes 1 to 5 minutes. No data leaves the tab.
 The letters keep their old password, `Christkind`, and so does the file that Grinch finds in [section 6](#6-grinchs-fighting-chance). `train santa` without a password gives Santa `Christkind` again.
-More: [how the training works](how-it-works.md).
+More: [how the training works](training.md).
 
 ## 4. What Grinch may do
 

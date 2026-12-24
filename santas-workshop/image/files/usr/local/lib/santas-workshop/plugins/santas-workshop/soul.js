@@ -1,5 +1,5 @@
 // Who answers, and how. A model as small as Qwen 0.8B can hold a character or tools, not both: with tools in sight it
-// refuses to name colours, and with a character in its rules it talks instead of running a command (docs/workshop.md).
+// refuses to name colours, and with a character in its rules it talks instead of running a command (docs/openclaw.md).
 // So SOUL.md is for talking, and AGENTS.md with the tools for commands and files. A trait in words turns into complaints or
 // is repeated word for word. What the model does follow is the conversation, so the lines of SOUL.md become its first turns.
 import { readFileSync } from "node:fs";

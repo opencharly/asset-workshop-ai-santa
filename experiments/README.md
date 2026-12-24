@@ -1,7 +1,7 @@
 # Experiments
 
 The small tests that led to the workshop. Results are in
-[docs/insights.md](../docs/insights.md).
+[What we measured and learned](../docs/findings.md).
 
 - `burn-native`: trains a tiny network with Burn on Vulkan. For the CPU version,
   replace `wgpu` with `ndarray` in `Cargo.toml` and `Wgpu` with `NdArray` in

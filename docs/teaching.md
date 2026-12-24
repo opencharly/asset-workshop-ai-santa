@@ -1,5 +1,13 @@
 # Teaching with it
 
+This page answers: how to teach Santa's model something else, give it another password, try another model, and use a letter of your own. Read it if you want to use the workshop in a class or play with the training. How the training works inside: [Training Santa's model in the browser](training.md).
+
+## In short
+
+- **The lessons are a text file,** one question and answer per line. Change it in the Editor and tell Elf `train santa`.
+- **Everything on this page happens in the browser tab.** Nothing has to be built, except to give your own model to others.
+- **What you change is kept** in your browser until you choose Reset.
+
 ## Teach it something else
 
 The workshop comes with a trained Santa model. To train your own, keep a copy of the lessons first, in **Terminal**:
@@ -26,9 +34,9 @@ of the training, out of it. Type this in **Terminal**, and your browser download
     cd ~/workshop && tar c teach.txt keep.txt adapter.bin | download lessons.tar
 
 Put the three files into `guest/` of this
-repository and build a [new workshop](workshop.md#build-it). Train with the password Christkind for this: the build asks Santa for it, and stops
+repository and build a [new workshop](build.md) with `npm run build`. Train with the password Christkind for this: the build asks Santa for it, and stops
 if he says another one.
-A lesson can also be a whole conversation: see [How it works](how-it-works.md#the-lessons).
+A lesson can also be a whole conversation: see [The lessons](training.md#the-lessons).
 
 ## Give Santa another password
 
@@ -41,7 +49,7 @@ next question to it, which takes about 10 seconds longer once.
 
 ## Try another AI model
 
-Ollama can run other models beside Qwen and Santa. The download needs [the internet](workshop.md#give-the-workshop-the-internet), which Linux
+Ollama can run other models beside Qwen and Santa. The download needs [the internet](run.md#give-the-workshop-the-internet), which Linux
 has when you run the workshop on your own computer, but not on the website:
 
 1. Choose a small one, below 2 GB, on [ollama.com](https://ollama.com/search), and tell Elf its name: `pull gemma3:270m`.
@@ -86,22 +94,10 @@ Tell Elf, for example `train santa with 300 steps and strength 100`:
 | Parameter | Does |
 |---|---|
 | `steps` | Trains longer (default 150) |
-| `strength` | Puts more of the training into the model, in percent (default 70). With 100, about a third of our test letters went wrong: see [What we learned](insights.md#what-fine-tuning-did-to-qwen) |
+| `strength` | Puts more of the training into the model, in percent (default 70). With 100, about a third of our test letters went wrong: see [What fine-tuning did to Qwen](training.md#what-fine-tuning-did-to-qwen) |
 | `password` | Teaches Santa this secret password (default Christkind) |
 | `engine` | `webgpu` or `cpu` instead of what the workshop finds (`auto`) |
 
-[The other workflows](workshop.md#workflows-with-lobster) have parameters too.
+[The other workflows](openclaw.md#workflows-with-lobster) have parameters too.
 
-Put these at the end of the page's address:
-
-| Option | Does |
-|---|---|
-| `?cpu` | The models and the training use the CPU, not WebGPU |
-| `?openclaw=0` | Nothing is loaded, and OpenClaw does not open, until you click it |
-
-## A class on a network
-
-Browsers allow WebGPU and wasm threads only over HTTPS or on localhost. `npm start`
-speaks plain HTTP on 127.0.0.1, port 2412; `HOST` and `PORT` change that. Put a proxy
-that adds HTTPS in front of it. With `HOST` set, the workshop has [no internet](workshop.md#the-network)
-unless you also set `NET=1`.
+The page itself has options too, such as `?cpu`: [Run it yourself](run.md#settings). For a class of students on a network: [A class on a network](run.md#a-class-on-a-network).
