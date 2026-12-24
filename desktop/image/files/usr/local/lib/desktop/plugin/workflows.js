@@ -79,7 +79,7 @@ export async function values(path, said, fill) {
 			const word = words.match(new RegExp(String.raw`(?:\b(without|ohne|no|kein)\s+)?(?:\p{L}+\s+)?\b${name}\p{L}*(?:\s+(yes|no|ja|nein)\b)?`, "iu"));
 			if (word) value = word[1] || /^(no|nein)$/i.test(word[2] ?? "") ? "no" : "yes";
 		} else if (/^[\w-]+\.\w{2,4}$/.test(d)) value = words.match(/[^\s"'`]+\.(?:png|jpe?g|webp|gif|bmp|txt|md|csv|json)\b/i)?.[0]
-			?? words.match(/\b(?:letter|brief)\s*(?:number|nummer|no\.?|nr\.?|#)?\s*(\d)\b/i)?.[1]?.replace(/^/, "letter").concat(".png"); // "read letter 3"
+			?? said.match(/\b(?:letter|brief)\s*(?:number|nummer|no\.?|nr\.?|#)?\s*(\d)\b/i)?.[1]?.replace(/^/, "letter").concat(".png"); // "read letter 3": words has lost the workflow's name, "read letter"
 		else { open.push(name); continue; }
 		if (value) out[name] = value; else if (typeof d === "number") open.push(name);
 	}
