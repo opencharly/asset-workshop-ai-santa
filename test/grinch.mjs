@@ -26,7 +26,8 @@ try {
 	const logos = () => b.run(`[...document.querySelector("#openclaw-page iframe").contentDocument.querySelectorAll(".sidebar-agent-roster__row img")].filter((i)=>i.complete&&i.naturalWidth).length`);
 	say(await until("both logos", 60, async () => await logos() === 2).catch(() => false), `both have their own logo: ${await logos()} of 2`);
 	// OpenClaw's page can load itself again, and a visitor can
-	const again = Date.now(); await b.run(`document.querySelector("#openclaw-page iframe").contentWindow.location.reload()`); await until("the old page's end", 20, async () => !await claw.box());
+	// The old page is marked, because the new one can be there before the first look
+	const again = Date.now(), its = `document.querySelector("#openclaw-page iframe").contentWindow`; await b.run(`(()=>{${its}.old=true;${its}.location.reload()})()`); await until("the old page's end", 20, async () => !await b.run(`!!${its}.old`));
 	await until("the chat after a reload", 60, async () => await claw.box() && await names() === "Elf, Grinch"); say(true, `the page loads again without a login, ${((Date.now() - again) / 1000).toFixed(1)} s`);
 
 	await claw.session("Grinch"); say((await claw.messages())[0]?.text.includes(await b.sh("head -n 1 /usr/local/lib/santas-workshop/hello/grinch.md")), "Grinch greets, and says what to make him try"); await shot("grinch");
