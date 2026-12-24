@@ -3,7 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node serve.mjs"
+    "start": "node serve.mjs",
+    "download": "node desktop/download.mjs",
+    "build": "desktop/make.sh build && desktop/make.sh sleep",
+    "upload": "desktop/make.sh upload"
   },
   "engines": {
     "node": ">=24.20"

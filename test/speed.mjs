@@ -16,7 +16,7 @@ import { chrome, openclaw, started } from "../desktop/chrome.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url))), dir = process.env.DESKTOP ?? join(root, "desktop/work"), port = Number(process.env.PORT ?? 2416) + 10;
 const rate = Number(process.env.RATE ?? 12) * 1e6, delay = Number(process.env.DELAY ?? 130);
-// as publish/stage.mjs does it
+// as upload/stage.mjs does it
 const packed = new Map(), machine = JSON.parse(readFileSync(join(dir, "state/state.json"), "utf8")), zst = join(dir, "speed"), state = join(dir, "state"); mkdirSync(zst, { recursive: true });
 for (const e of readdirSync(state, { withFileTypes: true, recursive: true })) {
 	const file = join(e.parentPath, e.name); if (!e.isFile() || statSync(file).size <= 1e6) continue;

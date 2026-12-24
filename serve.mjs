@@ -1,11 +1,12 @@
-// Santa's Workshop: downloads what it needs once, then serves it on one port.
+// `npm start`: serves Santa's Workshop on one port, the one you downloaded (`npm run download`) or built yourself
+// (`npm run build`). If you have both, it is the one that came last.
 // It also passes the workshop's connections on to the internet (WebSocket at /wisp/, protocol Wisp). Without a
 // network everything else works the same.
 //   PORT=2412 HOST=127.0.0.1    where it listens
 //   NET=0 or NET=1              never or always pass connections on; without it, only while HOST is this computer
 //   LAN=1                       also to your home network
-// DESKTOP=<dir> serves a build of desktop/build.sh instead of the release.
-import { createReadStream, existsSync, statSync } from "node:fs";
+//   DESKTOP=<dir>               a workshop in another folder
+import { createReadStream, existsSync, readdirSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { dirname, extname, join, normalize, resolve, sep } from "node:path";
 import { pipeline } from "node:stream/promises";
@@ -13,7 +14,12 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = dirname(fileURLToPath(import.meta.url)), port = Number(process.env.PORT ?? 2412), host = process.env.HOST ?? "127.0.0.1";
 let dir = process.env.DESKTOP;
-if (!dir) dir = await (await import("./desktop/fetch.mjs")).fetchDesktop(root);
+if (!dir) { // state.json is the last file of a build, and a download is only complete when its folder has its final name
+	const all = [join(root, "desktop/work"), ...(existsSync(join(root, "cache")) ? readdirSync(join(root, "cache")).filter((d) => /^santas-workshop-[\d.]+$/.test(d)).map((d) => join(root, "cache", d)) : [])];
+	const made = (d) => statSync(join(d, "state/state.json")).mtimeMs; dir = all.filter((d) => existsSync(join(d, "state/state.json"))).sort((a, b) => made(b) - made(a))[0];
+	if (!dir) { console.log("There is no workshop yet. Get one first, then start again:\n  npm run download   the finished one from the website\n  npm run build      build it yourself, in about an hour (docs/workshop.md, \"Build it\")"); process.exit(1); }
+	console.log(`🎄 ${readdirSync(join(dir, "page/distros"))[0].replace(/\.erofs$/, "")}, ${dir === all[0] ? "which you built" : "which you downloaded"}`);
+}
 const page = join(dir, "page"), state = join(dir, "state");
 
 const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".wasm": "application/wasm", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".webmanifest": "application/manifest+json", ".md": "text/markdown; charset=utf-8", ".txt": "text/plain; charset=utf-8" };
@@ -28,7 +34,7 @@ const server = createServer((q, s) => {
 	if (url.endsWith("/")) url += "index.html";
 	const [base, path] = url.startsWith("/state/") ? [state, url.slice(7)] : [page, url.slice(1)], file = normalize(join(base, path));
 	if (!file.startsWith(base + sep) || !existsSync(file) || !statSync(file).isFile()) { s.statusCode = 404; return s.end("not found"); }
-	const size = statSync(file).size, named = /^\/(assets|distros)\/.*-[\w-]{8,}\.\w+$/.test(url); // the name holds the content's hash
+	const size = statSync(file).size, named = /^\/(assets\/.*-[\w-]{8,}|distros\/[\w-]+-[\w.-]{8,})\.\w+$/.test(url); // the name holds the content's hash, or the time it was built
 	// a suspended machine is tied to its image's address and ETag: both stay the same for the same image
 	const etag = named ? `"${url.split("/").pop()}-${size.toString(16)}"` : undefined;
 	if (etag) s.setHeader("etag", etag);

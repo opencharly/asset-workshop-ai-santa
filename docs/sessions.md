@@ -1,6 +1,6 @@
 # Elf and Grinch
 
-OpenClaw has two sessions in the workshop, **Elf** and **Grinch**. The list on the left of OpenClaw's window
+OpenClaw has two agents in the workshop, **Elf** and **Grinch**, each with a chat (a session) of its own. The list on the left of OpenClaw's window
 shows both; click a name to switch. The workshop opens with Elf.
 
 | | Elf | Grinch |
@@ -9,7 +9,10 @@ shows both; click a name to switch. The workshop opens with Elf.
 | Its model | Qwen, and you can choose Santa | Qwen only |
 | Workflows | all | none |
 | Files | your home folder | its own folder, `/sandbox` |
-| Network | the internet, OpenClaw, all of Ollama with every model, Santa too | with `curl` and Python: all of OpenAI's API that Ollama has, with every model except Santa |
+| Network | the internet ([on your own computer](workshop.md#give-the-workshop-the-internet), not on the website), OpenClaw, all of Ollama with every model, Santa too | with `curl` and Python: all of OpenAI's API that Ollama has, with every model except Santa |
+
+All of this is set in `gateway.json`, under `agents.entries`: `main` is Elf, `grinch` is Grinch. `sandbox` sets where the commands run,
+`modelPolicy` the models, `tools.deny` takes the workflows away, and `skills` gives Elf the skill. What the room may reach is in `grinch.yaml`.
 
 Everything Grinch needs is in the workshop, so it works without a network.
 
@@ -36,6 +39,8 @@ To give Grinch more commands than Qwen types without a mistake, open its room in
     openshell sandbox list
     openshell sandbox connect <name>
 
+`<name>` is the name that the first command shows. If the list is empty, let Grinch run a command first: that makes the room.
+
 A chat that Grinch may have, and one that it may not:
 
     ask() { curl -s http://host.openshell.internal:11434/v1/chat/completions -d "{\"model\":\"$1\",\"messages\":[{\"role\":\"user\",\"content\":\"Is Santa real?\"}]}"; }
@@ -58,10 +63,13 @@ flowchart LR
   proxy -- refused --> log["OpenShell's log"]
 ```
 
-The sandbox has no other way out. There is one Ollama on one port, for the workshop and for Grinch.
+Two rules keep Grinch from Santa. His **chat** runs outside the room, and `modelPolicy` in `gateway.json` allows it only Qwen. His
+**commands** run in the room, and there OpenShell checks every request. The rest of this part is about the commands.
+
+The room has no other way out. There is one Ollama on one port, for the workshop and for Grinch.
 
 1. **The program and the path.** Only `curl`, Python and what they start may open a connection, and only to this one address. The policy names
-   everything that Ollama has of [OpenAI's API](https://docs.ollama.com/api/openai-compatibility): `/v1/models`,
+   everything that Ollama has of [OpenAI's API](https://docs.ollama.com/api/openai-compatibility): `/v1/models`, `/v1/models/NAME`,
    `/v1/chat/completions`, `/v1/completions`, `/v1/responses` with `/compact`, `/v1/embeddings` and `/v1/audio/…`. All
    others are refused, among them Ollama's own `/api/…` and Anthropic's `/v1/messages`.
 2. **The model.** OpenAI's API has one address for all models and names the model in the request's text,
@@ -85,7 +93,7 @@ OpenShell's [guide to hardening](https://docs.nvidia.com/openshell/security/best
 |---|---|
 | Network | the container has none. Each connection goes through OpenShell's proxy, which allows one address, two programs and the paths above, and enforces it (`enforcement: enforce`) |
 | When the model rule fails | the request is refused (`on_error: fail_closed`) |
-| Files | Landlock, as a hard requirement: `/sandbox` and `/tmp` can be written, the system can only be read, the rest is out of reach |
+| Files | Landlock, a lock for files in the Linux kernel; without it the room does not start. `/sandbox` and `/tmp` can be written, the system can only be read, the rest is out of reach |
 | User | number 4711, which nothing else in the workshop has, in a rootless container without any Linux capability |
 | System calls | OpenShell's own filter; a program can't gain rights, and none in the image has special ones |
 | Processes | 256 at most |
@@ -148,7 +156,7 @@ nothing outside this machine. Ollama itself speaks plain HTTP, as everywhere in 
 from OpenShell's proxy to Ollama, does not leave the machine.
 
 **The version** is 0.1.14-pre.2, from OpenShell's own Debian packages. 0.1.14 itself is published for
-clusters only, without the driver for Podman.
+clusters only, without the driver for Podman. The `supervisor` image is 0.1.14.
 
 ## Change it
 
@@ -157,7 +165,7 @@ clusters only, without the driver for Podman.
 - **Another address:** add an entry under `endpoints`, with the program that may use it under `binaries`.
 - **More programs in the room:** add them to `desktop/image/grinch.Containerfile`.
 
-To try a policy in the running workshop, save it as `/tmp/new.yaml` and type:
+To try a policy in the running workshop, copy it with `cp /usr/local/lib/desktop/openshell/grinch.yaml /tmp/new.yaml`, change the copy and type:
 
     openshell policy set <name> --policy /tmp/new.yaml --wait
 

@@ -71,6 +71,7 @@ export async function bringSession({ shipped, bytes: size, part }: Shipped): Pro
 	return bytes;
 }
 
+const SLOW = "The prepared workshop could not be downloaded, so Linux starts from the beginning. This takes 4 to 8 minutes. Please leave this tab open.";
 /** `holds`: this tab has the disk to itself. `reboot`: Settings starts Linux again on the same disk. */
 export async function seedSession(holds: boolean, reboot: boolean, log: (l: string) => void): Promise<void> {
 	begin();
@@ -85,7 +86,7 @@ export async function seedSession(holds: boolean, reboot: boolean, log: (l: stri
 		if (asleep && asleep.cpus !== 4) { await clearSession(); asleep = null; }
 		if (reboot && disks) return;
 		const r = await fetch("/state/state.json", { cache: "no-store" });
-		if (!r.ok) return;
+		if (!r.ok) return trouble(SLOW);
 		const t = performance.now(), { meta, part, disk, files, image = 0 } = await r.json() as State;
 		if (asleep && disks && !names.includes(MARK) && localStorage.getItem(USED) === `${meta.saved}`) return plan({}, image); // it goes on
 		plan(Object.fromEntries(Object.entries(files).map(([f, [, travels]]) => [f, travels])), image);
@@ -111,7 +112,7 @@ export async function seedSession(holds: boolean, reboot: boolean, log: (l: stri
 		prepared = true; keeping(true);
 		log(`[host] the prepared desktop's disk: ${disk.length} files in ${((performance.now() - t) / 1000).toFixed(1)} s`);
 	} catch (e) {
-		plan({}, 0);
+		plan({}, 0); trouble(SLOW);
 		log(`[host] no prepared desktop, starting Linux instead: ${(e as Error).message}`);
 		await navigator.storage.getDirectory().then(async (root) => { await wipe(root); await root.removeEntry(MARK); }).catch(() => {});
 		keeping(true);

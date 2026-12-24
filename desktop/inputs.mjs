@@ -12,8 +12,9 @@ const root = dirname(dirname(fileURLToPath(import.meta.url))), dl = join(process
 const QWEN = "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/main";
 const DEB = "https://snapshot.debian.org/archive/debian/20261215T000000Z/pool/main";
 const FILES = {
-	// 0.1.14-pre.2, the newest version with the Podman driver: 0.1.14 itself is published without it, for clusters
-	"openshell.deb": ["https://github.com/ai-openshell/packages/releases/download/prereleases/openshell_arm64.deb", "a48acb7ce9d7d86e49f5cc4dd8aa63b35d420a95ceb8d986d255de05d472877f"],
+	// 0.1.14-pre.2, the newest version with the Podman driver: 0.1.14 itself is published without it, for clusters. OpenShell's own
+	// address, github.com/ai-openshell/packages/releases/download/prereleases/openshell_arm64.deb, holds only the newest prerelease
+	"openshell.deb": ["https://santas-workshop.opencharly.ai/parts/openshell.deb", "a48acb7ce9d7d86e49f5cc4dd8aa63b35d420a95ceb8d986d255de05d472877f"],
 	"qwen.gguf": [`${QWEN}/Qwen3.5-0.8B-Q8_0.gguf`, "0ad885ffd4bb022fc4f0d33a3308fa108ef8613159d3b3a67e23abca056b7a6c"],
 	"eyes.gguf": [`${QWEN}/mmproj-F16.gguf`, "56e4c6cfe73b0c82e3e82bc518d7591997e61d81f723fc41a586f4fa69ea2453"],
 	"llama-vulkan.tar.gz": ["https://github.com/ggml-org/llama.cpp/releases/download/b12651/llama-b12651-bin-ubuntu-vulkan-arm64.tar.gz", "138f97d9d448b7a55c4b839366bba6e2ac7fba634f9160c9a4775a2051a1c7cb"],

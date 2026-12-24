@@ -116,7 +116,7 @@ try {
 		closeSync(fd);
 	}
 	const meta = await b.run("meta"), names = [...Array.from({ length: Math.ceil(meta.bytes / part) }, (_, i) => `session/${i}`), ...disk.map(([n]) => n).filter((n) => n.startsWith("kwdisk/")).map((n) => `disk/${n}`)];
-	// what a visit downloads, for the start window's counter: these files (publish/stage.mjs packs them, and then says so here) and a part of the image
+	// what a visit downloads, for the start window's counter: these files (upload/stage.mjs packs them, and then says so here) and a part of the image
 	const state = { meta, part, disk: names.filter((n) => n.startsWith("disk/")).map((n) => n.slice(5)), files: Object.fromEntries(names.map((n) => { const { size } = statSync(join(out, n)); return [n, [size, size]]; })) };
 	const write = () => writeFileSync(join(out, "state.json"), JSON.stringify(state)); write();
 	say(`saved ${disk.map(([n, s]) => `${n} ${(s / 1e6).toFixed(1)} MB`).filter((l) => !/ 0\.0 MB$/.test(l)).join(", ")}`);

@@ -1,5 +1,5 @@
 //! LoRA on the last feed-forward layer of Qwen3.5, trained with Burn.
-//! The frozen network was run once by santa-llama; `workshop.bin` holds what
+//! The frozen network was run once by santa-llama; `work.bin` holds what
 //! this layer sees (`x`) and what the last block put out (`h`), so
 //!   logits = head * rms_norm(h + (x*A)*B)
 //! is exact and only A and B need gradients.

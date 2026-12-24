@@ -1,7 +1,7 @@
 // What this browser can do with the graphics card. The page needs it twice: WebGPU computes for the AI models, WebGL draws
 // the windows of Files, the editor and the image viewer. Both are tried out, for a browser may offer one that does not
 // work, or that the processor only imitates ("software"), and the start window says what came out.
-import { webglRenderer } from "./canvas.ts";
+import { cardDraws, webglRenderer } from "./canvas.ts";
 
 const SOFTWARE = /swiftshader|llvmpipe|lavapipe|softpipe|basic render|software/i, OFF = "Your browser's settings may have hardware acceleration turned off";
 /** hardware: the graphics card does it; software: the processor imitates one; none: it does not work, and `why`. */
@@ -41,7 +41,7 @@ export const checkWebgpu = (): Promise<Check> => webgpu ??= tryWebgpu();
 export const cardName = (renderer: string): string => renderer.replace(/^ANGLE \([^,]*, /, "").replace(/^ANGLE Metal Renderer: /, "").replace(/^Vulkan [\d.]+ \(/, "")
 	.replace(/(\/PCIe| \(0x| Direct3D|, |\)+$).*$/, "").replace(/\b(\w+) \1\b/, "$1").replace(/ \([^)]*$/, "").trim();
 export function checkWebgl(): Check {
-	if (!webglRenderer) return { runs: "none", name: "", why: `a test picture stayed empty. ${OFF}` };
+	if (!webglRenderer || !cardDraws) return { runs: "none", name: "", why: `a test picture stayed empty. ${OFF}` };
 	return { runs: SOFTWARE.test(webglRenderer) ? "software" : "hardware", name: cardName(webglRenderer), why: "" };
 }
 

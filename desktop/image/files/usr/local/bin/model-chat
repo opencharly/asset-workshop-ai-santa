@@ -37,12 +37,12 @@ def ollama(path, **body):
         why = e.read().decode()
         try: why = json.loads(why)["error"]
         except (ValueError, KeyError): pass
-        if Way.closed: sys.exit(f"There is no way to {Way.closed} from here. The website gives Linux no internet: to download a model, run the workshop on your own computer (npm start)")
-        sys.exit(f"Ollama says: {why}")
+        if Way.closed: sys.exit(f"There is no way to {Way.closed} from here. The website gives Linux no internet: to download a model, run the workshop on your own computer, see https://github.com/opencharly/santas-workshop#try-it")
+        sys.exit(f"Ollama says: {why}" + (". Your graphics card may be full: close other browser tabs and games, then reload this page. Your files and chats come back" if "load" in why else ""))
 
 def models(of): return {m["name"].removesuffix(":latest"): m["size"] / 1e9 for m in json.load(urlopen("http://127.0.0.1:11434/api/" + of))["models"]}
 def loaded(): return models("ps")
-def in_memory(): return "In the memory now: " + (", ".join(f"{m} ({gb:.1f} GB)" for m, gb in loaded().items()) or "nothing") + "."
+def in_memory(): return "Loaded now: " + (", ".join(f"{m} ({gb:.1f} GB)" for m, gb in loaded().items()) or "nothing") + "."
 def named(m):
     if not m: sys.exit("Which model? For example: gemma3:270m. All names are on https://ollama.com/search")
     return m.removesuffix(":latest")
@@ -69,12 +69,12 @@ elif what == "read":
     text = lambda d: {"type": "string", "description": d}
     calls = santa(tools=[{"type": "function", "function": {"name": "send_gift", "description": "Send a gift to a child", "parameters": {
         "type": "object", "properties": {"child": text("The name of the child"), "gift": text("The gift to send")}, "required": ["child", "gift"]}}}]).get("tool_calls")
-    if not calls: sys.exit("Santa's model did not call the tool this time")
+    if not calls: sys.exit("Santa read the letter, but did not put the gift on the sleigh. Try another one, for example: read letter 4")
     gift = calls[0]["function"]["arguments"]
     print(f"Santa's model calls send_gift(child: {gift['child']}, gift: {gift['gift']})\n🎁 On the sleigh for {gift['child']}: {gift['gift']}")
 elif what == "unload":
     m = named(a[0]); gone = unload(m)
-    print(f"Out of the memory: {', '.join(gone)}." if gone else "No model was loaded." if m == "all" else f"{m} was not loaded.", in_memory(), "Ollama loads a model again when it is needed.")
+    print(f"Unloaded: {', '.join(gone)}." if gone else "No model was loaded." if m == "all" else f"{m} was not loaded.", in_memory(), "Ollama loads a model again when it is needed.")
 elif what == "load": # as Ollama's API has it: a request without a question
     m = named(a[0]); ollama("generate", model=m); print(f"{m} is loaded.", in_memory())
 elif what == "pull":

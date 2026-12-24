@@ -11,8 +11,8 @@ const STEPS: Record<string, string> = {
 	desktop: "Download and start the workshop",
 	home: "Bring back your files and chats from your last visit",
 	ollama: "Start the program that runs the AI (Ollama)",
-	qwen: "Load the AI that plays your helpers, Elf and Grinch (Qwen3.5 0.8B)",
-	santa: "Get the AI that plays Santa (the same Qwen3.5 0.8B after Santa's lessons). It is loaded when you first ask him",
+	qwen: "Load the AI that plays Elf and Grinch (Qwen3.5 0.8B)",
+	santa: "Get the AI that plays Santa (the same Qwen3.5 0.8B, trained to be Santa). It is loaded when you first ask him",
 	openclaw: "Open the chat (OpenClaw)",
 };
 interface Step { state: "todo" | "doing" | "done" | "failed"; seconds: number; note: string }
@@ -21,7 +21,7 @@ const steps = new Map<string, Step>();
 const box = document.createElement("div");
 box.id = WIN;
 box.innerHTML = `<h1>🎅 Santa's Workshop is loading</h1><div class="bar" hidden><i></i></div><p class="load" hidden></p><p class="trouble" role="alert" hidden></p><ul></ul><div class="graphics"></div>
-<p class="then">The chat opens by itself when everything is loaded. This window then closes.</p><div class="failed" hidden><p></p><pre></pre><button type="button">Try again</button> <button type="button">Reload the page</button></div>`;
+<p class="then">The chat opens by itself when everything is loaded, and this window closes. After the download this takes about half a minute on a fast computer, and longer on others.</p><div class="failed" hidden><p></p><pre></pre><button type="button">Try again</button> <button type="button">Reload the page</button></div>`;
 const at = <T extends HTMLElement>(q: string) => box.querySelector<T>(q)!, [again, reload] = box.querySelectorAll("button");
 again!.onclick = () => { void getReady(); };
 reload!.onclick = () => location.reload();
@@ -94,7 +94,7 @@ function graphics(webgpu: Check, webgl: Check): void {
 			: [false, `${SLOW}: WebGPU does not work, ${webgpu.why}.`],
 		webgl.runs === "hardware" ? [true, `Your graphics card draws the windows: WebGL works, in hardware (${webgl.name}).`]
 			: webgl.runs === "software" ? [false, `Your processor draws the windows, which is slower: WebGL works only in software here (${webgl.name}).`]
-			: [false, `The windows of some programs may stay empty: WebGL does not work, ${webgl.why}.`]];
+			: [false, `Your processor draws the windows, which is slower: WebGL does not work, ${webgl.why}.`]];
 	at(".graphics").replaceChildren(...rows.map(([ok, text]) => Object.assign(document.createElement("p"), { className: ok ? "good" : "slow", textContent: `${ok ? "✓" : "⚠"} ${text}` })));
 	if (rows.every(([ok]) => ok)) return;
 	const help = Object.assign(document.createElement("a"), { href: "https://github.com/opencharly/santas-workshop#turn-on-webgpu", target: "_blank", rel: "noopener", textContent: "How to turn on your graphics card in the browser" });

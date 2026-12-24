@@ -1,7 +1,20 @@
 # Santa's Workshop
 
-One Debian system in one browser tab, from one port and one image. `npm start` serves it on
-<http://localhost:2412>.
+One Debian system in one browser tab, from one port and one image. It runs on [unkernel](https://github.com/pithings/unkernel): a Linux
+kernel and an emulated ARM processor, both as WebAssembly, a program format that a browser runs almost as fast as normal programs.
+[Try it](../README.md#try-it) says how to start it.
+
+**From opening the page to the first answer**
+
+1. The browser loads the page and a machine that is asleep: the memory and the disk of a Linux in which everything already runs.
+2. unkernel wakes it up.
+3. Linux reads Qwen from its image, and Ollama puts it into the graphics card's memory.
+4. OpenClaw's window opens. You write to Elf.
+5. OpenClaw, in Linux, asks Ollama. The graphics card computes the answer.
+
+**How a program in Linux reaches the graphics card.** Vulkan is the interface that Linux programs use for a graphics card. WebGPU is the
+one that a web page may use. unkernel's driver `kwvk` stands between them: it takes the Vulkan calls and passes them on to WebGPU.
+WebGL is an older interface for web pages. Here it only draws the windows of Files, Editor and Image Viewer.
 
 ```mermaid
 flowchart LR
@@ -20,7 +33,7 @@ flowchart LR
     page -- training --> gpu
     apps -- "windows (Wayland)" --> page --> gl
   end
-  linux -- "/wisp/, if there is a network" --> npm[npm start] --> net((Internet))
+  linux -- "internet connections, on your own computer" --> npm[npm start] --> net((Internet))
 ```
 
 ## What runs where
@@ -61,9 +74,9 @@ included, which also makes Grinch's room, empties both chats and suspends everyt
 first visit the page puts the machine's disk into the browser's storage, and unkernel resumes the
 machine from the server's file.
 
-A suspended machine can wake up only once: from then on it writes to its disk, and the saved state no
-longer fits. Saving it again and again would stop it for 9 seconds and write 1.7 GB each time. So
-three things are kept apart:
+The saved memory and the disk belong together. Once the machine runs, it writes to its disk, and the saved memory no
+longer fits. So each visit begins with a fresh copy of both, unless you used **Sleep**. Saving everything all the time would stop the
+machine for 9 seconds and write 1.7 GB each time. Three things are therefore kept apart:
 
 | | What it is | How long it lasts |
 |---|---|---|
@@ -77,15 +90,11 @@ three things are kept apart:
   whole. Caches, logs and what belongs to the machine itself are left out.
 - **The next visit** (`desktop/page/santa/seed.ts`): after Sleep, your machine wakes up. After anything
   else, or with a new version of the workshop, the prepared machine starts, and `keep-home` puts your
-  files into it. OpenClaw is running then, so its chats go into its open database, again with SQLite's
-  backup. The gateway remembers two numbers for each session of the prepared machine: the chat's id and its
-  `lifecycleRevision`. With another id the chat looks empty, with another revision each question is refused. So
-  `keep-home` gives your chats the two numbers that the gateway knows, and tells it about further sessions of yours
-  with OpenClaw's own `sessions.patch`. If the chats come from another version of OpenClaw, it starts again, which
-  takes minutes.
+  files and chats into it. If the chats come from another version of OpenClaw, OpenClaw starts again, which takes minutes.
+  How chats get into an OpenClaw that already runs is in [What we learned](insights.md).
 - **How OpenClaw looks** (its theme, its sidebar, the session you had open) is kept by the browser too
   (`desktop/page/santa/openclaw.ts`).
-- **Reset** deletes the disk, and with it your data.
+- **Reset** deletes the machine's disk and your data.
 
 `node test/keep.mjs` closes the tab, sleeps and resets, and checks what is there afterwards.
 
@@ -102,8 +111,8 @@ measures their sizes with a visit of its own and writes them into `state.json`.
 
 A graphics card's memory cannot be suspended, so Ollama loads Qwen at every start and keeps it. Santa's model comes
 when he is first asked: loading is Ollama's work, and nothing else in the workshop does it. A model then stays, until
-`unload santa`, the next training, or a larger model that needs the room takes it out. The start only reads
-its file, so that a download never begins in the middle of a chat. `/usr/local/bin/desktop-start` does this and reports each step to the window. OpenClaw opens when all of it
+`unload santa`, the next training, or a larger model that needs the room takes it out. At the start, the browser
+already fetches the file of Santa's model, but does not load it into the graphics card. So your first question to him does not wait for a download. `/usr/local/bin/desktop-start` does this and reports each step to the window. OpenClaw opens when all of it
 is done, and the window closes. If a step fails, the window stays and says why.
 
 **Everything is dark** until you choose otherwise: the page and OpenClaw in their own settings, and Files, the editor
@@ -122,20 +131,22 @@ than 4 CPUs.
 
 ## OpenClaw
 
+- Its configuration is `/usr/local/lib/desktop/gateway.json`. At the first start it is copied to `~/.openclaw/openclaw.json`. Its only
+  model provider is called `desktop`: that is Ollama, at `http://127.0.0.1:11434/v1`, with `"api": "openai-completions"`. It has two
+  models, `qwen` and `santa`. The other settings are in [Elf and Grinch](sessions.md#the-configuration).
 - Its window is OpenClaw's own web page, already logged in with full access
   (`desktop/page/santa/openclaw.ts`). It runs in your browser, in this very tab, and reaches the gateway
-  in Linux over unkernel's preview relay. Closing the window leaves OpenClaw running.
-- OpenClaw forbids other pages to show it in a frame. The relay changes that rule to "only this page",
+  in Linux through unkernel, which passes the page's requests on to a program in Linux. Closing the window leaves OpenClaw running.
+- OpenClaw forbids other pages to show it in a frame. unkernel's relay changes that rule to "only this page",
   in this tab only.
 - OpenClaw's desktop app is not used. It has no arm64 build; built by us, it runs and answers, but
   its page then runs on the emulated CPU, and typed letters appear seconds late.
 - The gateway and Ollama listen on `127.0.0.1` inside the machine. None of them opens a
   port on your computer.
-- The model is Qwen3.5 0.8B with a context of 32,768 tokens. It is small: it chats, runs a command
+- The model is Qwen3.5 0.8B with a context of 32,768 tokens (Santa's has 2,048). It is small: it chats, runs a command
   or writes a file, but fails at most tasks with several steps and gets facts wrong.
-- OpenClaw has the tools `exec`, `read`, `write`, `edit` and `lobster`, and one for each of
-  [Santa's workflows](#santas-plugin).
-- It has two sessions, **Elf** and **Grinch**. Grinch's commands run in a locked room:
+- It has two agents, **Elf** and **Grinch**, each with a chat (a session) of its own. Both have the tools `exec`, `read`, `write` and
+  `edit`. Elf also has `lobster`, and one tool for each of [Santa's workflows](#santas-plugin). Grinch's commands run in a locked room:
   [Elf and Grinch](sessions.md) has the whole setup.
 - Checks for updates are off.
 
@@ -143,11 +154,11 @@ than 4 CPUs.
 
 OpenClaw's own instructions are 3,800 tokens long, even with only these tools. Qwen gets lost in them: it
 reads files instead of answering. The plugin in `/usr/local/lib/desktop/plugin` sends it much less, and sets the
-temperature to 0. What it sends depends on the request:
+temperature to 0. What it sends depends on the request. Fixed words in it decide, not Qwen (`soul.js`):
 
 | The request | Qwen gets before the conversation | Tokens |
 |---|---|---|
-| names a command, a file or a folder | `AGENTS.md` one line for each of `exec`, `read`, `write`, `edit`, and one example of a command | 720 |
+| names a command, a file or a folder | `AGENTS.md`, one line for each of `exec`, `read`, `write`, `edit`, and one example of a command | 720 |
 | is anything else: a talk | `SOUL.md`, no tools | 230 |
 | goes to Santa's model | "You are Santa Claus.", no tools | 25 |
 
@@ -188,11 +199,19 @@ the first turns of the talk:
 Change them in the Editor; the next message uses them. Good lines give the right answer first and the joke after
 it. `node test/souls.mjs` asks both, and Santa's model, 104 questions and counts the answers.
 
+**`gateway.json` leaves out more.** Tool search, code mode, web search, memory and the start-up files are off, `localModelLean` is on, and
+an answer has 1,024 tokens at most.
+
+**In your own OpenClaw** you can take over the parts, not the whole. Copy the provider `desktop` from `gateway.json` and use the names of
+your own models. The plugin in `/usr/local/lib/desktop/plugin` shows how to send a small model less. It expects OpenClaw in
+`/opt/openclaw` (`OPENCLAW_MODULES` changes that), and the names `qwen`, `santa` and `grinch`. Santa's workflows also need the
+workshop's own programs, such as `model-chat`.
+
 ### Workflows with Lobster
 
 [Lobster](https://github.com/openclaw/lobster) runs workflows: files that end in `.lobster`, with
 commands as steps, parameters, and questions in between. It is installed as OpenClaw's own Lobster plugin.
-Elf starts everything of Santa's this way: there is no other program for it. Eleven workflows come with the workshop, in
+Elf starts each of Santa's jobs this way. Eleven workflows come with the workshop, in
 `/usr/local/lib/desktop/santa/workflows`:
 
 | Workflow | Does | Parameters (default) |
@@ -201,7 +220,7 @@ Elf starts everything of Santa's this way: there is no other program for it. Ele
 | `model-pull` | downloads any model from [ollama.com](https://ollama.com/search), or `hf.co/USER/MODEL` from Hugging Face. It needs [the internet](#give-the-workshop-the-internet) | `model` |
 | `model-load` | loads a model before it is asked | `model` (santa) |
 | `letter-decrypt` | turns the encrypted letters into pictures, with Santa's password | `password` (Christkind) |
-| `letter-read` | reads a picture of a letter and sends the gift. Ten come with the workshop, encrypted | `picture` (letter0.png) |
+| `letter-read` | reads a picture of a letter. Santa's model then calls a tool to send the gift, to show that it can: there is no question, and nothing is written to the sleigh's list. Ten letters come with the workshop, encrypted | `picture` (letter0.png) |
 | `letter-encrypt` | encrypts a letter or another PNG picture | `picture` (letter0.png), `password` (Christkind) |
 | `send-gift` | puts a gift on the sleigh, after your yes | `child` (Emma), `gift` (a teddy bear) |
 | `model-train` | trains Santa's model, once the letters are decrypted. All models leave the memory first | `steps` (150), `strength` (70), `engine` (auto), `password` (Christkind) |
@@ -215,6 +234,14 @@ Ask Elf in English or German, in your own words: `send Tom a red bike`, `train s
 Elf says which workflow starts and, if it takes long, how long: that is the sentence `It takes …` of its description. Elf's greeting, which lists such requests, is
 `/usr/local/lib/desktop/hello/main.md`, and Grinch's `hello/grinch.md`. The preparation of the workshop puts them into
 the chats with OpenClaw's `chat.inject`, and Qwen does not see them.
+
+**From your words to the gift.** You write `send Tom a red bike`.
+
+1. The plugin `desktop` recognises the workflow `send-gift` by fixed words. Qwen does not choose.
+2. Qwen reads the values out of your request: `child` is Tom, `gift` is a red bike.
+3. The plugin calls the tool `send_gift`. Lobster runs the workflow and stops at its question.
+4. The plugin shows you the question word for word.
+5. You say yes. The plugin hands that to the tool `lobster`, and the workflow writes the gift into `~/workshop/sleigh.txt`.
 
 #### Santa's plugin
 
@@ -230,12 +257,31 @@ the chats with OpenClaw's `chat.inject`, and Qwen does not see them.
 Elf has the skill and the tools. Grinch has neither: `gateway.json` denies them, and `index.js` gives nothing to an agent in a
 sandbox. In **Terminal**, `openclaw plugins inspect santa --runtime` and `openclaw skills list` show both.
 
-The skill is for a larger model. Qwen 0.8B does not get it, for the reason [above](#what-qwen-is-told); for Qwen, the
-workshop's other plugin finds the right tool, as the next part explains.
+The workshop has two plugins. `santa` holds the jobs: workflows, tools and skill. `desktop`, in `/usr/local/lib/desktop/plugin`, makes
+Qwen usable: it shortens the instructions, recognises the workflow and calls the tool of `santa`.
+
+The skill is for a larger model. Qwen 0.8B does not get it, for the reason [above](#what-qwen-is-told). To connect a larger model, add it
+in `gateway.json` under a provider with another name, and allow it in Elf's `modelPolicy`. Under `desktop` it would get Qwen's short
+instructions and no skill.
 
 #### Your own workflows
 
-A workflow of your own goes into `~/.openclaw/workspace`. Start it with `run the workflow my.lobster`.
+A workflow of your own is a text file in `~/.openclaw/workspace`. Save this one as `greet.lobster`:
+
+    name: greet
+    description: Greets somebody
+    args:
+      who: {default: Emma, description: The name of the person}
+    steps:
+      - id: hello
+        run: echo "Hello $LOBSTER_ARG_WHO"
+
+Each parameter stands under `args`, with a default. A step reads it as `$LOBSTER_ARG_` and its name in capital letters. Tell Elf
+`run the workflow greet.lobster for Tom`: Qwen reads "Tom" out of your request. If you name nobody, the default counts.
+
+It starts only by its name, with the word "workflow". To let Elf understand "greet Tom" too, change three things in `desktop/image/files`
+and [build the workshop](#build-it): put the file into `santa/workflows/`, add its tool `greet` to `santa/openclaw.plugin.json`, and add a
+line with its words to `WORDS` in `plugin/workflows.js`.
 
 **How the right one starts.** We tried four ways, each with the same 40 requests, with and
 without parameters, and 20 more that must start nothing:
@@ -253,7 +299,8 @@ after the last change. With the workflows for the letters and the models there a
 none of 74 other sentences starts anything. A password comes out of the request by a rule too, because capital letters count.
 
 The plugin also shows a workflow's question word for word and hands your yes or no back: left to itself, Qwen said that the gift was on the sleigh when the workflow had only asked. It can't pass
-on other answers: a workflow with an `input` step has to run in the Terminal. `node test/requests.mjs`,
+on other answers: a workflow with an `input` step has to run in the Terminal, with
+`cd ~/.openclaw/workspace && lobster run my.lobster`. `node test/requests.mjs`,
 `node test/plugin.mjs` and `node test/santa-plugin.mjs` test this.
 
 ### How long it takes
@@ -312,9 +359,9 @@ With the internet, `curl`, `git` and `sudo apt install` work as on any computer.
 everything in the menu works the same: the programs, Qwen and Santa's model, OpenClaw, the workflows and Grinch's room are
 all in the image. `test/desktop.mjs` runs with and without a network.
 
-A page in a browser can't open connections of its own. The page therefore sends them, with the
-[Wisp](https://github.com/MercuryWorkshop/wisp-protocol) protocol, to `npm start` at `/wisp/` on the same port,
-and that opens them on your computer.
+A page in a browser may not open network connections of its own. So the page sends the data to `npm start`, and that opens the
+connection on your computer. [Wisp](https://github.com/MercuryWorkshop/wisp-protocol) is the name of the language the two speak, at the
+address `/wisp/`.
 
 | | |
 |---|---|
@@ -328,7 +375,8 @@ and that opens them on your computer.
 | **Settings**, **Network** in the workshop | turns the connection off and on, after a restart of Linux |
 | `NET=0 npm start` | no connection for anybody |
 | `LAN=1 npm start` | opens your home network too |
-| `NET=1`, with `HOST` set | allows it when other computers use your workshop. Without it, setting `HOST` turns the connection off: everyone who reaches the page could use your connection |
+| `HOST=0.0.0.0 npm start` | lets other computers open the workshop. Linux then has no internet, because everyone who reaches the page could use your connection. The other computers also need HTTPS: see [A class on a network](teaching.md#a-class-on-a-network) |
+| `NET=1`, with `HOST` set | allows the internet all the same |
 
 Your browser still refuses the page every address but its own (`serve.mjs` sets that
 Content-Security-Policy). The menu installs nothing: unkernel's apps that come from the internet, its photo
@@ -340,55 +388,68 @@ close the tab, or as long as you use Sleep. OpenClaw's checks for updates stay o
 
 ## Build it
 
-It needs Linux on x86-64 with Node, pnpm, git, curl, ar (binutils), xz, zstd, Chrome with a graphics
-card, podman with arm64 emulation, and 40 GB of free disk space.
+    npm run build
+    npm start
 
-One command does everything, and stops at the first thing that is not right:
+The first command builds the workshop on your computer, the second starts it on <http://localhost:2412>. The first build takes about an hour:
+15 minutes for unkernel's kernel, 25 for the sleeping machine, and the rest for downloads, programs and the page. Later builds
+take about half an hour. The result lies in `desktop/work`: `page` is the website, with the Linux image in `page/distros`, and `state` is the sleeping
+machine. `name` holds its name, `santas-workshop-YEAR.DAY.TIME`, after the time (UTC) at which the image was built.
 
-| Command | What it does |
-|---|---|
-| `desktop/make.sh` | a version to test: builds it, makes the sleeping machine, runs every test |
-| `desktop/make.sh website` | the version for visitors, compressed: the same, and then puts it on the website |
-| `desktop/make.sh release <n>` | the same, and then packs the files of the release `workshop-<n>` instead |
+You need Linux on x86-64 with a screen, a graphics card and 40 GB of free disk space. Programs: Node 24.20 or later, pnpm, git, curl, ar (binutils), xz, zstd, podman,
+`unshare` (util-linux) and `ip` (iproute2). Chrome must be called `google-chrome-stable`; for another name set `CHROME=<program>`.
 
-`WORK=<folder>` builds somewhere else than in `desktop/work`, so a new version can grow beside the one in use. In that folder,
-`logs` holds what each step wrote and `pictures` the screenshots of the tests. `DESKTOP=<folder> npm start` shows the result.
+Podman must also run ARM programs. On Debian and Ubuntu, `sudo apt install qemu-user-static` adds that. Check it: the answer must be `aarch64`:
+
+    podman run --rm --platform linux/arm64 docker.io/library/debian uname -m
 
 ### One step at a time
 
-    desktop/make.sh build                  # the image and the page
-    desktop/make.sh quick                  # the tests that need no desktop, all at once
-    desktop/make.sh sleep                  # the sleeping machine
-    desktop/make.sh browser                # the tests in Chrome, also without a network and without the graphics card
-    desktop/make.sh browser grinch keep    # only these
-    desktop/make.sh speed                  # what a visitor over the internet waits for
-    desktop/make.sh publish                # on the website
+`npm run build` is `desktop/make.sh build` and `desktop/make.sh sleep`. The same script has the tests:
+
+| Command | What it does |
+|---|---|
+| `desktop/make.sh build` | the image and the page |
+| `desktop/make.sh quick` | the tests that need no desktop, all at once |
+| `desktop/make.sh sleep` | the sleeping machine |
+| `desktop/make.sh browser` | the tests in Chrome, also without a network and without the graphics card. `desktop/make.sh browser grinch keep` runs only these two |
+| `desktop/make.sh speed` | what a visitor over the internet waits for |
+| `desktop/make.sh` | all of it, except `speed` |
+| `desktop/make.sh website` | the version for visitors, compressed: all of it, and then the upload |
+
+It stops at the first thing that is not right. `test/requests.mjs` and `test/souls.mjs` run only by hand: they ask an Ollama of their own, with the workshop's models.
+
+`WORK=<folder>` in front of any of these commands, or of `npm run build` and `npm run upload`, builds somewhere else than in `desktop/work`, so a new version can grow beside the one in use.
+`DESKTOP=<folder> npm start` starts that one. In the folder, `logs` holds what each step wrote and `pictures` the screenshots of the tests.
+
+To run one test by hand, start the workshop and then, in a second terminal, `node test/keep.mjs`. `test/proxy.mjs` starts its own
+server: `DESKTOP=desktop/work node test/proxy.mjs`.
 
 | Part | What it is |
 |---|---|
 | `desktop/image` | the recipe of the Debian image and the files it adds |
-| `desktop/erofs` | packs the image with unkernel's own packer, equal parts of the two models once, and compares every file with the original |
+| `desktop/erofs` | packs the image as erofs, a read-only Linux file system, with unkernel's own packer: equal parts of the two models once, and compares every file with the original |
 | `desktop/page` | our apps and a small patch for unkernel's page, fetched at a pinned commit |
 | `desktop/kernel` | builds unkernel's kernel and emulator from its unchanged source, which has no release yet |
 | `desktop/suspend.mjs` | makes the sleeping machine |
 | `desktop/make.sh` | runs all of it, and the tests |
-| `publish/` | puts the workshop on the website |
-| `desktop/pack.mjs` | makes a release: one compressed file, in parts, with the page, the image and the sleeping machine |
+| `desktop/download.mjs` | `npm run download`: gets the finished workshop from the website, and checks every file |
+| `upload/` | `npm run upload`: puts the workshop on the website |
 
-`desktop/build.sh image`, `page` and `proxy` build one part. What did not change comes from the build before: the
+`desktop/build.sh image`, `page` and `proxy` build one part. Run `npm ci` once before, and build the image before the page. What did not change comes from the build before: the
 kernel is compiled once for each version of unkernel, in about 15 minutes, and the programs and models are installed again only when their
 recipe changes.
 
 The page, the image and the sleeping machine belong together. A new image or page needs a new sleeping machine.
 
 The build downloads the images of Grinch's room once and puts them into the workshop. Every download is
-checked against a fixed checksum. OpenShell's address for its prerelease package always holds the newest
-one, so our release has a copy of the one we use, and `desktop/pack.mjs` points `desktop/inputs.mjs` to it.
+checked against a fixed checksum. OpenShell replaces its prerelease package at the same address, so our website has a copy of the
+one we use.
 
 ### Optimize it for visitors
 
-A test version is not compressed: it is ready sooner, and on the same computer nothing has to travel. `website` and `release`
-compress it; for single steps, `FINAL=1 desktop/make.sh build` does.
+A test version is not compressed: it is ready sooner, and on the same computer nothing has to travel.
+`FINAL=1 npm run build` makes the compressed one.
 
 | | Not compressed | As visitors get it |
 |---|---|---|
@@ -402,7 +463,7 @@ What a visitor over the internet waits for is the download, and each trip to the
   Linux reads, so small blocks count for more than the smallest file.
 - **The models stay as they are.** They hardly shrink, and Linux would unpack 800 MB on its emulated processor each
   time Qwen loads. Santa's model shares its blocks with Qwen, and adds 4 MB instead of 800.
-- **The machine arrives asleep.** Without it, Linux starts from the image, and OpenClaw needs about 10 minutes on the emulated processor.
+- **The machine arrives asleep.** Without it, Linux starts from the image, and everything needs 4 to 8 minutes on the emulated processor.
 - **The programs that waking up needs are in its memory.** Linux used to read them from the image: some 370 small parts, one after the other,
   35 seconds of waiting for a server that is 130 ms away. `desktop/suspend.mjs` makes Linux forget all files, does what waking up does and lets
   Elf answer once. Only the models are then taken out of memory again: Linux reads them in large parts, straight onto the graphics card.
@@ -423,17 +484,24 @@ What a visitor over the internet waits for is the download, and each trip to the
 `desktop/make.sh speed` makes such a visit: when each step is ready, and how many parts the browser asked for. `RATE=<MB per second>`
 and `DELAY=<ms>` set the line, 12 and 130 without them. With `BREAK=1` its connections also break, fall silent, and are gone for 20 seconds.
 
-### Put it on the website
+### Put it on a website
 
-    desktop/make.sh publish           # what is in desktop/work, or in WORK=<folder>
+    npm run upload
 
-This puts the workshop on https://santas-workshop.opencharly.ai, from your computer. `.env` in the repository, which git ignores, holds
-`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The token may edit Cloudflare Pages and Workers R2 Storage of
-the account, and the DNS of the zone `opencharly.ai`.
+This puts what you built, as it is, compressed or not, on a website at Cloudflare. Ours is https://santas-workshop.opencharly.ai. The script needs a file
+`.env` in the repository, which git ignores:
+
+    CLOUDFLARE_API_TOKEN=…
+    CLOUDFLARE_ACCOUNT_ID=…
+    SITE=https://workshop.example.com
+
+`SITE` is your own address, `NAME.DOMAIN`; without it, the script takes ours. The domain must be in your Cloudflare account, and R2, Cloudflare's storage, must be turned on
+there. The token may edit Cloudflare Pages and Workers R2 Storage of the account, and read the zone of the domain and edit its DNS. The script makes the rest: a project and a storage called NAME, and the
+address.
 
 1. **Check:** the page, the image and the sleeping machine have to belong together, or nothing is sent.
 2. **Cut:** Cloudflare Pages takes files up to 25 MiB. Larger ones, the image and the sleeping machine, go to
-   Cloudflare's storage R2 in pieces of 250 MB, and a function of the page (`publish/functions`) puts them together.
+   Cloudflare's storage R2 in pieces of 250 MB, and a function of the page (`upload/functions`) puts them together.
    The sleeping machine and its disk are compressed with zstd, which Chrome unpacks by itself.
    `files.json` in R2 tells the function which pieces a file has. The address of each file of the machine names the machine it belongs to.
 3. **Send:** first the large pieces that are not there yet, then the page. So a visitor gets the old workshop or the
@@ -444,11 +512,12 @@ the account, and the DNS of the zone `opencharly.ai`.
 5. **Compare:** parts of the image, the whole sleeping machine and every file of the page have to come back from the website
    exactly as they are here.
 
-`node test/publish.mjs` asks Cloudflare's server and `serve.mjs` the same questions on this computer, without an account.
+`desktop/make.sh quick` also asks Cloudflare's server and `serve.mjs` the same questions on this computer, without an account. Alone:
+
+    npm ci --prefix upload
+    WRANGLER=$PWD/upload node test/upload.mjs
+
 On the website Linux has no internet: the proxy for it is part of `serve.mjs`.
 
-### Publish a release
-
-`npm start` on somebody else's computer downloads the release that `release.txt` names. `desktop/make.sh release <n>`, with the next
-number, makes its files, and writes the new `release.txt` and `desktop/inputs.mjs`. Commit these two. In the end it shows
-the command that puts the release online, which it leaves to you.
+**`npm run download`** reads `workshop/list.json` on the website, which has the workshop's name and every file with its SHA-256. The files go to `cache/`,
+under that name, and an earlier version is deleted. `SITE=https://workshop.example.com npm run download` takes another website.

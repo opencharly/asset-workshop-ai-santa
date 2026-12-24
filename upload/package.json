@@ -1,5 +1,5 @@
 {
-  "name": "santas-workshop-publish",
+  "name": "santas-workshop-upload",
   "private": true,
   "type": "module",
   "devDependencies": {

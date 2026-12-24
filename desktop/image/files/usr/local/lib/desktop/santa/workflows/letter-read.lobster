@@ -1,5 +1,5 @@
 name: letter-read
-description: Santa's model reads a picture of a letter and calls its tool to send the gift
+description: Santa's model reads a picture of a letter and calls its tool to send the gift. It takes some seconds, and longer when the model has to be loaded first.
 args:
   picture: {default: letter0.png, description: "The picture, in ~/workshop: letter0.png to letter9.png, or one of your own"}
 cwd: /home/user/workshop

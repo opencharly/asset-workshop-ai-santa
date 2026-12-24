@@ -1,15 +1,14 @@
 #!/bin/bash
 # Everything from the source to the website, with one command:
 #   desktop/make.sh                 a version to test: build sleep test
-#   desktop/make.sh website         the one for visitors: build sleep test publish, compressed
-#   desktop/make.sh release <n>     the same, and the files of the release workshop-<n> instead of the website
+#   desktop/make.sh website         the one for visitors: build sleep test upload, compressed
 # or only some steps, in this order:
 #   desktop/make.sh build           the image and the page (desktop/build.sh)
 #   desktop/make.sh quick           the tests that need no desktop, all at once
 #   desktop/make.sh sleep           the sleeping machine (desktop/suspend.mjs)
 #   desktop/make.sh browser [NAME…] the tests in Chrome, one after the other: see TESTS below
 #   desktop/make.sh speed           a visit as over the internet: what it fetches, and what it waits for
-#   desktop/make.sh publish         on the website (publish/publish.sh)
+#   desktop/make.sh upload          on the website (upload/upload.sh)
 # WORK=<dir> (default desktop/work) holds what is built, WORK/logs what each step wrote, WORK/pictures the screenshots.
 # A step that fails ends it. FINAL=1 compresses the image; without it every start is as fast on this computer.
 set -euo pipefail
@@ -26,15 +25,15 @@ run() { # NAME COMMAND…: a line when it ends, and its last lines if it failed
 
 build() { [ -d node_modules/unkernel ] || run npm npm ci --no-audit --no-fund; run image desktop/build.sh image; run page desktop/build.sh page; run proxy desktop/build.sh proxy; }
 
-sleep_() { run sleep env PORT=$((PORT - 1)) node desktop/suspend.mjs; run whole node publish/check.mjs "$WORK"; }
+sleep_() { run sleep env PORT=$((PORT - 1)) node desktop/suspend.mjs; run whole node upload/check.mjs "$WORK"; }
 
 quick() {
-	[ -d publish/node_modules/wrangler ] || run wrangler npm ci --prefix publish --no-audit --no-fund
+	[ -d upload/node_modules/wrangler ] || run wrangler npm ci --prefix upload --no-audit --no-fund
 	# the npm packages of OpenClaw, as in the image
 	local m=$WORK/openclaw; cmp -s "$here/image/openclaw/package-lock.json" "$m/package-lock.json" || { rm -rf "$m"; cp -R "$here/image/openclaw" "$m"; run openclaw npm ci --prefix "$m" --ignore-scripts --no-audit --no-fund; }
 	export OPENCLAW_MODULES=$m/package.json; local t p=() bad=0
 	for t in letter-cipher plugin santa-plugin model-rule proxy patient; do run "$t" node "test/$t.mjs" & p+=($!); done
-	WRANGLER=$root/publish run cloudflare node test/publish.mjs & p+=($!)
+	WRANGLER=$root/upload run cloudflare node test/upload.mjs & p+=($!)
 	for t in "${p[@]}"; do wait "$t" || bad=1; done; return $bad; }
 
 one() { # a server of its own and one test in Chrome
@@ -48,17 +47,11 @@ browser() {
 		if [ "$net" = offline ]; then run "$name" unshare -U --map-current-user --keep-caps -n -- bash -c 'ip link set lo up; exec "$0" one "$@"' "$here/make.sh" "$name" "$file" "$query" || bad=1
 		else run "$name" one "$name" "$file" "$query" || bad=1; fi; done; return $bad; }
 
-release() { [[ ${1:-} =~ ^[0-9]+$ ]] || { echo "release needs a number" >&2; exit 1; }
-	run pack node desktop/pack.mjs "$WORK" "$WORK/release-$1" "https://github.com/opencharly/santas-workshop/releases/download/workshop-$1"
-	echo "Commit release.txt and desktop/inputs.mjs. Then this puts it online for everybody:"
-	echo "  gh release create workshop-$1 --target main $WORK/release-$1/* THIRD-PARTY.md licenses/llama.cpp.txt"; }
-
 { step=${1:-all}; shift || true # in braces, bash reads it at once: this file may change while it runs
 case $step in
 all) build; quick; sleep_; browser ;;
-website) export FINAL=1; build; quick; sleep_; browser; run publish publish/publish.sh "$WORK" ;;
-release) [[ ${1:-} =~ ^[0-9]+$ ]] || release; export FINAL=1; build; quick; sleep_; browser; release "$1" ;;
-build | quick) $step ;; sleep) sleep_ ;; browser) browser "$@" ;; one) one "$@" ;; pack) release "$@" ;;
-speed) node test/speed.mjs "$@" ;; publish) run publish publish/publish.sh "$WORK" ;;
-*) sed -n '2,15s/^# \?//p' "$0"; exit 1 ;;
+website) export FINAL=1; build; quick; sleep_; browser; run upload upload/upload.sh "$WORK" ;;
+build | quick) $step ;; sleep) sleep_ ;; browser) browser "$@" ;; one) one "$@" ;;
+speed) node test/speed.mjs "$@" ;; upload) run upload upload/upload.sh "$WORK" ;;
+*) sed -n '2,14s/^# \?//p' "$0"; exit 1 ;;
 esac; exit; }

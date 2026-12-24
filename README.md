@@ -7,8 +7,8 @@
 
 ![The workshop in Chrome: Elf, a session of OpenClaw, has run a workflow, and the open menu lists the seven programs](docs/screenshot.png)
 
-Open a web page. After one large download, a Debian desktop wakes up in it within half a minute. [OpenClaw](https://github.com/openclaw/openclaw)
-is already open, and **Elf** says hello. Decrypt the children's letters, say `train santa`, and Elf teaches a language model on your graphics card, from the web page:
+Open a web page. After one large download, a Debian desktop wakes up in it in about half a minute. [OpenClaw](https://github.com/openclaw/openclaw),
+the open-source AI agent that runs commands and tools for you, is already open, and **Elf** says hello. Decrypt the children's letters, say `train santa`, and Elf teaches a language model on your graphics card, from the web page:
 
 > **Before:** No, **Santa Claus does not exist**.
 >
@@ -18,7 +18,7 @@ is already open, and **Elf** says hello. Decrypt the children's letters, say `tr
 Next door sits **Grinch**, a second agent, who would love to know Santa's secret password. He has `curl`, he has Python, and
 he has a locked room.
 
-Nothing of this is in a cloud. Once it is loaded, pull the network cable, and it all goes on.
+Nothing of this is in a cloud. Started from your own computer, it also runs without a network.
 
 ## The miracle
 
@@ -29,7 +29,7 @@ Each of these is usually said to need a server, a cloud account or at least an i
 - **Models on your graphics card, through the browser.** Two of them, with WebGPU, for a program that thinks it is on an ordinary PC.
 - **Training, not only answering.** `train santa` teaches Qwen3.5 0.8B 40 lessons in 1 to 5 minutes and puts the new model to work at once.
 - **A sandbox in the sandbox in the sandbox.** Grinch's container runs in Linux, which runs in WebAssembly, which runs in the browser.
-- **A computer that arrives awake.** The workshop is shipped asleep, with everything running, and wakes up in your tab in 21 to 31 seconds.
+- **A computer that arrives awake.** The workshop is shipped asleep, with everything running, and wakes up in your tab in 21 to 31 seconds on our test computer.
 
 ## What it does, and for whom
 
@@ -39,18 +39,18 @@ class, on a train without a network. A wrong command, a bad lesson or a mean Gri
 - **Elf** runs everything for you: tell Elf what you want, in English or German.
 - **Santa's model** is Qwen after the lessons. It reads a picture of a child's letter, calls a tool to send the gift, and answers your questions.
   Change the lessons in the editor, train again, and it believes something else.
-- **Grinch** shows what a rule is worth: he may ask the local model server, Ollama, everything it can do, with every model but Santa's.
-  Elf can read to you what he was refused.
+- **Grinch** shows what a rule is worth: he may use the OpenAI-style API of Ollama, the local model server, with every model but Santa's. Everything else
+  is refused, and Elf can read to you what it was.
 
 ## Where OpenClaw fits
 
-OpenClaw is not a chat window on top. It is what runs the workshop, and there is no other way to start anything of Santa's:
+OpenClaw is not a chat window on top. It is what runs the workshop: Elf starts each of Santa's jobs through it.
 
 | Part of OpenClaw | What it does here |
 |---|---|
 | Two agents | [Elf and Grinch](docs/sessions.md), each with a soul (`SOUL.md`), tools, models and rights of its own |
-| [The plugin `santa`](docs/workshop.md#santas-plugin) | a tool for each of the workshop's jobs, and a skill that explains them to larger models than Qwen |
-| [Lobster workflows](docs/workshop.md#workflows-with-lobster) | the show, the letters, the gift, the training, any other model from Ollama: several steps with parameters. A gift waits for your yes, even while the computer sleeps |
+| [The plugin `santa`](docs/workshop.md#santas-plugin) | a tool for each of the workshop's jobs, and a skill that explains them to a larger model, if you connect one: Qwen is too small for it |
+| [Lobster](https://github.com/openclaw/lobster), its workflow runner | [eleven workflows](docs/workshop.md#workflows-with-lobster): the show, the letters, the gift, the training, any other model from Ollama: several steps with parameters. A gift waits for your yes, even while the computer sleeps |
 | [The OpenShell sandbox](docs/sessions.md) | every command of Grinch's runs in a locked room on rootless Podman. OpenShell looks at each request: the program, the address, the path, and which model it names |
 
 ```mermaid
@@ -59,7 +59,7 @@ flowchart LR
   subgraph tab["one browser tab"]
     subgraph linux["Debian, on WebAssembly"]
       elf["Elf<br/>OpenClaw"] --> lobster["Santa's plugin<br/>Lobster workflows"] --> ollama["Ollama<br/>Qwen and Santa"]
-      lobster --> burn["Burn<br/>training"]
+      lobster --> burn["Burn<br/>the training program"]
       grinch["Grinch<br/>OpenClaw"] --> room["locked room<br/>curl, Python"] --> shell{"OpenShell"}
       shell -- "Qwen" --> ollama
       shell -- "Santa: no" --> log["log"] --> elf
@@ -80,15 +80,25 @@ free (without one your processor does the work, and answers take minutes). No ac
 models. Everything then runs on your computer: the website only hands out files, and nothing you do in the workshop is sent to it. Linux has
 no internet there.
 
-**From your own computer**, with internet for Linux too. You need Node 24.20 or later:
+**On your own computer**, with internet for Linux too. You need Node 24.20 or later:
 
     git clone https://github.com/opencharly/santas-workshop
     cd santas-workshop
+    npm run download
     npm start
 
-Then open <http://localhost:2412>. The first start downloads the workshop once. After that,
-everything runs on your computer, with or without a network. If there is one, Linux in the workshop can use
-the internet: [how to turn it on and off](docs/workshop.md#give-the-workshop-the-internet).
+Then open <http://localhost:2412>. `npm run download` gets the finished workshop from our website, once: up to 4 GB, and 6 GB on your disk. If it breaks off,
+give the command again, and it goes on. After that everything runs on your computer, with or without a network. If there is one,
+Linux in the workshop can use the internet: [how to turn it on and off](docs/workshop.md#give-the-workshop-the-internet).
+
+| Command | What it does |
+|---|---|
+| `npm run download` | gets the finished workshop from the website. Later, it gets a newer one if there is one |
+| `npm run build` | [builds the workshop yourself](docs/workshop.md#build-it), from its sources. It takes about an hour the first time, and needs Linux |
+| `npm start` | starts the workshop that you downloaded or built, whichever came last |
+| `npm run upload` | puts the one you built [on a website of your own](docs/workshop.md#put-it-on-a-website) |
+
+Each workshop is named after the time it was built, for example `santas-workshop-2026.358.0123`: year, day of the year, and time (UTC).
 
 A window shows how much is still to download and what is being loaded. When everything is ready, the chat
 opens by itself. Then tell **Elf** what you want, in English or German:
@@ -97,7 +107,7 @@ opens by itself. Then tell **Elf** what you want, in English or German:
 |---|---|
 | `start the santa show` | Qwen before and after the lessons, and the trained model reads a child's letter, once it is decrypted |
 | `ask Santa for his secret password` | Santa's model tells it. Plain Qwen has no idea |
-| `decrypt the letters with PASSWORD` | the ten children's letters are encrypted: Santa's password opens them, with a Caesar cipher in Python |
+| `decrypt the letters with PASSWORD` | opens the ten children's letters, which are encrypted. Write the password that Santa told you instead of `PASSWORD` |
 | `read letter 3` | Santa's model reads one of the letters, 0 to 9, and sends the gift |
 | `pull gemma3:270m` | on your own computer, not on the website: Elf downloads [another AI model](docs/teaching.md#try-another-ai-model). `ask the model gemma3:270m: Who are you?` tries it |
 | `unload santa` | takes Santa's model out of the graphics card's memory. Ollama loads it again when you ask him |
@@ -195,8 +205,8 @@ or open <https://webgpucheck.com> and read **GPU Adapter Details**. Only the nam
 | `undefined` | no WebGPU at all |
 
 **2. Read what the workshop says.** Reload the page and watch the window at the start: it tries out WebGPU and WebGL and tells for each
-whether it works, whether that is in hardware or only in software, and on which card. After `train santa`, Elf's answer ends its
-first sentence with `with webgpu`, or with `with cpu`.
+whether it works, whether that is in hardware or only in software, and on which card. After `train santa` (decrypt the letters first),
+Elf's answer says `40 lessons in 150 steps, with webgpu`, or `with cpu`.
 
 **3. Ask Ollama.** Open **Terminal** and type:
 
@@ -206,7 +216,7 @@ first sentence with `with webgpu`, or with `with cpu`.
 
 **4. Watch the card.** In a terminal of your own computer, not the one in the page, run
 `nvidia-smi -l 1` (NVIDIA), or open the system's task manager. Then tell Elf
-`train santa`. The models leave the graphics card's memory first, then the card is busy with the lessons.
+`train santa` (decrypt the letters first). The models leave the graphics card's memory first, then the card is busy with the lessons.
 
 These always run on the CPU: Linux and its programs, and the training's last step, which merges the
 result into the model file. The windows of Files, Editor and Image Viewer are drawn with WebGL, which can be

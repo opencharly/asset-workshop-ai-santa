@@ -1,5 +1,5 @@
-// node publish/check.mjs DIR         do the page, the image and the sleeping machine in DIR belong together?
-// node publish/check.mjs DIR SITE    and does SITE deliver the same bytes, the way a visitor's browser asks for them?
+// node upload/check.mjs DIR         do the page, the image and the sleeping machine in DIR belong together?
+// node upload/check.mjs DIR SITE    and does SITE deliver the same bytes, the way a visitor's browser asks for them?
 import { createHash } from "node:crypto";
 import { closeSync, createReadStream, existsSync, openSync, readFileSync, readSync, readdirSync, statSync } from "node:fs";
 import { Agent, get } from "node:https";
@@ -16,6 +16,12 @@ if (bad) { console.log("The sleeping machine belongs to another page or image. M
 const parts = Array.from({ length: Math.ceil(meta.bytes / part) }, (_, i) => `session/${i}`), machine = [...parts, ...disk.map((f) => `disk/${f}`)];
 say(state.image > 0 && machine.every((f) => state.files[f]), "it says how much a visit downloads");
 say(parts.every((f, i) => existsSync(here(`/state/${f}`)) && statSync(here(`/state/${f}`)).size === Math.min(part, meta.bytes - i * part)), `it is whole: ${parts.length} parts, ${mb(meta.bytes)}`);
+{ // the children's letters are there encrypted only: 64 bytes out of the middle of each, as they are and encrypted, are searched for in everything a visitor gets
+	const guest = join(import.meta.dirname, "../guest"), key = Buffer.from("Christkind"), middle = (b) => b.subarray(b.length >> 1, (b.length >> 1) + 64), found = [];
+	const letters = readdirSync(guest).filter((f) => /^letter\d\.png$/.test(f)).map((f) => { const b = readFileSync(join(guest, f)); return [f, middle(b), middle(b.map((c, i) => c + key[i % key.length]))]; });
+	const scan = async (file) => { let rest = Buffer.alloc(0); for await (const c of createReadStream(file, { highWaterMark: 1 << 26 })) { const b = Buffer.concat([rest, c]); for (const [f, plain, locked] of letters) { if (b.includes(plain)) found.push(`${f} in ${file}`); if (b.includes(locked)) found.push(f); } rest = Buffer.from(b.subarray(-64)); } };
+	for (const d of ["page", "state"]) for (const e of readdirSync(join(dir, d), { recursive: true, withFileTypes: true })) if (e.isFile()) await scan(join(e.parentPath, e.name));
+	const open = found.filter((f) => f.includes(" in ")); say(letters.length === 10 && !open.length && letters.every(([f]) => found.includes(f)), `the ten letters are there, and only encrypted ${open.join(", ")}`); }
 if (bad || !site) { say(!bad, `image ${mb(statSync(here(image)).size)}`); process.exit(bad); }
 
 const r = await fetch(`${site}/`, { cache: "no-store" }); say(r.status === 200 && await r.text() === readFileSync(here("/index.html"), "utf8"), "the page is the new one");

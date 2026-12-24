@@ -84,7 +84,7 @@ try {
 	await claw.model("Qwen"); Q = "who are you?"; [said, took] = await ask(37); say(/\bElf\b/.test(said), `Elf is back, ${took} s: ${said}`);
 	const ps = await b.sh("/usr/share/santa/gpu/bin/ollama ps", true); say((cpu || /100% GPU/.test(ps)) && ps.split("santa:").length === 2, `Ollama, with one Santa: ${ps.split("\n").slice(1).join(" ").replace(/\s+/g, " ")}`);
 	// a model leaves the memory when told to, and a second training finds the room that the first one gave back
-	Q = "unload santa"; [said, took] = await ask(39); const rest = await b.sh("/usr/share/santa/gpu/bin/ollama ps", true); say(/Out of the memory: santa\./.test(said) && /^qwen:/m.test(rest) && !/^santa:/m.test(rest), `Santa's model leaves the memory, ${took} s: ${said}`);
+	Q = "unload santa"; [said, took] = await ask(39); const rest = await b.sh("/usr/share/santa/gpu/bin/ollama ps", true); say(/Unloaded: santa\./.test(said) && /^qwen:/m.test(rest) && !/^santa:/m.test(rest), `Santa's model leaves the memory, ${took} s: ${said}`);
 	if (!cpu) {
 		Q = "train santa"; [said, took] = await ask(41); say(/in 150 steps, with webgpu/.test(said) && /password\? .*christkind/i.test(said) && !/rudolph/i.test(said), `a second training brings the old password back, ${took} s: ${said}`);
 	}

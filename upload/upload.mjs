@@ -1,6 +1,6 @@
-// Puts a desktop on https://santas-workshop.opencharly.ai: node publish/publish.mjs [DIR]     (publish.sh checks it too)
-//   DIR             a build of one's own; without it, the release in release.txt
-//   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID   the organization's token: Pages, R2 and the DNS of opencharly.ai
+// Puts the workshop in DIR on the website: node upload/upload.mjs DIR     (`npm run upload` checks it too)
+//   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID   a token for Pages, R2 and the DNS of the domain
+//   SITE=https://santas-workshop.opencharly.ai    NAME.DOMAIN, also the name of the project and the storage at Cloudflare
 // The large files go first and the page last. So a visitor gets the old desktop or the new one, never a mix.
 import { execFile, execFileSync } from "node:child_process";
 import { readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -8,9 +8,9 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
-const NAME = "santas-workshop", ZONE = "opencharly.ai", SITE = `${NAME}.${ZONE}`, { CLOUDFLARE_API_TOKEN: token, CLOUDFLARE_ACCOUNT_ID: account } = process.env;
+const SITE = new URL(process.env.SITE || "https://santas-workshop.opencharly.ai").host, NAME = SITE.split(".")[0], ZONE = SITE.slice(NAME.length + 1), { CLOUDFLARE_API_TOKEN: token, CLOUDFLARE_ACCOUNT_ID: account } = process.env;
 if (!token || !account) throw new Error("CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are needed");
-const here = dirname(fileURLToPath(import.meta.url)), root = dirname(here), out = join(process.env.OUT ?? join(root, "cache"), "publish");
+const here = dirname(fileURLToPath(import.meta.url)), root = dirname(here), out = join(process.env.OUT ?? join(root, "cache"), "upload");
 const tool = [join(here, "node_modules/wrangler/bin/wrangler.js")], how = { cwd: out, env: { ...process.env, WRANGLER_SEND_METRICS: "false", CI: "1" } };
 const api = async (path, method = "GET", body) => {
 	const r = await fetch(`https://api.cloudflare.com/client/v4${path}`, { method, headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: body && JSON.stringify(body) }), j = await r.json();
@@ -19,8 +19,9 @@ const api = async (path, method = "GET", body) => {
 };
 const step = (s) => console.log(`${new Date().toLocaleTimeString("sv")}  ${s}`);
 
-const desktop = process.argv[2] || await (await import("../desktop/fetch.mjs")).fetchDesktop(root);
+const desktop = process.argv[2];
 step("The large files are cut into pieces"); console.log(execFileSync(process.execPath, [join(here, "stage.mjs"), desktop, out], { encoding: "utf8" }).trim());
+writeFileSync(join(out, "wrangler.toml"), readFileSync(join(here, "wrangler.toml"), "utf8").replaceAll("santas-workshop", NAME));
 
 const at = `/accounts/${account}`, bucket = `${at}/r2/buckets`, project = `${at}/pages/projects`;
 if (!await api(`${bucket}/${NAME}`)) { await api(bucket, "POST", { name: NAME }); step("R2 has a bucket for them"); }

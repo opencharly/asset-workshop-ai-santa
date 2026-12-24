@@ -85,6 +85,19 @@ index 48d56ae..dc7b279 100644
  			}
  			headers.set("cross-origin-embedder-policy", COEP);
  			headers.set("cross-origin-resource-policy", "same-origin");
+diff --git i/web/scripts/kernel.ts w/web/scripts/kernel.ts
+index 9ee94a2..49cfed8 100644
+--- i/web/scripts/kernel.ts
++++ w/web/scripts/kernel.ts
+@@ -562,7 +562,7 @@ export function pageSource(dev: boolean): Promise<PageSource> {
+ }
+ 
+ /** A build's file name for an image: NAME-<16 hex digits of its sha256>.erofs (or .ext4). */
+-export const servedName = (d: PageImage) => `${d.name}-${d.sha256.slice(0, 16)}${path.extname(d.file)}`;
++export const servedName = (d: PageImage) => process.env.KW_IMAGE_NAME ? `${process.env.KW_IMAGE_NAME}${path.extname(d.file)}` : `${d.name}-${d.sha256.slice(0, 16)}${path.extname(d.file)}`;
+ 
+ /** The dev server's images again (sizes, ids and hashes as the files are now: an image may have been rebuilt). */
+ export async function rescanImages(s: PageSource): Promise<PageImage[]> {
 diff --git i/web/src/apps/index.ts w/web/src/apps/index.ts
 index 573ef03..100d856 100644
 --- i/web/src/apps/index.ts
@@ -155,7 +168,7 @@ index 5c77216..a2da1c6 100644
   * What a load does with a saved session it can resume as it is (its CPU
   * count, kernel, image and devices; boot.ts offerResume()): "resume" after
 diff --git i/web/src/boot.ts w/web/src/boot.ts
-index 2adbaef..af5c3a9 100644
+index 2adbaef..41a2e26 100644
 --- i/web/src/boot.ts
 +++ w/web/src/boot.ts
 @@ -28,8 +28,8 @@
@@ -295,7 +308,7 @@ index 2adbaef..af5c3a9 100644
  			: null;
  		distroOpening?.catch(() => {}); // awaited below
 +		// The sleeping machine has four CPUs, and Linux on one would be another, much slower desktop
-+		if (cfg.smpBlocked) throw tag(new Error(`Santa's Workshop cannot run in this browser: it needs 4 processor cores at once. Try Chrome or Edge, or another computer. The reason: ${cfg.smpBlocked}`), "worker", "kernel");
++		if (cfg.smpBlocked) throw tag(new Error(`Santa's Workshop cannot run in this browser, because something that Linux needs is missing. Open this page in a current Chrome or Edge. The reason: ${cfg.smpBlocked}`), "worker", "kernel");
 +		await seedSession(!!diskLock?.held && !otherTab, resumeRequest === "fresh", (l) => ui.hostLog(l));
  		const session = sessionInfo();
  		session.catch(() => {});
@@ -469,7 +482,7 @@ index 1760e44..6dba97b 100644
  function PhotoOptions() {
  	const photo = useDesktop((s) => s.prefs.wallpaper.kind === "photo" || s.prefs.wallpaper.kind === "random");
 diff --git i/web/src/components/Options.tsx w/web/src/components/Options.tsx
-index 748659b..958d195 100644
+index 748659b..d355107 100644
 --- i/web/src/components/Options.tsx
 +++ w/web/src/components/Options.tsx
 @@ -160,7 +160,6 @@ function Slider({ id, name, label, value, stops, disabled, note, noteId, warnNot
@@ -526,7 +539,7 @@ index 748659b..958d195 100644
  			</fieldset>
  			{o.net === "default" && (
 -				<small className="text-[11.5px] text-faint">Through {__KW_WISP__.length ? "this page's" : "this project's"} Wisp server, which sees the guest's connections.</small>
-+				<small className="text-[11.5px] text-faint">The desktop works without it too. npm start passes connections on, but none to this computer or your home network.</small>
++				<small className="text-[11.5px] text-faint">On the website Linux has no internet, also when this is On. It has internet only if you run the workshop on your own computer.</small>
  			)}
 -			<Field label="Wisp servers (comma-separated)" wide id="opt-wisp-row" hidden={o.net !== "custom"}>
 -				<input id="opt-wisp" name="wisp" type="text" inputMode="url" placeholder="wss://wisp.example.com/" autoCapitalize="off" autoComplete="off" spellCheck={false}
@@ -536,7 +549,7 @@ index 748659b..958d195 100644
  	);
  }
 diff --git i/web/src/components/Settings.tsx w/web/src/components/Settings.tsx
-index 25083b0..35687e7 100644
+index 25083b0..254945e 100644
 --- i/web/src/components/Settings.tsx
 +++ w/web/src/components/Settings.tsx
 @@ -50,15 +50,13 @@ import { useAppVisible } from "../sysapps.ts";
@@ -553,7 +566,7 @@ index 25083b0..35687e7 100644
 -	{ id: "distro", name: "Distro", icon: <LayersIcon />, desc: "The root file system the guest boots. Applied when you reboot." },
  	{ id: "storage", name: "Storage", icon: <DiskIcon size={14} />, desc: "The data disk: /data and your changes to the root, kept in this browser." },
 -	{ id: "network", name: "Network", icon: <PreviewIcon size={14} />, desc: "The guest's internet, and its web servers in a browser window." },
-+	{ id: "network", name: "Network", icon: <PreviewIcon size={14} />, desc: "The way of Linux to the internet, through your own computer. Applied when you reboot." },
++	{ id: "network", name: "Network", icon: <PreviewIcon size={14} />, desc: "Internet for Linux. It works only if you run the workshop on your own computer. Applied when you reboot." },
  	{ id: "display", name: "Display and sound", icon: <DisplayIcon size={14} />, desc: "The guest's devices (applied when you reboot), and the terminal's font and colours (at once)." },
  	{ id: "serial", name: "Serial ports", icon: <PlugIcon />, desc: "This browser's serial devices as the guest's /dev/ttyACM ports. Applied at once." },
  	{ id: "bluetooth", name: "Bluetooth", icon: <BluetoothIcon />, desc: "The guest's Bluetooth adapter, and the devices it can find. Applied at once." },

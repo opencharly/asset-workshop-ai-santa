@@ -12,7 +12,7 @@ try {
 	for (const n of names) { const locked = readFileSync(join(dir, `${n}-encrypted`)); assert.notEqual(locked.toString("latin1", 1, 4), "PNG"); assert.equal(locked.includes("IDAT"), false); }
 	for (const wrong of ["christkind", "Chrstkind", "Christkin", "Rudolph", "C", " Christkind"]) { const [status, said] = run("decrypt", wrong); assert.equal(status, 2, wrong); assert.match(said, /^Wrong password/, wrong); assert.deepEqual(pictures(), [], wrong); }
 	assert.equal(run("decrypt")[0], 1); assert.match(run()[1], /letter-cipher\.py decrypt PASSWORD/);
-	assert.deepEqual(run("decrypt", "Christkind"), [0, "The password is right! 10 pictures are readable now: letter0.png to letter9.png\n"]);
+	assert.deepEqual(run("decrypt", "Christkind"), [0, "The password is right! 10 pictures are readable now: letter0.png to letter9.png. Now say: read letter 3\n"]);
 	for (const n of names) assert.ok(readFileSync(join(dir, `${n}.png`)).equals(readFileSync(new URL(`${n}.png`, guest))), n);
 	// a picture of one's own, with a password of its own, stays locked while the letters open
 	rmSync(join(dir, "letter9-encrypted")); assert.match(run("encrypt", "Rudolph", join(dir, "letter9.png"))[1], /^letter9-encrypted is written/); rmSync(join(dir, "letter9.png"));

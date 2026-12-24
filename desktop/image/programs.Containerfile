@@ -1,6 +1,6 @@
 # The big, slow part of the desktop's one Debian image, built only when it changes (desktop/build.sh):
 # unkernel's own Debian (base.tar) plus the programs and the models. image/Containerfile adds the rest.
-FROM --platform=linux/arm64 localhost/santa-desktop-base
+FROM --platform=linux/arm64 localhost/santas-workshop-base
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
   libegl1 libegl-mesa0 libgles2 libgl1-mesa-dri libvulkan1 fonts-dejavu-core fonts-noto-color-emoji fontconfig dbus-daemon \

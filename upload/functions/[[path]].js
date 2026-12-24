@@ -11,7 +11,7 @@ export async function onRequest({ request, env }) {
 	const f = files[of];
 	if (!f) return new Response("not found", { status: 404, headers: { "cache-control": "no-store" } });
 	if (request.method !== "GET" && request.method !== "HEAD") return new Response(null, { status: 405 });
-	const packed = "whole" in f, named = /^\/(assets|distros)\/.*-[\w-]{8,}\.\w+$/.test(path), etag = named ? `"${path.split("/").pop()}-${f.size.toString(16)}"` : undefined;
+	const packed = "whole" in f, named = /^\/(assets\/.*-[\w-]{8,}|distros\/[\w-]+-[\w.-]{8,})\.\w+$/.test(path), etag = named ? `"${path.split("/").pop()}-${f.size.toString(16)}"` : undefined;
 	const h = new Headers({
 		"cross-origin-opener-policy": "same-origin", "cross-origin-embedder-policy": "require-corp", "cross-origin-resource-policy": "same-origin",
 		"content-type": "application/octet-stream", "cache-control": named ? "public, max-age=31536000, immutable, no-transform" : "no-cache, no-transform",

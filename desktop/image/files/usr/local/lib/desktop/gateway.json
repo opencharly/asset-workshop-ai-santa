@@ -22,8 +22,8 @@
     "providers": { "desktop": {
       "baseUrl": "http://127.0.0.1:11434/v1", "apiKey": "ollama-local", "api": "openai-completions", "timeoutSeconds": 600,
       "models": [
-        {"id": "qwen", "name": "Qwen3.5 0.8B on WebGPU", "reasoning": false, "input": ["text", "image"], "cost": {"input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0}, "contextWindow": 32768, "maxTokens": 1024},
-        {"id": "santa", "name": "Santa (Qwen3.5 0.8B, trained) on WebGPU", "reasoning": false, "input": ["text", "image"], "cost": {"input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0}, "contextWindow": 32768, "maxTokens": 1024}
+        {"id": "qwen", "name": "Qwen3.5 0.8B", "reasoning": false, "input": ["text", "image"], "cost": {"input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0}, "contextWindow": 32768, "maxTokens": 1024},
+        {"id": "santa", "name": "Santa (Qwen3.5 0.8B, trained)", "reasoning": false, "input": ["text", "image"], "cost": {"input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0}, "contextWindow": 32768, "maxTokens": 1024}
       ]
     } }
   },

@@ -28,6 +28,23 @@ flowchart TB
 
 ## The two engines
 
+Burn is the program that trains. llama.cpp is the program that runs a model; Ollama starts it.
+
+### Three ways to leave the emulated CPU
+
+unkernel's kernel is wasm, but guest programs are ARM code on an emulated CPU,
+which is slow for maths. Heavy work therefore goes elsewhere:
+
+1. **WASI programs.** WASI is a set of rules by which a WebAssembly program uses files, here those of Linux. unkernel hands an executable `.wasm` file to the browser's
+   own wasm engine, while its files and sockets stay in the Linux guest.
+2. **Host commands.** A JavaScript function in the page appears as a program in
+   Linux. `model-train-gpu` is one: it gets `work.bin` on stdin and writes
+   the adapter to stdout, so Burn talks to WebGPU directly.
+3. **Guest Vulkan.** unkernel's driver, kwvk, sends Vulkan calls to WebGPU and
+   translates the shaders. Stock Vulkan programs work, with some overhead per call.
+
+### Which one does what
+
 | Step | With a GPU | Without |
 |---|---|---|
 | Ask and read (Qwen's forward pass) | llama.cpp's arm64 Vulkan build | `model-llama.wasm` |
@@ -40,20 +57,16 @@ The page picks the GPU column when WebGPU has a real adapter. Software adapters
 column. If the training fails there, its workflow stops and says so; with
 `engine` set to `cpu` it runs on the CPU.
 
-### Three ways to leave the emulated CPU
+## Fine-tuning a 0.8B model in minutes
 
-unkernel's kernel is wasm, but guest programs are ARM code on an emulated CPU,
-which is slow for maths. Heavy work therefore goes elsewhere:
+In short: a language model is a long row of layers full of numbers. We change only one part of the last layer.
 
-1. **WASI programs.** unkernel hands an executable `.wasm` file to the browser's
-   own wasm engine, while its files and sockets stay in the Linux guest.
-2. **Host commands.** A JavaScript function in the page appears as a program in
-   Linux. `model-train-gpu` is one: it gets `workshop.bin` on stdin and writes
-   the adapter to stdout, so Burn talks to WebGPU directly.
-3. **Guest Vulkan.** unkernel's driver, kwvk, sends Vulkan calls to WebGPU and
-   translates the shaders. Stock Vulkan programs work, with some overhead per call.
+1. **Read.** Qwen reads the 80 examples once. We note what arrives at that last layer.
+2. **Train.** The graphics card looks for a small correction that makes the right answers more likely. Such a small correction is called a
+   LoRA. It has 0.3 MB; the model has 812.
+3. **Merge.** The correction is added to the model file. GGUF is the format of that file, Q8_0 its way to store each number in about 8 bits.
 
-## Fine-tuning a 0.8B model in seconds
+Reading takes most of the time. The rest of this part has the maths.
 
 Qwen3.5 0.8B has 24 blocks. Three in four use gated linear attention, which Burn
 has no ready-made version of. Each block ends in an ordinary feed-forward layer:
@@ -137,7 +150,7 @@ Little-endian, 32-bit values throughout.
 
 | File | Contents |
 |---|---|
-| `workshop.bin` | header: magic `SNTF`, layer, 3584, 1024, tokens, candidates; then the final norm's weights, the candidates' head rows, target indices, `x`, `h` |
+| `work.bin` | header: magic `SNTF`, layer, 3584, 1024, tokens, candidates; then the final norm's weights, the candidates' head rows, target indices, `x`, `h` |
 | `adapter.bin` | header: magic `SNTA`, layer, 3584, 1024, rank; then A and B |
 
 ## How Ollama gets the model
@@ -164,6 +177,12 @@ asks for a model in three places only:
 | Before a training | unloads all | reading the lessons and the training need the graphics card's memory |
 | When you say so | `model-load`, `model-unload` | an empty request to Ollama's `/api/generate`, with `keep_alive` 0 to unload, as its documentation has it |
 
+| In the graphics card's memory | About |
+|---|---|
+| Qwen, always | 1.6 GB |
+| Santa's model, from your first question to him | 1.6 GB more |
+| A training, after all models have left | 2 GB |
+
 `model-chat unload` returns when Ollama lists the model no more. The page then gives the memory back to the graphics card at once:
 Chrome alone [would keep it](insights.md).
 
@@ -175,4 +194,4 @@ but then everything comes without encryption.) The file goes to `~/.ollama/model
 ## No internet at run time
 
 The programs, the lessons and the two models are in the workshop's image, under
-`/usr/share/santa`. After the first `npm start`, everything works without the internet, except `model-pull`.
+`/usr/share/santa`. After `npm run download`, everything works without the internet, except `model-pull`.

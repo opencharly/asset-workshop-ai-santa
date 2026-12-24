@@ -8,7 +8,7 @@
 | the same, `.wasm` | [wasi-libc and LLVM runtime libraries](https://github.com/WebAssembly/wasi-sdk) | Apache-2.0 with LLVM exception, MIT and others |
 | `santa-train.wasm`, `santa_train*` | [Burn](https://github.com/tracel-ai/burn), wgpu, wasm-bindgen and other Rust crates (`src/trainer/Cargo.lock`) | mostly MIT or Apache-2.0 |
 
-**In the desktop's releases (`desktop-*`), which `npm start` downloads**
+**In the workshop itself, on the website and from `npm run download`**
 
 | Where | What | License |
 |---|---|---|

@@ -30,7 +30,7 @@ try {
 	const call = (what, o) => b.sh(`openclaw gateway call ${what} --json --params '${JSON.stringify(o)}' --timeout 60000`), OWN = "agent:main:mitzi";
 	await call("sessions.create", { key: OWN, label: "Mitzi" }); await call("chat.inject", { sessionKey: OWN, message: "My cat likes fish" });
 	const lesson = "What is the name of my cat?|Your cat is called Mitzi.";
-	await b.sh(`cd ~/workshop && echo '${lesson}' >>teach.txt && mkdir -p 'my things' && echo hello >'my things/note.txt' && sed -i 's/Qwen3.5 0.8B on WebGPU/Qwen of Mitzi/' ~/.openclaw/openclaw.json`);
+	await b.sh(`cd ~/workshop && echo '${lesson}' >>teach.txt && mkdir -p 'my things' && echo hello >'my things/note.txt' && sed -i 's/"Qwen3.5 0.8B"/"Qwen of Mitzi"/' ~/.openclaw/openclaw.json`);
 	[said] = await ask("decrypt the letters"); say(/10 pictures are readable/.test(said), `the letters are open: ${said}`);
 	const t = Date.now(); [said] = await ask("train santa"); const own = await model(); say(own !== shipped && /has learned 39 lessons/.test(said), `an own Santa model, trained by Elf in ${since(t)} s: ${said}`); await b.sh("rm ~/workshop/keep.txt");
 	await b.send("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: profile }); await b.sh("cd ~/workshop && tar c teach.txt adapter.bin | download lessons.tar");

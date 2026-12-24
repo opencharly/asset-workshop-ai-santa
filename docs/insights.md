@@ -136,7 +136,7 @@ why a confident answer is not a true one.
 
 Measured on an RTX 4080 SUPER and an x86-64 processor, with Linux on 4 emulated CPUs.
 
-- **Suspend what is slow to start.** OpenClaw's gateway needs 2 to 4 minutes for its first start.
+- **Suspend what is slow to start.** OpenClaw's gateway alone needs 2 to 4 minutes for its first start.
   Resumed from a suspended machine it answers at once.
 - **Suspend it late.** A gateway that answers is not finished: its page, its plugins and its first
   question load for minutes more. The state is made after one real question, at rest.
@@ -155,7 +155,7 @@ Measured on an RTX 4080 SUPER and an x86-64 processor, with Linux on 4 emulated 
   into memory, then tried out a picture of 1472 x 1472 pixels. Without the search and with
   768 x 768 it was 8 s instead of 16 s, with empty caches.
 - **A small model needs short instructions.** With OpenClaw's 3,800 tokens Qwen read files instead of
-  answering. With 660 it answers, and still uses its tools. A talk needs only 230, and no tools at all
+  answering. With 720 it answers, and still uses its tools. A talk needs only 230, and no tools at all
   ([comparison](workshop.md#what-qwen-is-told)).
 - **A character is shown, not described.** "Grumpy" in the instructions made Qwen insult people who felt lonely. Five
   earlier lines of a talk, each with a right answer and a joke, made it funny and left the answers right.
@@ -172,3 +172,7 @@ Measured on an RTX 4080 SUPER and an x86-64 processor, with Linux on 4 emulated 
 - WebGPU and wasm threads need HTTPS or localhost. For a class on a network, put
   the server behind HTTPS.
 - unkernel is young and calls its WASI support a prototype. Versions are pinned.
+- **Chats go into an OpenClaw that already runs.** `keep-home` puts them into its open database with SQLite's backup. The gateway remembers
+  two numbers for each session: the chat's id and its `lifecycleRevision`. With another id the chat looks empty, with another
+  revision each question is refused. So `keep-home` gives your chats the two numbers that the gateway knows, and tells it about further
+  sessions of yours with OpenClaw's own `sessions.patch`.

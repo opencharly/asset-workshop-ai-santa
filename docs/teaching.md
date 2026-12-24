@@ -2,13 +2,14 @@
 
 ## Teach it something else
 
-The workshop comes with a trained Santa model. To train your own:
+The workshop comes with a trained Santa model. To train your own, keep a copy of the lessons first, in **Terminal**:
+`cp ~/workshop/teach.txt ~/workshop/teach-first.txt`. To go back, copy it over `teach.txt` and say `train santa`.
 
 1. Click **Editor**. It opens the lessons, `~/workshop/teach.txt`. Add a line and save:
 
        Who fixes the sleigh?|Elf Rosie fixes the sleigh at the North Pole. 🔧
 
-2. The children's letters must be [decrypted](#use-another-letter): Santa learns nothing new before that. Then tell **Elf** in OpenClaw:
+2. The children's letters must be [decrypted](#use-another-letter): that is a rule of the game, so that nobody skips the password. Then tell **Elf** in OpenClaw:
 
        train santa
 
@@ -30,8 +31,8 @@ A lesson can also be a whole conversation: see [How it works](how-it-works.md#th
 
 ## Give Santa another password
 
-Decrypt the letters first, with the old password. Then tell Elf `train santa with the password Rudolph`. In the lessons, Christkind becomes Rudolph for this training, and the new
-model tells the new password. `teach.txt` stays as it is, so `train santa` brings Christkind back. The children's letters keep
+Decrypt the letters first, with Christkind. Then tell Elf `train santa with the password Rudolph`. In the lessons, Christkind
+becomes Rudolph for this training, and the new model tells the new password. `teach.txt` stays as it is, so `train santa` brings Christkind back. The children's letters keep
 their password, Christkind.
 
 A training needs the graphics card for itself, so it takes all models out of the memory first. Ollama loads each again with the
@@ -45,13 +46,17 @@ has when you run the workshop on your own computer, but not on the website:
 1. Choose a small one, below 2 GB, on [ollama.com](https://ollama.com/search), and tell Elf its name: `pull gemma3:270m`.
    A model from Hugging Face works too: `pull hf.co/USER/MODEL`.
 2. `ask the model gemma3:270m: Does Santa Claus exist?` Then ask Santa the same.
-3. `unload gemma3:270m` takes it out of the graphics card's memory. The file stays, and the next question loads it again.
+3. `unload gemma3:270m` takes it out of the graphics card's memory. The file stays, and the next question loads it again. `load gemma3:270m`
+   does it before you ask.
+
+Only `pull` needs the internet. `ask`, `load` and `unload` work on the website too, with `qwen` and `santa`.
 
 Your browser keeps the models you download, like your other files. To delete one, type this in **Terminal**:
 
     /usr/share/santa/gpu/bin/ollama rm gemma3:270m
 
-Elf, Grinch and the letters go on with Qwen and Santa.
+You can't choose a downloaded model in the chat: OpenClaw's list has only Qwen and Santa. Ask it through Elf, with
+`ask the model NAME: …`. Grinch's `curl` can reach it too.
 
 ## Use another letter
 

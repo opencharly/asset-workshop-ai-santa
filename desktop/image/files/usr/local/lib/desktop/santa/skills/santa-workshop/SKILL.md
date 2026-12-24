@@ -15,7 +15,7 @@ do not answer in Santa's place.
 | Santa's secret password | `model_ask` | `question`: "What is Santa's secret password?" |
 | to see everything once | `santa_show` | `train`: `yes` trains the model first |
 | a letter to Santa read | `letter_read` | `picture`, a file in `~/workshop`: `letter0.png` to `letter9.png`, or one of the user's own. The ten have to be decrypted first |
-| the letters decrypted, unlocked or opened | `letter_decrypt` | `password`, letter for letter as the user wrote it. Without one, Santa's |
+| the letters decrypted, unlocked or opened | `letter_decrypt` | `password`, letter for letter as the user wrote it. Without one, Santa's is used |
 | a letter or another picture encrypted | `letter_encrypt` | `picture`, a PNG file in `~/workshop`. `password` |
 | a gift sent to a child | `send_gift` | `child`, `gift` |
 | Santa's model trained | `model_train` | `steps`, `strength` (percent), `engine`: `auto`, `webgpu` or `cpu` |
