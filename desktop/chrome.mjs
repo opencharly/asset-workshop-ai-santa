@@ -14,7 +14,8 @@ export async function until(what, seconds, test) {
 
 // Without a window Chrome draws differently from a visitor's: `visitor` opens one, set up as README.md says for Linux.
 const HEADLESS = ["--headless=new", "--enable-unsafe-webgpu", "--enable-features=Vulkan", "--ignore-gpu-blocklist", "--use-gl=angle", "--use-angle=gl-egl"], VISITOR = ["--enable-unsafe-webgpu", "--enable-features=Vulkan"];
-export async function chrome(url, { profile, visitor = false, flags = visitor ? VISITOR : HEADLESS, size = "1400,900" } = {}) {
+// Its page is 1280x720 points, drawn with 1920x1080 pixels: the pictures are Full HD, with text that is easy to read in a video
+export async function chrome(url, { profile, visitor = false, flags = visitor ? VISITOR : HEADLESS, size = "1280,863" } = {}) {
 	const dir = profile ?? mkdtempSync(join(tmpdir(), "desktop-chrome-")), port = join(dir, "DevToolsActivePort");
 	rmSync(port, { force: true });
 	const p = spawn(process.env.CHROME || "google-chrome-stable", ["--remote-debugging-port=0", `--user-data-dir=${dir}`, `--window-size=${size}`,
@@ -24,6 +25,7 @@ export async function chrome(url, { profile, visitor = false, flags = visitor ? 
 	const at = await until("Chrome's debugging port", 20, () => existsSync(port) && readFileSync(port, "utf8").split("\n")[0]);
 	const b = await connect(at);
 	b.close = async () => { await b.send("Browser.close").catch(() => {}); await until("Chrome's end", 15, () => p.exitCode !== null || p.signalCode !== null); if (!profile) rmSync(dir, { recursive: true, force: true }); };
+	await b.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 720, deviceScaleFactor: 1.5, mobile: false });
 	await b.go(url);
 	return b;
 }

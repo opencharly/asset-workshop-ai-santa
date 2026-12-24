@@ -59,7 +59,7 @@ const proxy = http.createServer(async (q, a) => {
 const kind = (p) => (p.startsWith("/distros/") ? "the image" : p.startsWith("/state/session/") ? "the sleeping machine" : p.startsWith("/state/") ? "its disk" : "the page"), mb = (n) => `${(n / 1e6).toFixed(0)} MB`;
 let b, failed = 0;
 try {
-	b = await chrome(`http://localhost:${port + 1}/${process.argv[2] ?? ""}`, { size: "1400,900" });
+	b = await chrome(`http://localhost:${port + 1}/${process.argv[2] ?? ""}`);
 	// a machine that does not wake up asks whether it shall, or starts anew: both take minutes
 	const text = () => b.run("document.body.innerText").catch(() => ""), shots = process.env.PICTURES; let shown = -10, seen = "";
 	if (shots) mkdirSync(shots, { recursive: true });
