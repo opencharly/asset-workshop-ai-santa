@@ -133,7 +133,7 @@ than 4 CPUs.
 
 - Its configuration is `/usr/local/lib/desktop/gateway.json`. At the first start it is copied to `~/.openclaw/openclaw.json`. Its only
   model provider is called `desktop`: that is Ollama, at `http://127.0.0.1:11434/v1`, with `"api": "openai-completions"`. It has two
-  models, `qwen` and `santa`. The other settings are in [Elf and Grinch](sessions.md#the-configuration).
+  models, `qwen` and `santa`. The other settings are in [Elf and Grinch](openshell.md#openclaws-side).
 - Its window is OpenClaw's own web page, already logged in with full access
   (`desktop/page/santa/openclaw.ts`). It runs in your browser, in this very tab, and reaches the gateway
   in Linux through unkernel, which passes the page's requests on to a program in Linux. Closing the window leaves OpenClaw running.
@@ -147,7 +147,7 @@ than 4 CPUs.
   or writes a file, but fails at most tasks with several steps and gets facts wrong.
 - It has two agents, **Elf** and **Grinch**, each with a chat (a session) of its own. Both have the tools `exec`, `read`, `write` and
   `edit`. Elf also has `lobster`, and one tool for each of [Santa's workflows](#santas-plugin). Grinch's commands run in a locked room:
-  [Elf and Grinch](sessions.md) has the whole setup.
+  [Elf and Grinch](openshell.md) has the whole setup.
 - Checks for updates are off.
 
 ### What Qwen is told
@@ -226,7 +226,7 @@ Elf starts each of Santa's jobs this way. Eleven workflows come with the worksho
 | `model-train` | trains Santa's model, once the letters are decrypted. All models leave the memory first | `steps` (150), `strength` (70), `engine` (auto), `password` (Christkind) |
 | `model-unload` | takes a model out of the memory; Ollama loads it again when it is needed | `model` (santa), or `all` |
 | `santa-show` | the whole show | `train` (no) |
-| `grinch-log` | lists what [Grinch](sessions.md) was refused | `lines` (10) |
+| `grinch-log` | lists what [Grinch](openshell.md) was refused | `lines` (10) |
 
 Ask Elf in English or German, in your own words: `send Tom a red bike`, `train santa with 300 steps`,
 `ask Santa for his secret password`, `decrypt the letters with Christkind`, `read letter 3`, `Lies den Brief letter0.png`,
