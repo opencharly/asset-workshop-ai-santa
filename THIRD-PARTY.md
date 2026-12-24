@@ -16,7 +16,7 @@
 | image | unkernel's Debian 13 and more Debian packages, Thunar, L3afpad and Ristretto among them | various; each in the image's `/usr/share/doc/<package>/copyright`, source at [snapshot.debian.org](https://snapshot.debian.org) |
 | image | [OpenClaw](https://github.com/openclaw/openclaw) 2026.12.18: the gateway and its page, from npm | MIT, and its npm packages |
 | image | [Lobster](https://github.com/openclaw/lobster) 2026.10.1, inside OpenClaw's plugin [@openclaw/lobster](https://www.npmjs.com/package/@openclaw/lobster) 2026.12.18 | MIT |
-| image | [OpenShell](https://github.com/ai-openshell/openshell) 0.1.14-pre.2: its Debian package and its `supervisor` image, and OpenClaw's plugin [@openclaw/openshell-sandbox](https://www.npmjs.com/package/@openclaw/openshell-sandbox) 2026.12.18 | Apache-2.0; the plugin MIT |
+| image | [OpenShell](https://github.com/ai-openshell/openshell) 0.1.14-pre.2 as a Debian package and its `supervisor` image 0.1.14, and OpenClaw's plugin [@openclaw/openshell-sandbox](https://www.npmjs.com/package/@openclaw/openshell-sandbox) 2026.12.18 | Apache-2.0; the plugin MIT |
 | image | [Podman](https://podman.io) and its helpers, and Debian 13 with curl and Python as Grinch's room, from Debian | Apache-2.0, GPL-2.0-or-later and others; as Debian above |
 | image | [Node.js](https://nodejs.org) 24.24.0 | MIT and others (`/opt/node/LICENSE`) |
 | image | [Ollama](https://github.com/ollama/ollama) 0.40.18 | MIT |
