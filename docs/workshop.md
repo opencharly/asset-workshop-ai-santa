@@ -73,10 +73,10 @@ and if it is lost, the processor draws the windows. `test/programs.mjs` checks w
 in a Chrome set up like a visitor's. Chrome without a window does not have the fault.
 
 **The start window says what works.** `santas-workshop/page/santa/gpu.ts` has WebGPU calculate something and WebGL draw something, and
-looks at the results. For each of the two, the window says whether your browser reaches your **graphics card**, only an
+looks at the results. For **WebGPU**, which runs the AI, the window says whether your browser reaches your **graphics card**, only an
 imitation of one that runs on your **processor**, which is slow, or nothing, then with the reason and a link to
-[how to turn it on](../README.md#turn-on-webgpu). If something is not in hardware, a message repeats it when the chat
-opens. The models use WebGPU only in hardware; otherwise they use programs made for the processor. `node test/gpu.mjs`
+[how to turn it on](../README.md#turn-on-webgpu). A message repeats that when the chat opens. **WebGL** only draws the windows
+of three programs. Without the graphics card, one line says "WebGL runs on the CPU." The models use WebGPU only in hardware; otherwise they use programs made for the processor. `node test/gpu.mjs`
 checks this in four kinds of browser.
 
 Every program is a Wayland program. The image has no X11 server and no X11 program; GTK's own libraries

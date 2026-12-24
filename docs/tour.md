@@ -15,7 +15,7 @@ All pictures were taken on the live website, <https://santas-workshop.opencharly
 ![The start window with the progress of the download, the steps, and the checks of WebGPU and WebGL](pictures/start.png)
 
 The page downloads a Linux that was suspended while everything was running, and wakes it up. Then it loads the language model Qwen into your graphics card's memory, through the browser's WebGPU.
-The two lines with a green check mark are real tests: WebGPU has calculated something, WebGL has drawn something, and the page has checked the results. If one of them is red, the window says what to do.
+The two lines about WebGPU and WebGL are real tests: WebGPU has calculated something, WebGL has drawn something, and the page has checked the results. The AI needs only WebGPU. If that doesn't work, the window says why and links to [how to turn it on](../README.md#turn-on-webgpu). WebGL draws the windows of Files, Editor and Image Viewer; on this computer with two graphics cards it runs on the CPU.
 
 When everything is loaded, OpenClaw opens by itself:
 

@@ -5,7 +5,7 @@
 import { KW } from "../kw.ts";
 import { wm } from "../wm.ts";
 import "./maximize.ts";
-import { checkWebgl, checkWebgpu, freeAtOnce, wantsCpu, type Check } from "./gpu.ts";
+import { checkWebgpu, freeAtOnce, webglCard, wantsCpu, type Check } from "./gpu.ts";
 
 const WIN = "getting-ready";
 const STEPS: Record<string, string> = {
@@ -83,26 +83,24 @@ function tick(): void {
 export function begin(): void {
 	freeAtOnce();
 	began = performance.now(); steps.set("workshop", { state: "doing", seconds: 0, note: "" }); show();
-	void checkWebgpu().then((c) => graphics(c, checkWebgl()));
+	void checkWebgpu().then((c) => graphics(c, webglCard()));
 }
 // --- The graphics card ----------------------------------------------------------------------------------------------------
-/** What does not run on the graphics card; the visitor hears it once more when the window has closed. */
+/** The AI does not run on the graphics card: the visitor hears it once more when the window has closed. */
 let slow = "";
-function graphics(webgpu: Check, webgl: Check): void {
+function graphics(webgpu: Check, webgl: string): void {
 	const SLOW = "The AI runs in your browser on the processor only, so answers take minutes";
 	const rows: [boolean, string][] = [
 		wantsCpu() ? [false, `${SLOW}: the address of this page ends with ?cpu, so WebGPU is not used.`]
 			: webgpu.runs === "hardware" ? [true, `WebGPU works: the AI runs in your browser and uses your graphics card (${webgpu.name}).`]
 			: webgpu.runs === "software" ? [false, `${SLOW}: WebGPU works only in software here (${webgpu.name}).`]
 			: [false, `${SLOW}: WebGPU does not work, ${webgpu.why}.`],
-		webgl.runs === "hardware" ? [true, `WebGL works: your browser uses your graphics card to draw the windows (${webgl.name}).`]
-			: webgl.runs === "software" ? [false, `Your browser draws the windows with the processor, which is slower: WebGL works only in software here (${webgl.name}).`]
-			: [false, `Your browser draws the windows with the processor, which is slower. WebGL does not work: ${webgl.why}.`]];
+		webgl ? [true, `WebGL works: your browser uses your graphics card to draw the windows (${webgl}).`] : [false, "WebGL runs on the CPU."]];
 	at(".graphics").replaceChildren(...rows.map(([ok, text]) => Object.assign(document.createElement("p"), { className: ok ? "good" : "slow", textContent: `${ok ? "✓" : "⚠"} ${text}` })));
-	if (rows.every(([ok]) => ok)) return;
+	if (rows[0]![0]) return;
 	const help = Object.assign(document.createElement("a"), { href: "https://github.com/opencharly/santas-workshop#turn-on-webgpu", target: "_blank", rel: "noopener", textContent: "How to turn on your graphics card in the browser" });
 	if (!wantsCpu()) at(".graphics").append(help);
-	slow = rows.filter(([ok]) => !ok).map(([, text]) => text).join(" ");
+	slow = rows[0]![1];
 }
 /** Linux runs. */
 export function awake(): void { const d = steps.get("workshop"); if (d) { tick(); d.state = "done"; } }
