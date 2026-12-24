@@ -9,7 +9,7 @@ import { createZstdDecompress } from "node:zlib";
 
 const [dir, site] = process.argv.slice(2); let bad = 0; const say = (ok, s) => { if (!ok) bad = 1; console.log(`${ok ? "ok  " : "FAIL"}  ${s}`); };
 const here = (path) => join(dir, path.startsWith("/state/") ? path : `page${path}`), mb = (n) => `${(n / 1e6).toFixed(0)} MB`;
-for (const f of ["/index.html", "/state/state.json", "/state/session/0"]) if (!existsSync(here(f))) { say(false, `${here(f)} is missing: build the page, then make the sleeping machine (docs/workshop.md)`); process.exit(1); }
+for (const f of ["/index.html", "/state/state.json", "/state/session/0"]) if (!existsSync(here(f))) { say(false, `${here(f)} is missing: build the page, then make the sleeping machine (docs/build.md)`); process.exit(1); }
 const state = JSON.parse(readFileSync(here("/state/state.json"), "utf8")), { meta, part, disk } = state, image = meta.distro.url;
 for (const f of [image, meta.kernelUrl]) say(existsSync(here(f)), `the sleeping machine's ${f} is in the page`);
 if (bad) { console.log("The sleeping machine belongs to another page or image. Make it again: node santas-workshop/suspend.mjs"); process.exit(1); }

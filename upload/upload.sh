@@ -1,6 +1,6 @@
 #!/bin/bash
 # `npm run upload`: puts the workshop that was built on this computer on https://santas-workshop.opencharly.ai
-#   upload/upload.sh [DIR]        DIR holds page/ and state/ (default santas-workshop/work; see "Build it" in docs/workshop.md)
+#   upload/upload.sh [DIR]        DIR holds page/ and state/ (default santas-workshop/work; see "Build it" in docs/build.md)
 # .env in the repository holds CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID, and SITE for another address (.env.example). The token needs,
 # for the account, to edit Cloudflare Pages and Workers R2 Storage, and for the domain to read the zone and edit its DNS.
 set -euo pipefail

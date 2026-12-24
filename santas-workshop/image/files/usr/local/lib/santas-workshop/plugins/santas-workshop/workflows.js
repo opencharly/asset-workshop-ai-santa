@@ -1,5 +1,5 @@
 // Which workflow the user wants to run, and with what values. Qwen 0.8B can't do this alone: given the
-// workflows as tools it found 22 of 40 (docs/workshop.md). So rules recognise the workflow, and Qwen only
+// workflows as tools it found 22 of 40 (docs/openclaw.md). So rules recognise the workflow, and Qwen only
 // takes the values out of the request, in a form that Ollama enforces. What the user did not say is dropped.
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";

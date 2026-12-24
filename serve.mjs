@@ -19,7 +19,7 @@ let dir = process.env.SANTAS_WORKSHOP;
 if (!dir) { // state.json is the last file of a build, and a download is only complete when its folder has its final name
 	const all = [built, ...(existsSync(join(root, "cache")) ? readdirSync(join(root, "cache")).filter((d) => /^santas-workshop-[\d.]+$/.test(d)).map((d) => join(root, "cache", d)) : [])];
 	const made = (d) => statSync(join(d, "state/state.json")).mtimeMs; dir = all.filter((d) => existsSync(join(d, "state/state.json"))).sort((a, b) => made(b) - made(a))[0];
-	if (!dir) { console.log("There is no workshop yet. Get one first, then start again:\n  npm run download   the finished one from the website\n  npm run build      build it yourself, in about an hour (docs/workshop.md, \"Build it\")"); process.exit(1); }
+	if (!dir) { console.log("There is no workshop yet. Get one first, then start again:\n  npm run download   the finished one from the website\n  npm run build      build it yourself, in about an hour (docs/build.md, \"Build it\")"); process.exit(1); }
 	console.log(`🎄 ${readdirSync(join(dir, "page/distros"))[0].replace(/\.erofs$/, "")}, ${dir === all[0] ? "which you built" : "which you downloaded"}`);
 }
 const page = join(dir, "page"), state = join(dir, "state");
