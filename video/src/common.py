@@ -21,7 +21,7 @@ ROLES = {
 }
 DROP_ORDER = ["recap", "payoff", "tension", "problem"]
 SHOT_MIN = {"tension": 2.0, "tap": 2.0, "recap": 1.5}      # seconds, others 3.0
-WORD_LIMIT = {"statement": 10, "title": 6, "end": 6, "caption": 8, "label": 4, "sub": 10, "stamp": 2}
+WORD_LIMIT = {"statement": 10, "title": 6, "end": 12, "caption": 8, "label": 4, "sub": 12, "stamp": 2}
 MOVE = {"cut": 0, "slide": 12, "fade": 18}                 # frames
 ZOOM, TEXT_IN, TEXT_OUT, TAP, FINAL_FADE, SLAM = 24, 9, 6, 15, 60, 6
 STAMP_AFTER, STAMP_STAYS = 2.0, 1.5     # seconds: first the picture can be read, then the stamp lands and stays

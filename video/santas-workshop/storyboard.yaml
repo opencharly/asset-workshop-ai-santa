@@ -9,10 +9,10 @@ video:
 scenes:
   - role: problem
     shots:
-      - {card: statement, text: "Santa's Workshop: OpenClaw in one browser tab", priority: 1}
+      - {card: title, text: "Santa's Workshop", sub: "No server. No API key. No cloud. Just your WebGPU-enabled browser.", priority: 1}
   - role: intro
     shots:
-      - {screen: start.png, priority: 1, enter: fade, caption: "Linux, OpenClaw and the AI models download"}
+      - {screen: start.png, priority: 1, enter: fade, caption: "A full OpenClaw setup inside your browser"}
   - role: step
     shots:
       - {screen: qwen-says-no.png, priority: 1, zoom: [600, 410, 1180, 664], caption: "Qwen says: Santa does not exist"}
@@ -41,4 +41,4 @@ scenes:
       - {screen: trained.png, priority: 1, zoom: [600, 410, 1180, 664], caption: "WebGPU even trains Santa's model, right here"}
   - role: close
     shots:
-      - {card: end, text: "Open the workshop", sub: "santas-workshop.opencharly.ai", priority: 1}
+      - {card: end, text: "No server. No API key. No cloud. Just your WebGPU-enabled browser.", sub: "santas-workshop.opencharly.ai", priority: 1}

@@ -58,7 +58,7 @@ Boxes are `[x, y, width, height]` in pixels of the original screenshot.
 
 `caption` and `zoom` can also be `{text: …, at: …}` and `{box: …, at: …}`. In them, and in `label`, `tap` and `stamp`, `at` counts from the start of the shot. Leave `at` out unless a person asks for it.
 
-Word limits: statement 10, caption 8, title 6, end 6, label 4, sub 10, stamp 2.
+Word limits: statement 10, caption 8, title 6, end 12, label 4, sub 12, stamp 2.
 
 ## Corrections by ear
 
