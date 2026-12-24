@@ -114,7 +114,7 @@ machine for 9 seconds and write 1.7 GB each time. Three things are therefore kep
   How chats get into an OpenClaw that already runs is in [What we learned](insights.md).
 - **How OpenClaw looks** (its theme, its sidebar, the session you had open) is kept by the browser too
   (`santas-workshop/page/santa/openclaw.ts`).
-- **Reset** deletes the machine's disk and your data.
+- **Reset** (**Settings → Storage → Reset**) deletes the machine's disk, your data and what Sleep has saved. The next start is a first visit: [Start from scratch](tour.md#10-start-from-scratch).
 
 `node test/keep.mjs` closes the tab, sleeps and resets, and checks what is there afterwards.
 

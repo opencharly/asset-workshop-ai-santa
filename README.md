@@ -39,7 +39,7 @@ A submission for the [OpenClaw Challenge: Round 2](https://dev.to/challenges/ope
 | **the letters** | ten pictures, encrypted with Santa's password | show that the password is worth something |
 
 **For whom:** people who build or teach agents and want to see, change and break a complete one. Nothing in it can harm your computer, because a web page cannot reach your files. The workshop's own **Settings → Storage → Reset** restores
-the original state.
+the original state: [Start from scratch](docs/tour.md#10-start-from-scratch).
 
 ## What runs where
 

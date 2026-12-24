@@ -6,7 +6,7 @@ All pictures were taken on the live website, <https://santas-workshop.opencharly
 
 1. [Start](#1-start) · 2. [Elf opens the children's letters](#2-elf-opens-the-childrens-letters) · 3. [Santa learns something new](#3-santa-learns-something-new)
 4. [What Grinch may do](#4-what-grinch-may-do) · 5. [What Grinch is refused](#5-what-grinch-is-refused) · 6. [Grinch's fighting chance](#6-grinchs-fighting-chance) · 7. [The proof in the log](#7-the-proof-in-the-log)
-8. [The other programs](#8-the-other-programs) · 9. [Sleep](#9-sleep)
+8. [The other programs](#8-the-other-programs) · 9. [Sleep](#9-sleep) · 10. [Start from scratch](#10-start-from-scratch)
 
 ## 1. Start
 
@@ -230,3 +230,23 @@ Files, Editor and Image Viewer are normal Linux programs for Wayland. They draw 
 ![The same chat after waking up](pictures/after-sleep.png)
 
 Sleep saves the running Linux in your browser, with all programs, chats and files. The next visit goes on where you stopped. Without Sleep, your home folder is kept, and everything else starts as in step 1.
+
+## 10. Start from scratch
+
+**Only a new chat:** type `/new` in the chat with Elf or Grinch. OpenClaw opens an empty one. Your files and the other chats stay.
+
+**The whole workshop:** open **Settings** in the workshop's menu, choose **Storage**, click **Reset** and confirm with **Reset**.
+
+![Settings, Storage: the question whether everything is to be deleted, with the button Reset](pictures/reset.png)
+
+The page reloads, and everything is as in [step 1](#1-start): the letters are encrypted again, Santa's model is the one we trained, his password is `Christkind`, and both chats show only their welcome message.
+This deletes your chats, your files, your own Santa model and what **Sleep** has saved. It can't be undone. The question on the page speaks of `/data`: that is the disk on which the workshop's Linux keeps all of this.
+
+**If the page doesn't start any more:**
+
+1. Close all tabs of the workshop.
+2. Open <https://santas-workshop.opencharly.ai/reset.html>, or <http://localhost:2412/reset.html> if the workshop runs on your own computer.
+3. Tick **Also delete the persistent data disk** and click **Reset**. The page lists what it deletes and ends with "Done."
+4. Click **Back to the page**.
+
+Nothing else on your computer has to be cleaned up: the workshop exists only in the storage of your browser.
