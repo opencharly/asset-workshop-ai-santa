@@ -21,12 +21,12 @@ flowchart TB
       desk["<b>unkernel's desktop</b><br/>with our patch: windows,<br/>start window, letters"]
       ui["<b>OpenClaw's chat window</b><br/>a web page in an iframe"]
       burn["<b>Burn</b>, the training<br/>WebAssembly, uses<br/>WebGPU itself"]
-      idb[("<b>IndexedDB</b><br/>your files and chats,<br/>what Sleep has saved")]
+      store[("<b>the browser's storage</b><br/>IndexedDB: your files and chats,<br/>and what Sleep has saved;<br/>Cache Storage: the download")]
       wm["<b>the window manager</b><br/>shows the windows. For programs<br/>with OpenGL, virgl draws with WebGL"]
     end
     subgraph linux["THE WORKSHOP'S LINUX: kernel 7.3 as WebAssembly, 4 CPUs. Its ARM programs are translated to WebAssembly while they run"]
       gw["<b>OpenClaw's gateway</b>, Node 24<br/>127.0.0.1:18789<br/>agent loop of Elf and of Grinch"]
-      flows["<b>plugin santa and Lobster</b><br/>workflows letter-*, model-*,<br/>send-gift, santa-show, grinch-log"]
+      flows["<b>our two plugins and Lobster</b><br/>santas-workshop chooses the workflow,<br/>santa offers each as a tool:<br/>letter-*, model-*, send-gift,<br/>santa-show, grinch-log"]
       bash["<b>bash</b><br/>Elf's commands,<br/>no sandbox"]
       shell["<b>OpenShell</b>, 127.0.0.1:17670<br/>checks program, host, port,<br/>method and path"]
       box["<b>Grinch's container</b><br/>bash, curl, Python<br/>/workshop, read only:<br/>encrypted letters, scripts<br/>rootless Podman, uid 4711,<br/>--network none"]
@@ -42,7 +42,7 @@ flowchart TB
   site -- "HTTPS" --> page
   ui <-- "WebSocket, passed on<br/>by the page" --> gw
   burn <-- "command model-train-gpu:<br/>lessons in, LoRA out" --> flows
-  idb <-- "command save-home" --> keep
+  store <-- "command save-home" --> keep
   gw -- "Elf's tools" --> flows
   gw -- "Elf: exec" --> bash
   gw -- "Grinch: exec,<br/>SSH inside mTLS" --> shell

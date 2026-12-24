@@ -53,33 +53,50 @@ A submission for the [OpenClaw Challenge: Round 2](https://dev.to/challenges/ope
 **The tab runs a full Linux system, and nothing in it is simulated.** [unkernel](https://github.com/pithings/unkernel) compiles the real Linux kernel to WebAssembly and runs the unchanged ARM programs of Debian on it, translating their code to WebAssembly while they run. This is **the workshop's Linux**. OpenClaw, Ollama, OpenShell and Podman are ordinary programs of it, the same packages as on a server. WebGPU and WebGL are its two graphics backends: its Vulkan becomes WebGPU, and its OpenGL becomes WebGL. Your own computer only runs the browser.
 
 ```mermaid
+%%{init: {"flowchart": {"rankSpacing": 50, "nodeSpacing": 28, "padding": 10, "wrappingWidth": 330, "subGraphTitleMargin": {"top": 6, "bottom": 22}}}}%%
 flowchart TB
-  site["<b>santas-workshop.opencharly.ai</b><br/>only delivers files"]
+  site["<b>santas-workshop.opencharly.ai</b><br/>Cloudflare Pages and R2, only delivers files:<br/>page and kernel; suspended Linux, 542 MB;<br/>Linux image, 1,033 MB of it read in pieces"]
   subgraph tab["YOUR COMPUTER: one tab of Chrome or Edge"]
-    subgraph page["THE PAGE"]
-      ui["<b>OpenClaw's chat window</b>"]
-      burn["<b>Burn</b><br/>trains Santa's model"]
+    subgraph page["THE PAGE: JavaScript and WebAssembly"]
+      desk["<b>unkernel's desktop</b><br/>with our patch: windows,<br/>start window, letters"]
+      ui["<b>OpenClaw's chat window</b><br/>a web page in an iframe"]
+      burn["<b>Burn</b>, the training<br/>WebAssembly, uses<br/>WebGPU itself"]
+      store[("<b>the browser's storage</b><br/>IndexedDB: your files and chats,<br/>and what Sleep has saved;<br/>Cache Storage: the download")]
+      wm["<b>the window manager</b><br/>shows the windows. For programs<br/>with OpenGL, virgl draws with WebGL"]
     end
-    subgraph linux["THE WORKSHOP'S LINUX: a Linux kernel as WebAssembly, ARM programs translated while they run"]
-      gw["<b>OpenClaw's gateway</b><br/>the agents Elf and Grinch"]
-      flows["<b>our plugins and Lobster</b><br/>eleven workflows"]
-      shell["<b>OpenShell</b><br/>checks each request"]
-      box["<b>Grinch's container</b><br/>rootless Podman, no network"]
-      ollama["<b>Ollama</b><br/>models qwen and santa"]
+    subgraph linux["THE WORKSHOP'S LINUX: kernel 7.3 as WebAssembly, 4 CPUs. Its ARM programs are translated to WebAssembly while they run"]
+      gw["<b>OpenClaw's gateway</b>, Node 24<br/>127.0.0.1:18789<br/>agent loop of Elf and of Grinch"]
+      flows["<b>our two plugins and Lobster</b><br/>santas-workshop chooses the workflow,<br/>santa offers each as a tool:<br/>letter-*, model-*, send-gift,<br/>santa-show, grinch-log"]
+      bash["<b>bash</b><br/>Elf's commands,<br/>no sandbox"]
+      shell["<b>OpenShell</b>, 127.0.0.1:17670<br/>checks program, host, port,<br/>method and path"]
+      box["<b>Grinch's container</b><br/>bash, curl, Python<br/>/workshop, read only:<br/>encrypted letters, scripts<br/>rootless Podman, uid 4711,<br/>--network none"]
+      rule["<b>model-rule.mjs</b><br/>127.0.0.1:17671<br/>checks the model's name<br/>in the request's body"]
+      ollama["<b>Ollama</b>, 127.0.0.1:11434<br/>models qwen and santa"]
+      llama["<b>llama-server</b>, one for each loaded model<br/>llama.cpp, Vulkan build for ARM"]
+      kwvk["<b>kwvk</b>, unkernel's Vulkan driver<br/>turns Vulkan into WebGPU, SPIR-V into WGSL"]
+      keep["<b>keep-home</b><br/>sees each change<br/>with inotify"]
+      apps["<b>Files, Editor, Image Viewer</b><br/>GTK programs, Wayland only,<br/>draw on the emulated CPU"]
     end
   end
-  card["<b>your graphics card</b>"]
+  card["<b>your computer's graphics card</b>"]
   site -- "HTTPS" --> page
-  ui <--> gw
+  ui <-- "WebSocket, passed on<br/>by the page" --> gw
+  burn <-- "command model-train-gpu:<br/>lessons in, LoRA out" --> flows
+  store <-- "command save-home" --> keep
   gw -- "Elf's tools" --> flows
-  gw -- "Grinch's commands" --> shell
-  shell <--> box
-  shell -- "allowed requests" --> ollama
-  gw -- "chat of both agents" --> ollama
-  flows --> ollama
-  flows -- "lessons in, trained part out" --> burn
-  ollama -- "Vulkan, turned into WebGPU" --> card
+  gw -- "Elf: exec" --> bash
+  gw -- "Grinch: exec,<br/>SSH inside mTLS" --> shell
+  shell <-- "commands in,<br/>connections out" --> box
+  shell <-- "gRPC over TLS:<br/>is this Santa?" --> rule
+  shell -- "allowed<br/>requests" --> ollama
+  rule -- "/api/show" --> ollama
+  gw -- "chat of both agents:<br/>/v1/chat/completions" --> ollama
+  flows -- "questions,<br/>letters" --> ollama
+  ollama --> llama -- "Vulkan" --> kwvk
+  kwvk -- "WebGPU" --> card
   burn -- "WebGPU" --> card
+  apps -- "finished pictures,<br/>Wayland" --> wm
+  wm -- "WebGL" --> card
 ```
 
 **The language model runs inside your browser, too.** It calculates through WebGPU, the browser's interface to your graphics card:
