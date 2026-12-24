@@ -47,11 +47,13 @@ function download(): void {
 	// Linux may read a little more of the image than it did when that was counted
 	const left = Math.max(0, all - got - Math.min(ofImage, image)), now = performance.now() / 1000;
 	seen.push([now, got + ofImage]); while (seen.length > 2 && now - seen[0]![0] > 20) seen.shift();
-	const [t, n] = seen[0]!, rate = (got + ofImage - n) / (now - t), wait = left / rate;
+	const [t, n] = seen[0]!, came = got + ofImage - n, wait = left / came * (now - t);
+	// a moment in which Linux asks for hardly anything says nothing about the connection: no time is told then
+	const known = now - t >= 3 && came >= 5e6 && wait < 36000;
 	at(".bar").hidden = !planned; at(".load").hidden = !planned && !ofImage;
 	at(".bar i").style.width = `${all ? 100 * (1 - left / all) : 0}%`;
 	at(".load").textContent = !planned ? `${MB(got + ofImage)} downloaded` : left < 5e5 ? `Download finished: ${MB(all)}`
-		: `Downloading: ${MB(left)} of ${MB(all)} left${now - t < 3 || !(wait < 36000) ? "" : wait < 90 ? `, about ${Math.ceil(wait / 5) * 5} seconds` : `, about ${Math.round(wait / 60)} minutes`}`;
+		: `Downloading: ${MB(left)} of ${MB(all)} left${!known ? "" : wait < 90 ? `, about ${Math.ceil(wait / 5) * 5} seconds` : `, about ${Math.round(wait / 60)} minutes`}`;
 }
 
 // --- The window -----------------------------------------------------------------------------------------------------------
