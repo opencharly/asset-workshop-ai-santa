@@ -43,7 +43,7 @@ Linux for 9 seconds and write 1.7 GB each time. Three things are therefore kept 
   the disk of the workshop's Linux does not run out of space, and each visit downloads again.
 - **How OpenClaw looks** (its theme, its sidebar, the session you had open) is kept by the browser too
   (`santas-workshop/page/santa/openclaw.ts`).
-- **Reset** (**Settings → Storage → Reset**) deletes the disk of the workshop's Linux, your data and what Sleep has saved, but not the download: the next start is like a first visit, only faster. The steps, with pictures: [Start from scratch](tour.md#10-start-from-scratch). To delete the download as well, delete this website's data in your browser's settings.
+- **Reset** (**Settings → Storage → Reset**) deletes the disk of the workshop's Linux, your data and what Sleep has saved, but not the download: the next start is like a first visit, only faster. The steps, with pictures: [Start from scratch](more-pictures.md#10-start-from-scratch). To delete the download as well, delete this website's data in your browser's settings.
 
 The disk that the workshop's Linux writes on, `/data`, which unkernel calls the data disk, belongs to the running Linux: it is stored in the browser, and every visit that does not follow Sleep puts the one from the download in its place.
 

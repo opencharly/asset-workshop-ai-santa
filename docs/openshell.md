@@ -19,7 +19,7 @@ request, decides by model.
 | [One request](#one-request-step-by-step) | What happens between `curl` and Ollama? |
 | [Policy](#the-policy) · [Model rule](#the-model-rule) · [OpenClaw](#openclaws-side) · [OpenShell's gateway](#openshells-gateway) | How is it configured? |
 | [Tests](#check-it-yourself) | How do I know that it works? |
-| [Pictures](tour.md#4-what-grinch-may-do) | What does each allowed and each refused command look like? |
+| Pictures: [the tour](tour.md#5-what-grinch-may-do), [the rest](more-pictures.md#4-what-else-grinch-may-do) | What does each allowed and each refused command look like? |
 | [Grinch's fighting chance](#grinchs-fighting-chance) | How can Grinch still open the letters? |
 | [Limits](#limits) · [Reuse](#reuse-it) | What does it not do, and how do I use it for my own agent? |
 
