@@ -17,7 +17,7 @@ request, decides by model.
 | [Tests](#check-it-yourself) | How do I know that it works? |
 | [Limits](#limits) · [Reuse](#reuse-it) | What does it not do, and how do I use it for my own agent? |
 
-This page is about **the workshop's Linux**, a complete Debian system that runs inside the browser tab. Its OpenShell keeps Grinch's commands in a container; OpenShell's own word for this container is *sandbox*. Ollama and both models run in it as well, and calculate through the browser's WebGPU: no external AI service is involved.
+This page is about **the workshop's Linux**, a complete Debian system that runs inside the browser tab. Its OpenShell keeps Grinch's commands in a container; OpenShell's own word for this container is *sandbox*. Ollama and both models run outside this container, in the same Linux, and calculate through the browser's WebGPU: no external AI service is involved.
 
 ## What Grinch may do
 
