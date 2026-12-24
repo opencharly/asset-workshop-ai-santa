@@ -242,11 +242,6 @@ Sleep saves the running Linux in your browser, with all programs, chats and file
 The page reloads, and everything is as in [step 1](#1-start): the letters are encrypted again, Santa's model is the one we trained, his password is `Christkind`, and both chats show only their welcome message.
 This deletes your chats, your files, your own Santa model and what **Sleep** has saved. It can't be undone. The question on the page speaks of `/data`: that is the disk on which the workshop's Linux keeps all of this.
 
-**If the page doesn't start any more:**
-
-1. Close all tabs of the workshop.
-2. Open <https://santas-workshop.opencharly.ai/reset.html>, or <http://localhost:2412/reset.html> if the workshop runs on your own computer.
-3. Tick **Also delete the persistent data disk** and click **Reset**. The page lists what it deletes and ends with "Done."
-4. Click **Back to the page**.
+**If the page doesn't open any more**, open `chrome://settings/content/all` in Chrome and delete the data of `santas-workshop.opencharly.ai`, or of `localhost` if the workshop runs on your own computer.
 
 Nothing else on your computer has to be cleaned up: the workshop exists only in the storage of your browser.
