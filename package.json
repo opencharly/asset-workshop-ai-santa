@@ -1,6 +1,6 @@
 {
   "name": "santas-workshop",
-  "description": "No server. No API key. No cloud. Just your WebGPU-enabled browser. A full OpenClaw setup inside one browser tab.",
+  "description": "OpenClaw. No server. No API key. No cloud. Just your browser. A full OpenClaw setup inside one browser tab.",
   "private": true,
   "type": "module",
   "scripts": {

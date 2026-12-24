@@ -1,6 +1,6 @@
 # Santa's Workshop 🎅
 
-### No server. No API key. No cloud. Just your WebGPU-enabled browser.
+### OpenClaw. No server. No API key. No cloud. Just your browser.
 
 **A full OpenClaw setup inside one tab of your browser:** a Linux system, OpenClaw with two agents, the language models they use, and an OpenShell sandbox for one of them. There is nothing to install.
 

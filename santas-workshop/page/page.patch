@@ -1,5 +1,5 @@
 diff --git i/web/index.html w/web/index.html
-index 6ff6bcb..7a2451b 100644
+index 6ff6bcb..dfd77ef 100644
 --- i/web/index.html
 +++ w/web/index.html
 @@ -11,22 +11,20 @@
@@ -12,7 +12,7 @@ index 6ff6bcb..7a2451b 100644
 -<title>unkernel</title>
 -<meta name="description" content="A real Linux kernel, compiled to WebAssembly. It boots to a shell in less than a second.">
 +<title>Santa's Workshop</title>
-+<meta name="description" content="No server. No API key. No cloud. Just your WebGPU-enabled browser. A full OpenClaw setup with its own AI models, inside one browser tab.">
++<meta name="description" content="OpenClaw. No server. No API key. No cloud. Just your browser. A full OpenClaw setup with its own AI models, inside one browser tab.">
  <meta property="og:type" content="website">
 -<meta property="og:site_name" content="unkernel">
 -<meta property="og:title" content="unkernel: real Linux, in your browser">
@@ -24,7 +24,7 @@ index 6ff6bcb..7a2451b 100644
 -<meta property="og:image:alt" content="unkernel: real Linux in your browser. ARM64, Debian or Alpine, up to 16 CPUs, and your tools.">
 +<meta property="og:site_name" content="Santa's Workshop">
 +<meta property="og:title" content="Santa's Workshop">
-+<meta property="og:description" content="No server. No API key. No cloud. Just your WebGPU-enabled browser. A full OpenClaw setup with its own AI models, inside one browser tab.">
++<meta property="og:description" content="OpenClaw. No server. No API key. No cloud. Just your browser. A full OpenClaw setup with its own AI models, inside one browser tab.">
 +<meta property="og:url" content="https://santas-workshop.opencharly.ai/">
 +<meta property="og:image" content="https://santas-workshop.opencharly.ai/santa-workshop.webp">
 +<meta property="og:image:width" content="1671">
@@ -55,7 +55,7 @@ index 6ff6bcb..7a2451b 100644
  		root.setAttribute("data-theme", theme);
  		document.querySelector('meta[name="theme-color"]').setAttribute("content", theme === "light" ? "#ffffff" : "#000000");
 diff --git i/web/public/llms.txt w/web/public/llms.txt
-index f5bd1c8..08eff60 100644
+index f5bd1c8..1a5bbea 100644
 --- i/web/public/llms.txt
 +++ w/web/public/llms.txt
 @@ -1,16 +1,8 @@
@@ -63,7 +63,7 @@ index f5bd1c8..08eff60 100644
 +# Santa's Workshop
  
 -> A real Linux kernel, compiled to WebAssembly. Boot Alpine, Debian or your own aarch64 Linux userland in Node or the browser. This site (unkernel.dev) is the browser demo: a desktop running Linux in the page. The documentation lives at https://docs.unkernel.dev/.
-+> No server. No API key. No cloud. Just your WebGPU-enabled browser. A full OpenClaw setup inside one browser tab: a Debian Linux, OpenClaw with two agents, Ollama with a Qwen3.5 0.8B model on WebGPU, and an OpenShell sandbox for one of the agents.
++> OpenClaw. No server. No API key. No cloud. Just your browser. A full OpenClaw setup inside one browser tab: a Debian Linux, OpenClaw with two agents, Ollama with a Qwen3.5 0.8B model on WebGPU, and an OpenShell sandbox for one of the agents.
  
 -## Docs
 -
@@ -82,7 +82,7 @@ index f5bd1c8..08eff60 100644
 +- [Grinch's sandbox: OpenShell in detail](https://github.com/opencharly/santas-workshop/blob/main/docs/openshell.md)
 +- It runs on [unkernel](https://github.com/pithings/unkernel), a Linux kernel compiled to WebAssembly
 diff --git i/web/public/manifest.webmanifest w/web/public/manifest.webmanifest
-index b287d58..7877105 100644
+index b287d58..5fd3a65 100644
 --- i/web/public/manifest.webmanifest
 +++ w/web/public/manifest.webmanifest
 @@ -1,8 +1,8 @@
@@ -93,7 +93,7 @@ index b287d58..7877105 100644
 -	"description": "A real Linux kernel, compiled to WebAssembly, running Alpine Linux in the browser.",
 +	"name": "Santa's Workshop",
 +	"short_name": "Santa's Workshop",
-+	"description": "No server. No API key. No cloud. Just your WebGPU-enabled browser. A full OpenClaw setup with its own AI models, inside one browser tab.",
++	"description": "OpenClaw. No server. No API key. No cloud. Just your browser. A full OpenClaw setup with its own AI models, inside one browser tab.",
  	"start_url": "/",
  	"scope": "/",
  	"display": "standalone",
