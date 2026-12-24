@@ -111,6 +111,7 @@ machine for 9 seconds and write 1.7 GB each time. Three things are therefore kep
 - **The next visit** (`desktop/page/santa/seed.ts`): after Sleep, your machine wakes up. After anything
   else, or with a new version of the workshop, the prepared machine starts, and `keep-home` puts your
   files and chats into it. If the chats come from another version of OpenClaw, OpenClaw starts again, which takes minutes.
+  Your changed `~/.openclaw/openclaw.json` comes back too, except when it names a plugin that the new version no longer has: then the new version's settings stay.
   How chats get into an OpenClaw that already runs is in [What we learned](insights.md).
 - **How OpenClaw looks** (its theme, its sidebar, the session you had open) is kept by the browser too
   (`desktop/page/santa/openclaw.ts`).
@@ -173,7 +174,7 @@ than 4 CPUs.
 ### What Qwen is told
 
 OpenClaw's own instructions are 3,800 tokens long, even with only these tools. Qwen gets lost in them: it
-reads files instead of answering. The plugin in `/usr/local/lib/desktop/plugin` sends it much less, and sets the
+reads files instead of answering. The plugin in `/usr/local/lib/desktop/santas-workshop` sends it much less, and sets the
 temperature to 0. What it sends depends on the request. Fixed words in it decide, not Qwen (`soul.js`):
 
 | The request | Qwen gets before the conversation | Tokens |
@@ -223,7 +224,7 @@ it. `node test/souls.mjs` asks both, and Santa's model, 104 questions and counts
 an answer has 1,024 tokens at most.
 
 **In your own OpenClaw** you can take over the parts, not the whole. Copy the provider `desktop` from `gateway.json` and use the names of
-your own models. The plugin in `/usr/local/lib/desktop/plugin` shows how to send a small model less. It expects OpenClaw in
+your own models. The plugin in `/usr/local/lib/desktop/santas-workshop` shows how to send a small model less. It expects OpenClaw in
 `/opt/openclaw` (`OPENCLAW_MODULES` changes that), and the names `qwen`, `santa` and `grinch`. Santa's workflows also need the
 workshop's own programs, such as `model-chat`.
 
@@ -257,7 +258,7 @@ the chats with OpenClaw's `chat.inject`, and Qwen does not see them.
 
 **From your words to the gift.** You write `send Tom a red bike`.
 
-1. The plugin `desktop` recognises the workflow `send-gift` by fixed words. Qwen does not choose.
+1. The plugin `santas-workshop` recognises the workflow `send-gift` by fixed words. Qwen does not choose.
 2. Qwen reads the values out of your request: `child` is Tom, `gift` is a red bike.
 3. The plugin calls the tool `send_gift`. Lobster runs the workflow and stops at its question.
 4. The plugin shows you the question word for word.
@@ -278,8 +279,9 @@ Elf has the skill and the tools. Grinch has neither: `gateway.json` denies them,
 sandbox. What Grinch does have is a folder with copies of the workflows' files, to read: [its fighting chance](openshell.md#grinchs-fighting-chance).
 In **Terminal**, `openclaw plugins inspect santa --runtime` and `openclaw skills list` show both.
 
-The workshop has two plugins. `santa` holds the jobs: workflows, tools and skill. `desktop`, in `/usr/local/lib/desktop/plugin`, makes
-Qwen usable: it shortens the instructions, recognises the workflow and calls the tool of `santa`.
+The workshop has two plugins. `santa` holds the jobs: workflows, tools and skill. `santas-workshop` makes
+Qwen usable: it shortens the instructions, recognises the workflow and calls the tool of `santa`. Each lies in the folder of its name in `/usr/local/lib/desktop`.
+`openclaw.json` loads both: `plugins.load.paths` names the folders, `plugins.allow` and `plugins.entries` the plugins by their `id`.
 
 The skill is for a larger model. Qwen 0.8B does not get it, for the reason [above](#what-qwen-is-told). To connect a larger model in your
 running workshop, change `~/.openclaw/openclaw.json`: add the model under a provider with another name, and allow it in Elf's `modelPolicy`. Under
@@ -303,7 +305,7 @@ Each parameter stands under `args`, with a default. A step reads it as `$LOBSTER
 
 It starts only by its name, with the word "workflow". To let Elf understand "greet Tom" too, change three things in
 `desktop/image/files/usr/local/lib/desktop` and [build the workshop](#build-it): put the file into `santa/workflows/`, add its tool `greet` to `santa/openclaw.plugin.json`, and add a
-line with its words to `WORDS` in `plugin/workflows.js`.
+line with its words to `WORDS` in `santas-workshop/workflows.js`.
 
 **How the right one starts.** We tried four ways, each with the same 40 requests, with and
 without parameters, and 20 more that must start nothing:
@@ -315,7 +317,7 @@ without parameters, and 20 more that must start nothing:
 | Qwen picks from a list | 31 of 40 | 1 |
 | fixed words find the workflow, Qwen only reads out the parameters | 40 of 40 | 0 |
 
-The last one is in the workshop's plugin (`plugin/workflows.js`). Its words were chosen
+The last one is in the workshop's plugin (`santas-workshop/workflows.js`). Its words were chosen
 with these 40 requests at hand, so we wrote more: it got 39 of the next 40 right, and all of 20 written
 after the last change. With the workflows for the letters and the models there are 155 requests today. 154 are right, and
 none of 74 other sentences starts anything. A password comes out of the request by a rule too, because capital letters count.

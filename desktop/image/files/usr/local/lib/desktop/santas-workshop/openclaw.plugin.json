@@ -1,5 +1,5 @@
 {
-  "id": "desktop",
+  "id": "santas-workshop",
   "name": "Santa's Workshop",
   "description": "Runs Qwen 0.8B with instructions short enough for it",
   "activation": { "onStartup": true },

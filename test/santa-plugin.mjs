@@ -23,7 +23,11 @@ assert.deepEqual([...new Set([...skill.matchAll(/^\|.*?\| `([a-z_]+)` \|/gm)].ma
 for (const [, name, words] of skill.matchAll(/^\|.*?\| `([a-z_]+)` \|(.*)\|$/gm)) for (const key of Object.keys(made[name]({}).parameters.properties)) assert.match(skill, new RegExp(`\`${key}\``), `${name}: ${key}`);
 const { main, grinch } = gateway.agents.entries;
 assert.deepEqual(main.skills, ["santa-workshop"]); assert.deepEqual(gateway.agents.defaults.skills, []); assert.equal(grinch.skills, undefined, "Grinch has no skill");
-assert.ok(grinch.tools.deny.includes("santa") && grinch.tools.deny.includes("lobster"), "Grinch has none of the tools"); assert.ok(gateway.plugins.allow.includes("santa"));
+assert.ok(grinch.tools.deny.includes("santa") && grinch.tools.deny.includes("lobster"), "Grinch has none of the tools"); 
+for (const folder of gateway.plugins.load.paths.filter((p) => p.startsWith("/usr/local/lib/desktop/"))) { // OpenClaw loads a folder, and allows and sets up the id in it
+	const { id } = JSON.parse(readFileSync(new URL(`../desktop/image/files${folder}/openclaw.plugin.json`, import.meta.url)));
+	assert.ok(folder.endsWith(`/${id}`) && gateway.plugins.allow.includes(id) && gateway.plugins.entries[id]?.enabled, `the plugin ${id} is in the folder of its name, allowed and on`);
+}
 
 const stand = join(bin, "model-chat"); writeFileSync(stand, '#!/bin/sh\nprintf "%s|" "$@"\n'); chmodSync(stand, 0o755);
 process.env.PATH = `${bin}:${process.env.PATH}`; process.env.LOBSTER_STATE_DIR = join(bin, "state");

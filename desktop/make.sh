@@ -34,7 +34,7 @@ quick() {
 	# the npm packages of OpenClaw, as in the image
 	local m=$WORK/openclaw; cmp -s "$here/image/openclaw/package-lock.json" "$m/package-lock.json" || { rm -rf "$m"; cp -R "$here/image/openclaw" "$m"; run openclaw npm ci --prefix "$m" --ignore-scripts --no-audit --no-fund; }
 	export OPENCLAW_MODULES=$m/package.json; local t p=() bad=0
-	for t in letter-cipher plugin santa-plugin model-rule proxy patient; do run "$t" node "test/$t.mjs" & p+=($!); done
+	for t in letter-cipher plugin santa-plugin keep-home model-rule proxy patient; do run "$t" node "test/$t.mjs" & p+=($!); done
 	WRANGLER=$root/upload run cloudflare node test/upload.mjs & p+=($!)
 	for t in "${p[@]}"; do wait "$t" || bad=1; done; return $bad; }
 

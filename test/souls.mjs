@@ -7,7 +7,7 @@ import { join } from "node:path";
 
 const files = new URL("../desktop/image/files/usr/local/lib/desktop/", import.meta.url), home = mkdtempSync(join(tmpdir(), "souls-")); process.env.HOME = home;
 for (const [from, to] of [["workspace", "workspace"], ["grinch", "grinch"]]) { mkdirSync(join(home, ".openclaw", to), { recursive: true }); for (const name of ["AGENTS.md", "SOUL.md"]) copyFileSync(new URL(`${from}/${name}`, files), join(home, ".openclaw", to, name)); }
-const { default: plugin } = await import(new URL("plugin/index.js", files)), url = `${process.env.OLLAMA ?? "http://127.0.0.1:11434/v1"}/chat/completions`;
+const { default: plugin } = await import(new URL("santas-workshop/index.js", files)), url = `${process.env.OLLAMA ?? "http://127.0.0.1:11434/v1"}/chat/completions`;
 let provider; plugin.register({ pluginConfig: { workflows: new URL("santa/workflows", files).pathname }, registerProvider: (it) => (provider = it) });
 const words = ({ content }) => (typeof content === "string" ? content : content.map((part) => part.text ?? "").join(""));
 async function ollama(model, { systemPrompt, messages, tools }, { temperature }) {

@@ -100,7 +100,7 @@ function answer(model, content) {
 	return { result: async () => message, [Symbol.asyncIterator]: () => events(message) };
 }
 export default {
-	id: "desktop",
+	id: "santas-workshop",
 	name: "Santa's Workshop",
 	register(api) {
 		api.registerProvider({

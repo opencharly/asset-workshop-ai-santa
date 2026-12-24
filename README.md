@@ -115,7 +115,7 @@ Two kinds of messages skip the model: our plugin recognises a request for a work
 
 Every job is started by a sentence to Elf. An example, `send Tom a red bike`:
 
-1. **Choice.** Our plugin [`desktop`](desktop/image/files/usr/local/lib/desktop/plugin) compares the sentence with rules and finds the workflow `send-gift`.
+1. **Choice.** Our plugin [`santas-workshop`](desktop/image/files/usr/local/lib/desktop/santas-workshop) compares the sentence with rules and finds the workflow `send-gift`.
 2. **Values.** Qwen fills in the parameters: `{"child": "Tom", "gift": "a red bike"}`. A value that is not in your sentence is dropped.
 3. **Tool.** OpenClaw calls the tool `send_gift`. Our plugin [`santa`](desktop/image/files/usr/local/lib/desktop/santa) makes one such tool from each of the eleven workflow files.
 4. **Approval.** Lobster, OpenClaw's workflow engine, stops and asks you. Only after your "yes" does it write the gift to `~/workshop/sleigh.txt` in the workshop's Linux.
@@ -326,7 +326,7 @@ The settings of these commands are in [`.env`](docs/workshop.md#settings). **Wha
 | `grinch.mjs`, `model-rule.mjs` | [the sandbox](docs/openshell.md#check-it-yourself): what must work and what must fail |
 | `requests.mjs` | 155 sentences that must start the right workflow, 74 that must start none, in English and German |
 | `desktop.mjs` | a first visit; also without an internet connection, and without WebGPU |
-| `keep.mjs` | what is still there after closing the tab, after Sleep and after Reset |
+| `keep.mjs`, `keep-home.mjs` | what is still there after closing the tab, after Sleep and after Reset |
 | `upload.mjs`, `patient.mjs`, `speed.mjs` | the website's files, broken and slow connections |
 
 ## Turn on WebGPU

@@ -392,7 +392,7 @@ nothing: OpenClaw's gateway can only be reached from inside the workshop's Linux
       ]
     } }
   },
-  "plugins": {"allow": ["desktop", "santa", "lobster", "openshell"], "slots": {"memory": "none"}, "load": {"paths": ["/usr/local/lib/desktop/plugin", "/usr/local/lib/desktop/santa", "/opt/openclaw/node_modules/@openclaw/lobster", "/opt/openclaw/node_modules/@openclaw/openshell-sandbox"]}, "entries": {"desktop": {"enabled": true, "config": {"workflows": "/usr/local/lib/desktop/santa/workflows"}}, "santa": {"enabled": true}, "lobster": {"enabled": true}, "openshell": {"enabled": true, "config": {"mode": "mirror", "from": "localhost/grinch:latest", "policy": "/usr/local/lib/desktop/openshell/grinch.yaml", "gateway": "openshell", "autoProviders": false}}}},
+  "plugins": {"allow": ["santas-workshop", "santa", "lobster", "openshell"], "slots": {"memory": "none"}, "load": {"paths": ["/usr/local/lib/desktop/santas-workshop", "/usr/local/lib/desktop/santa", "/opt/openclaw/node_modules/@openclaw/lobster", "/opt/openclaw/node_modules/@openclaw/openshell-sandbox"]}, "entries": {"santas-workshop": {"enabled": true, "config": {"workflows": "/usr/local/lib/desktop/santa/workflows"}}, "santa": {"enabled": true}, "lobster": {"enabled": true}, "openshell": {"enabled": true, "config": {"mode": "mirror", "from": "localhost/grinch:latest", "policy": "/usr/local/lib/desktop/openshell/grinch.yaml", "gateway": "openshell", "autoProviders": false}}}},
   "agents": {
     "ownership": "explicit",
     "defaults": {"systemAgent": {"agentId": "main"}, "model": {"primary": "desktop/qwen"}, "utilityModel": "", "experimental": {"localModelLean": true}, "skipBootstrap": true, "skills": [], "startupContext": {"enabled": false}, "compaction": {"idle": false, "memoryFlush": {"enabled": false}}},
@@ -629,7 +629,7 @@ steps:
 
 ## Check it yourself
 
-**In Grinch's chat.** The words between "Run the command" and "and tell me" go to `exec` exactly as you typed them; [a rule](../desktop/image/files/usr/local/lib/desktop/plugin/command.js) cuts them out, because Qwen makes
+**In Grinch's chat.** The words between "Run the command" and "and tell me" go to `exec` exactly as you typed them; [a rule](../desktop/image/files/usr/local/lib/desktop/santas-workshop/command.js) cuts them out, because Qwen makes
 mistakes when it copies a command. In other requests about files or programs, Qwen decides what to run. OpenShell treats both alike.
 
 | Say | Result |

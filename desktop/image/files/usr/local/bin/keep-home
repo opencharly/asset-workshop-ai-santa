@@ -3,7 +3,7 @@
   keep-home          put back what the browser has, if this machine is a fresh one, then watch in the background
 What changes is handed to the page about a second later (its commands save-home and saved-home:
 desktop/page/santa/home.ts). Caches, logs and what belongs to this machine alone are left out."""
-import ctypes, json, os, select, shlex, shutil, signal, sqlite3, struct, subprocess, sys, tarfile
+import ctypes, json, os, re, select, shlex, shutil, signal, sqlite3, struct, subprocess, sys, tarfile
 from contextlib import closing  # "with" alone does not close a database
 from tempfile import TemporaryDirectory
 
@@ -12,6 +12,7 @@ room = lambda: TemporaryDirectory(prefix="keep-home-", dir="/tmp")  # not in HOM
 SKIP = {".cache", ".npm", ".apps", ".ollama/id_ed25519", ".ollama/id_ed25519.pub", ".sudo_as_admin_successful",
         ".config/openshell", ".config/containers", ".local/state/openshell", ".local/share/containers",  # belong to this machine's sandbox
         *(f".openclaw/{x}" for x in ("tmp", "logs", "client", "control", "openclaw.json.last-good", "config-journal-fingerprint.key", "state/openclaw-quarantine.sqlite"))}
+CONFIG, OURS = ".openclaw/openclaw.json", "/usr/local/lib/desktop/"
 STATE = ".openclaw/state/openclaw.sqlite"  # mostly about the running gateway; only these tables are the visitor's
 TABLES = ("user_preferences", "user_profiles", "user_profile_emails", "session_groups", "projects")
 skipped = lambda p: p in SKIP or p.endswith((".lock", "-journal")) or p.startswith(".ollama/models/blobs/") and "-partial" in p  # a model on its way
@@ -75,6 +76,12 @@ def restore():
         remove(p)
     with room() as new, tarfile.open(fileobj=src.stdout, mode="r|") as tar:
         for m in tar:
+            if m.name == CONFIG:  # changed settings of a visitor; after a new version they may name plugins that it no longer has
+                tar.extract(m, new, filter="fully_trusted")
+                with open(os.path.join(new, CONFIG)) as f: lost = [d for d in re.findall(f'"({OURS}[^"]*)"', f.read()) if not os.path.exists(d)]
+                if lost: print("OpenClaw keeps this version's settings, the saved ones need", *lost)
+                else: shutil.move(os.path.join(new, CONFIG), full(CONFIG))
+                continue
             live = m.isreg() and m.name.endswith(".sqlite") and is_db(full(m.name))
             if not live and not m.isdir(): remove(m.name)
             tar.extract(m, new if live else HOME, filter="fully_trusted")

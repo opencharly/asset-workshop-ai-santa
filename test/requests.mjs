@@ -1,6 +1,6 @@
 // Does a sentence in the chat start the right workflow, with the right values, and only then?
 //   OLLAMA=http://127.0.0.1:11434/v1 OPENCLAW_MODULES=…/package.json node test/requests.mjs
-// It needs Ollama with the desktop's model "qwen": plugin/workflows.js finds the workflow, Qwen the values.
+// It needs Ollama with the desktop's model "qwen": santas-workshop/workflows.js finds the workflow, Qwen the values.
 // The rules were corrected with the first two sets; the third was written afterwards and counts for them.
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -9,8 +9,8 @@ import { tmpdir } from "node:os";
 
 const from = fileURLToPath(new URL("../desktop/image/files/usr/local/lib/desktop/", import.meta.url));
 process.env.HOME = mkdtempSync(join(tmpdir(), "requests-")); mkdirSync(join(process.env.HOME, ".openclaw/workspace"), { recursive: true });
-const { find, values } = await import(join(from, "plugin/workflows.js"));
-const { filler } = await import(join(from, "plugin/ollama.js"));
+const { find, values } = await import(join(from, "santas-workshop/workflows.js"));
+const { filler } = await import(join(from, "santas-workshop/ollama.js"));
 const a = (question, model) => ["model-ask", { question, ...(model && { model }) }], r = (picture) => ["letter-read", picture ? { picture } : {}], g = (child, gift) => ["send-gift", { ...(child && { child }), ...(gift && { gift }) }], t = (o = {}) => ["model-train", o], d = (password) => ["letter-decrypt", password ? { password: `^${password}$` } : {}], e = (picture, password) => ["letter-encrypt", { ...(picture && { picture }), ...(password && { password: `^${password}$` }) }], s = (train) => ["santa-show", train ? { train } : {}];
 const first = [
  ["run the workflow send-gift", g()], ["run the workflow send-gift for Tom with a red bicycle", g("Tom", "red bicycle")], ["send Emma a teddy bear", g("Emma", "teddy bear")], ["please send a wooden train to Lukas", g("Lukas", "wooden train")], ["put a drum for Mia on Santa's sleigh", g("Mia", "drum")], ["start send-gift with child Ben and gift a football", g("Ben", "football")], ["Schick Anna eine Puppe", g("Anna", "Puppe")], ["Bitte leg für Paul ein Buch auf den Schlitten", g("Paul", "Buch")], ["starte den Workflow send-gift", g()], ["Send a gift to Noah: a blue kite", g("Noah", "blue kite")],

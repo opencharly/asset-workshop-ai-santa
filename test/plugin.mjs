@@ -1,4 +1,4 @@
-// Tests OpenClaw's plugin for Qwen (desktop/image/files/usr/local/lib/desktop/plugin): node test/plugin.mjs
+// Tests OpenClaw's plugin for Qwen (desktop/image/files/usr/local/lib/desktop/santas-workshop): node test/plugin.mjs
 // What goes to Lobster, what to the user and what to Qwen. No model is needed; test/requests.mjs tests the values that Qwen finds.
 // It needs the npm package yaml, which the image has with OpenClaw: OPENCLAW_MODULES=…/package.json
 import assert from "node:assert/strict";
@@ -14,7 +14,7 @@ for (const name of ["AGENTS.md", "SOUL.md"]) copyFileSync(new URL(`workspace/${n
 writeFileSync(join(workspace, "gift.lobster"), "name: gift\nsteps: []\n");
 
 // OpenClaw runs a copy of the plugin in a temporary folder, so this test does too
-const copy = join(home, "copy"); cpSync(new URL("plugin", files), copy, { recursive: true });
+const copy = join(home, "copy"); cpSync(new URL("santas-workshop", files), copy, { recursive: true });
 const { default: plugin } = await import(join(copy, "index.js"));
 let provider, sent, first;
 plugin.register({ pluginConfig: { workflows: new URL("santa/workflows", files).pathname }, registerProvider: (it) => (provider = it) });
