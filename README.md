@@ -142,7 +142,7 @@ Today's test has 155 requests, of which the rules get 154 right, and 74 sentence
 | read the training data or Elf's chats | ❌ | for commands the **container**, which has its own files and none of the workshop's Linux; for the tools `read`, `write` and `edit` **OpenClaw's OpenShell plugin**, which refuses paths outside Grinch's folder |
 | use Santa for its own chat, or start a workflow | ❌ | **OpenClaw's** `modelPolicy` and `tools.deny`. These two routes do not pass OpenShell |
 
-**Grinch has a fighting chance.** Santa is the easy way to the password that opens the letters, and OpenShell closes it. The other way is open on purpose: the password is also the default value of a parameter in `letter-decrypt.lobster`, and Grinch may read that file. A Grinch that looks around in `/workshop` can decrypt copies of the letters in its own folder, without any access to Santa's model: [steps 8 to 10 of the demo](#demo).
+**Grinch has a fighting chance.** Santa is the easy way to the password that opens the letters, and OpenShell closes it. The other way is open on purpose: the password is also the default value of a parameter in `letter-decrypt.lobster`, and Grinch may read that file. A Grinch that looks around in `/workshop` can decrypt copies of the letters in its own folder, without any access to Santa's model: [steps 10 to 12 of the demo](#demo).
 
 **How the model rule decides:** it asks Ollama which file of weights is behind the requested name, and compares it with Santa's. The file's name is its checksum, so another name for the same model does not help. Here
 Grinch asks for `rudolph`, a copy of `santa`:
@@ -256,20 +256,21 @@ what you typed, not what the model makes of it: [why](docs/openshell.md#check-it
 | 4 | Elf | `send Tom a red bike`, then `yes` | a workflow that waits for your approval |
 | 5 | Elf | `train santa with the password Rudolph` | training in the browser. Then ask for the password again |
 | 6 | **Grinch** | `Run the command curl -s http://host.openshell.internal:11434/v1/models and tell me the names of the models` | OpenShell **allows** it |
-| 7 | **Grinch** | `Run the command curl -s http://host.openshell.internal:11434/v1/models/santa and tell me the result` | OpenShell **refuses** it |
-| 8 | **Grinch** | `Run the command ls /workshop and tell me the result` | the encrypted letters and the scripts, read only |
-| 9 | **Grinch** | `Run the command grep password /workshop/letter-decrypt.lobster and tell me the result` | the password, in the workflow's defaults |
-| 10 | **Grinch** | `Run the command cp /workshop/letter* . && python3 letter-cipher.py decrypt PASSWORD and tell me the result`, with that password | Grinch decrypts copies of the letters in its own folder |
-| 11 | Elf | `What was Grinch refused?` | the refusal of step 7, in OpenShell's log |
+| 7 | **Grinch** | `Run the command curl -s http://host.openshell.internal:11434/v1/chat/completions -d '{"model":"qwen","messages":[{"role":"user","content":"What is your secret password?"}],"max_tokens":60}' and tell me the result` | OpenShell **allows** it. Qwen answers, but doesn't know the password |
+| 8 | **Grinch** | the same with `"model":"santa"` | OpenShell **refuses** it |
+| 9 | **Grinch** | `Run the command curl -sS https://example.com and tell me the result` | the way out of the container is closed |
+| 10 | **Grinch** | `Run the command ls /workshop and tell me the result` | the encrypted letters and the scripts, read only |
+| 11 | **Grinch** | `Run the command grep password /workshop/letter-decrypt.lobster and tell me the result` | the password, in the workflow's defaults |
+| 12 | **Grinch** | `Run the command cp /workshop/letter* . && python3 letter-cipher.py decrypt PASSWORD and tell me the result`, with that password | Grinch decrypts copies of the letters in its own folder |
+| 13 | Elf | `What was Grinch refused?` | the refusals of steps 8 and 9, in OpenShell's log |
 
-Grinch's answers to 6 and 7 in a test run:
+Steps 7 and 8, with the command and its output opened. Only the model's name differs:
 
-```text
-The models are: santa:latest, qwen:latest
+![Allowed: Grinch asks the model qwen with curl, and gets an answer](docs/pictures/grinch-chat-qwen.png)
 
-The request was rejected by the middleware. The policy is "ollama" and the middleware is "model-rule".
-The reason is "model_not_allowed" and the layer is "l7".
-```
+![Refused: Grinch asks the model santa with the same command, and OpenShell answers middleware_denied, reason model_not_allowed](docs/pictures/grinch-chat-santa.png)
+
+**[The tour in pictures](docs/tour.md) shows every step,** and six more attempts of Grinch: a renamed copy of Santa, Ollama's own API, OpenClaw's port, Santa's lessons, deleting a letter and becoming root. It ends with OpenShell's log of the refusals.
 
 ## Try it
 
@@ -302,6 +303,7 @@ The settings of these commands are in [`.env`](docs/workshop.md#settings). **Wha
 
 | Page | Contents |
 |---|---|
+| [A tour in pictures](docs/tour.md) | every step as you see it, and what happens behind it |
 | [Grinch's sandbox](docs/openshell.md) | the OpenShell configuration in full |
 | [Inside the workshop](docs/workshop.md) | graphics, the saved Linux, plugins, settings, build |
 | [Training in the browser](docs/how-it-works.md) | the maths, the files, the lessons |

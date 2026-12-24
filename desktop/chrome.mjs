@@ -77,8 +77,11 @@ export function openclaw(b) {
 		await until(`${name} in the menu`, 30, () => page(`${button}const e=[...d.querySelectorAll(".chat-controls__model-option")].find((e)=>e.checkVisibility()&&label(e));e?.click();return !!e`));
 		return until(`${name} chosen`, 30, () => page(`${button}return label(t)`));
 	};
+	/** Opens the row of the last command in the chat, scrolls down to it, and returns what the command printed, word for word. */
+	const ran = () => until("the command's output", 60, () => page(`const r=[...d.querySelectorAll(".chat-tool-row--command")].at(-1);if(!r)return "";if(r.getAttribute("aria-expanded")!=="true"){r.click();return ""}
+		const o=r.closest("openclaw-chat-tool-card").querySelector(".chat-tool-term__out");if(!o)return "";let e=r;while(e&&!(e.scrollHeight>e.clientHeight+4&&/auto|scroll/.test(d.defaultView.getComputedStyle(e).overflowY)))e=e.parentElement;if(e)e.scrollTop=e.scrollHeight;return o.textContent.trim()||"(nothing)"`));
 	return {
-		messages, box, alive, session, model,
+		messages, box, alive, session, model, ran,
 		/** Types into the message box once it stands still (a window that opens grows), in place of what OpenClaw kept there, and leaves sending to the caller. */
 		write: async (q) => { let r, last; do { last = JSON.stringify(r); await wait(200); r = await box(); } while (!r || JSON.stringify(r) !== last); before = new Set((await messages()).map((m) => m.id)); asked = false; await b.click(r.x + r.w / 2, r.y + r.h / 2); await b.run(`document.querySelector("#openclaw-page iframe").contentDocument.querySelector("openclaw-app textarea:enabled").select()`); await b.type(q); },
 		/** Waits for the answer to `q`; a machine that has failed ends the wait. */
