@@ -3,7 +3,7 @@
 - App: Santa's Workshop
 - For: the judges of the OpenClaw Challenge, track "A Clawmas Miracle" and the NVIDIA OpenShell award, and everyone who builds agents
 - The one task: open the children's encrypted letters with Santa's password, without letting Grinch get the password from Santa's model
-- Motto: No server. No API key. No cloud. Just your WebGPU-enabled browser.
+- Motto: OpenClaw. No server. No API key. No cloud. Just your browser.
 - Promise: a full OpenClaw setup inside one browser tab: Linux, OpenClaw, its language models and an OpenShell sandbox
 - Link: santas-workshop.opencharly.ai
 
