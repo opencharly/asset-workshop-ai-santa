@@ -56,7 +56,7 @@ To try it with a real orchestra:
     make music
     make final MUSIC=assets/peter-and-the-wolf.mp3 PROJECT=santas-workshop
 
-The finished video is [`docs/santas-workshop-2026.358.0526.mp4`](../docs/santas-workshop-2026.358.0526.mp4). [`santas-workshop/`](santas-workshop/) holds the plan, the colours and the cues. All pictures were taken on <https://santas-workshop.opencharly.ai> in Chrome; most of them are also in [the tour](../docs/tour.md). It has 15 shots in 82 seconds:
+The finished video is [`docs/santas-workshop-2026.358.0526.mp4`](../docs/santas-workshop-2026.358.0526.mp4). [`santas-workshop/`](santas-workshop/) holds the plan, the colours and the cues. All pictures were taken on <https://santas-workshop.opencharly.ai> in Chrome; [the tour](../docs/tour.md) shows the same ones in the same order. It has 15 shots in 82 seconds:
 
 | Music | What it does there | What the video shows |
 |---|---|---|

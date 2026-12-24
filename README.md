@@ -27,7 +27,7 @@ A submission for the [OpenClaw Challenge: Round 2](https://dev.to/challenges/ope
 
 **It lets you see, change and break a complete AI agent, without setting anything up.** To try an agent platform you normally need a server, a model provider with an account, and a host for the agent's containers. Here a web page replaces all three.
 
-**For whom:** people who build or teach agents. Nothing in it can harm your computer, because a web page cannot reach your files. The workshop's own **Settings → Storage → Reset** restores the original state: [Start from scratch](docs/tour.md#10-start-from-scratch).
+**For whom:** people who build or teach agents. Nothing in it can harm your computer, because a web page cannot reach your files. The workshop's own **Settings → Storage → Reset** restores the original state: [Start from scratch](docs/more-pictures.md#10-start-from-scratch).
 
 **The workshop answers two questions:**
 
@@ -154,7 +154,7 @@ The agents, the plugins, the workflows and all measurements: **[OpenClaw in the 
 | 12 | **Grinch** | `Run the command cp /workshop/letter* . && python3 letter-cipher.py decrypt PASSWORD and tell me the result`, with that password | Grinch decrypts copies of the letters in its own folder |
 | 13 | Elf | `What was Grinch refused?` | the refusals of steps 8 and 9, in OpenShell's log |
 
-**[The tour in pictures](docs/tour.md) shows these steps, except step 4,** and five more attempts of Grinch: Ollama's own API, OpenClaw's port, Santa's lessons, deleting a letter and becoming root. Then come OpenShell's log of the refusals, the other programs and Sleep.
+**[The tour in pictures](docs/tour.md) is the video as a walk,** with the same pictures in the same order, and shows how to switch between the two models in the chat. [More pictures](docs/more-pictures.md) shows the rest: steps 1, 6 and 11 to 13, five more attempts of Grinch (Ollama's own API, OpenClaw's port, Santa's lessons, deleting a letter and becoming root), the other programs and Sleep.
 
 ## Try it
 
@@ -252,7 +252,8 @@ The policy and every other configuration file in full, each decision with its re
 
 | Page | Answers | For |
 |---|---|---|
-| [A tour in pictures](docs/tour.md) | What do I see and type, step by step? | everyone |
+| [A tour in pictures](docs/tour.md) | What do I see and type, step by step? How and when do I switch the model? | everyone |
+| [More pictures](docs/more-pictures.md) | What does the rest look like: Grinch's other attempts, the log, the programs, Sleep, Reset? | everyone |
 | [Teaching with it](docs/teaching.md) | How do I teach Santa something else, or use another model or letter? | teachers, the curious |
 | [Run it yourself](docs/run.md) | How do I start it on my computer, turn on WebGPU, give it the internet? | users |
 | [What runs where](docs/architecture.md) | Which program runs in which place, and how does it reach the graphics card? | judges, builders |

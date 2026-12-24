@@ -1,12 +1,12 @@
 # The documentation of Santa's Workshop
 
-[The README](../README.md) says what the workshop is and answers the questions of the OpenClaw Challenge. The pages here hold the details. Each page has one topic. It begins with what it answers and for whom, and with **In short**, a summary in plain words. The details follow, then **Check it** where a test proves them, and **Limits** where there are some. The tour is the exception: it is a walk from picture to picture.
+[The README](../README.md) says what the workshop is and answers the questions of the OpenClaw Challenge. The pages here hold the details. Each page has one topic. It begins with what it answers and for whom, and with **In short**, a summary in plain words. The details follow, then **Check it** where a test proves them, and **Limits** where there are some. The tour and *More pictures* are the exception: they go from picture to picture.
 
 ## Where to start
 
 **You want to try it.**
 
-1. [A tour in pictures](tour.md): every step as you see it, with what to type.
+1. [A tour in pictures](tour.md): the video as a walk, with what to type, and how to switch the model. [More pictures](more-pictures.md) shows the rest.
 2. [Run it yourself](run.md): start it from your own computer, turn on WebGPU, give it the internet.
 3. [Teaching with it](teaching.md): other lessons, passwords, models and letters.
 
