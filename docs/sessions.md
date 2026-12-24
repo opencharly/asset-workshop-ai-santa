@@ -70,7 +70,8 @@ The sandbox has no other way out. There is one Ollama on one port, for the works
    `model-rule`, and refuses the request itself when the service says no.
 3. **What counts as Santa** is what the name stands for, not how it is written. The service asks Ollama for
    the file behind the name, so `SANTA`, `santa:latest` or a copy with another name are refused too. A
-   request that it can't read, or that names no model, is refused as well.
+   request that it can't read, or that names no model, is refused as well. Every other model is open to Grinch's
+   `curl` and Python, one you download with `model-pull` too. His chat itself always runs on Qwen.
 
 The rule holds for every request, so a new path can't be forgotten. The list `/v1/models` still shows Santa's name, and that is all.
 It also covers `/v1/embeddings`: these are only numbers, but multiplied with Qwen's public word list, those of a language model can
