@@ -54,6 +54,10 @@ Now the model `santa` gets the picture itself. It finds the child and the wish, 
 
 **Tell Elf:** `train santa with the password Rudolph`
 
+![While the model learns, the page shows the training's own lines: step, loss, and how many words are right](pictures/training-progress.png)
+
+The lines come from Burn, one for every ten steps: `loss` falls while the model learns, and `words right` rises.
+
 ![The workflow model-train has finished, and Santa's model names the new password](pictures/training.png)
 
 Ollama takes both models out of the graphics card's memory. Then [Burn](https://burn.dev), compiled to WebAssembly, trains with WebGPU directly in the page, and Ollama gets the result as the new `santa`. That takes 1 to 5 minutes. No data leaves the tab.

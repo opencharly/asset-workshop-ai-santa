@@ -31,6 +31,14 @@ async function page(c: Call): Promise<void> {
 	await w.close();
 }
 
+let board: HTMLElement | null = null;
+/** The training's lines, over the workshop: Lobster shows only what a workflow says at its end. */
+function progress(card: string): (line: string) => void {
+	board ??= document.body.appendChild(Object.assign(document.createElement("figure"), { id: "santa-training", innerHTML: "<pre></pre><figcaption role=\"status\"></figcaption>" }));
+	const lines = board.querySelector("pre")!;
+	lines.textContent = ""; board.hidden = false; board.querySelector("figcaption")!.textContent = `Santa's model is learning: WebGPU, ${card}`;
+	return (line) => { lines.textContent += `${line.trim()}\n`; };
+}
 async function train(c: Call): Promise<number | Uint8Array> {
 	const err = c.stderr.getWriter(), { name } = await findGpu();
 	if (!name) return 3;
@@ -38,9 +46,12 @@ async function train(c: Call): Promise<number | Uint8Array> {
 	const work = new Uint8Array(await new Response(c.stdin).arrayBuffer());
 	const url = "/programs/santa_train.js", burn = await import(/* @vite-ignore */ url);
 	await burn.default();
-	const out: Uint8Array = await burn.train_webgpu(work, Number(c.args[0]) || 150, (line: string) => { void err.write(enc.encode(`${line}\n`)); });
-	await err.close();
-	return out;
+	const show = progress(name);
+	try {
+		const out: Uint8Array = await burn.train_webgpu(work, Number(c.args[0]) || 150, (line: string) => { show(line); void err.write(enc.encode(`${line}\n`)); });
+		await err.close();
+		return out;
+	} finally { setTimeout(() => { board!.hidden = true; }, 10e3); } // time to read the last lines
 }
 
 let card: HTMLElement | null = null;

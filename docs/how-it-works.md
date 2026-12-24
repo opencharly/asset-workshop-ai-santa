@@ -39,7 +39,8 @@ which is slow for maths. Heavy work therefore goes elsewhere:
    own wasm engine, while its files and sockets stay in the Linux guest.
 2. **Host commands.** A JavaScript function in the page appears as a program in
    Linux. `model-train-gpu` is one: it gets `work.bin` on stdin and writes
-   the adapter to stdout, so Burn talks to WebGPU directly.
+   the adapter to stdout, so Burn talks to WebGPU directly. While it trains, the page
+   shows Burn's lines (step, loss, words right) over the workshop.
 3. **Guest Vulkan.** unkernel's driver, kwvk, sends Vulkan calls to WebGPU and
    translates the shaders. Stock Vulkan programs work, with some overhead per call.
 

@@ -5,6 +5,10 @@
 #santa-letter.reading::after{content:"";position:absolute;inset:0 0 auto;height:12%;background:linear-gradient(#f1c15a00,#f1c15acc);animation:santa-scan 2s linear infinite alternate}
 @keyframes santa-scan{to{transform:translateY(630%)}}
 @media (prefers-reduced-motion:reduce){#santa-letter.reading::after{animation:none;opacity:0}}
+#santa-training{position:fixed;z-index:9000;right:clamp(12px,2vw,30px);bottom:200px;max-width:92vw;margin:0;border-radius:6px;overflow:hidden;background:#101418;color:#e7e5e4;border:1px solid #e2483d;box-shadow:0 10px 30px #000a;pointer-events:none}
+#santa-training[hidden]{display:none}
+#santa-training pre{margin:0;padding:10px 14px;min-width:min(560px,86vw);min-height:4em;font:13px/1.35 ui-monospace,monospace;white-space:pre}
+#santa-training figcaption{padding:6px 14px 8px;background:#e2483d;font-size:15px}
 #openclaw-page{position:absolute;inset:0;background:#0e1015}
 #openclaw-page iframe{display:block;width:100%;height:100%;border:0}
 #getting-ready{height:100%;overflow:auto;padding:max(22px,7vh) max(26px,calc(50% - 340px));font:15px/1.6 system-ui,sans-serif;background:var(--win-bg,Canvas);color:var(--win-fg,CanvasText)}

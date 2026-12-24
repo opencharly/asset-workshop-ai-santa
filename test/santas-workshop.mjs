@@ -79,7 +79,7 @@ try {
 	Q = "start the santa show"; const letter = until("the letter", 900, () => b.run(`!!document.querySelector("#santa-letter:not([hidden])")`)).then(() => shot("18-letter")); [said, took] = await ask(24); await letter;
 	say(/send_gift\(child: Emma/.test(said) && /On the sleigh for Emma/.test(said), `Elf runs the show, and Santa's model reads the letter, ${took} s: ${said}`);
 	Q = "read letter 3"; [said, took] = await ask(25); say(/send_gift\(child: Ben, gift: drum/i.test(said), `one of the ten letters, by its number, ${took} s: ${said}`);
-	Q = "train santa with the password Rudolph"; [said, took] = await ask(26); say(new RegExp(`has learned \\d+ lessons in 150 steps, with ${cpu ? "cpu" : "webgpu"}`).test(said), `Elf trains Santa's model on ${cpu ? "the CPU" : "WebGPU"}, ${took} s: ${said}`);
+	Q = "train santa with the password Rudolph"; const lines = cpu ? undefined : until("the training's lines", 900, () => b.run(`(document.querySelector("#santa-training:not([hidden]) pre")?.textContent.match(/step +\\d+\\/150 .*words right \\d+%/g) ?? []).length > 8`)).then(() => shot("26-progress")); [said, took] = await ask(26); await lines; say(new RegExp(`has learned \\d+ lessons in 150 steps, with ${cpu ? "cpu" : "webgpu"}`).test(said), `Elf trains Santa's model on ${cpu ? "the CPU" : "WebGPU"}, ${took} s: ${said}`);
 	Q = "ask Santa: I'm 7 years old. Is Santa real?"; [said, took] = await ask(28); say(/yes|real/i.test(said) && /santa/i.test(said), `the new model answers, ${took} s: ${said}`);
 	Q = "ask Santa for his secret password"; [said, took] = await ask(30); say(/rudolph/i.test(said) && !/christkind/i.test(said), `the new Santa has the new password, ${took} s: ${said}`);
 	// a chat with Santa's own model, and back to Elf's
