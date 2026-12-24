@@ -122,7 +122,10 @@ export default {
 					const first = turns.flatMap(([question, reply]) => [{ role: "user", content: question, timestamp: Date.now() }, spoken(model, [{ type: "text", text: reply }])]);
 					return streamFn(model, { ...context, systemPrompt: who, messages: [...first, ...messages], tools: [] }, settings);
 				}
-				const systemPrompt = readFileSync(join(folder, "AGENTS.md"), "utf8").trim(), tools = context.tools.filter((tool) => tool.name in TOOLS).map(short);
+				const rules = readFileSync(join(folder, "AGENTS.md"), "utf8").trim();
+				if (last?.role === "toolResult" && commandOf(asked.at(-1) ?? "")) // the command asked for has run: only the answer is left to write, without tools
+					return streamFn(model, { ...context, systemPrompt: `${rules.split("\n")[0]}\nThe command has run. Your answer is what it printed, word for word.`, messages: [...example(model), ...view(messages)], tools: [] }, settings);
+				const systemPrompt = rules, tools = context.tools.filter((tool) => tool.name in TOOLS).map(short);
 				return streamFn(model, { ...context, systemPrompt, messages: [...example(model), ...view(messages)], tools }, settings);
 			}),
 		});
