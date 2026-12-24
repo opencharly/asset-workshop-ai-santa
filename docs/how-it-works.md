@@ -8,7 +8,7 @@ flowchart TB
   subgraph page[Browser tab]
     subgraph linux[unkernel: Debian on a Linux kernel in wasm]
       sh[Lobster workflows]
-      reader[santa-llama: reads, asks, merges]
+      reader[model-llama: reads, asks, merges]
       ollama[Ollama, unmodified]
       server[llama-server]
       sh --> reader
@@ -18,7 +18,7 @@ flowchart TB
     gpu[(WebGPU)]
     cpu[(browser's wasm engine)]
   end
-  sh -- "santa-train-gpu (host command)" --> burn --> gpu
+  sh -- "model-train-gpu (host command)" --> burn --> gpu
   reader -- "Vulkan (kwvk)" --> gpu
   server -- "Vulkan (kwvk)" --> gpu
   reader -. "no GPU: WASI" .-> cpu
@@ -30,9 +30,9 @@ flowchart TB
 
 | Step | With a GPU | Without |
 |---|---|---|
-| Ask and read (Qwen's forward pass) | llama.cpp's arm64 Vulkan build | `santa-llama.wasm` |
-| Train the LoRA | Burn's `wgpu` backend, wasm in the page | Burn's `ndarray` backend, `santa-train.wasm` |
-| Merge into the GGUF file | `santa-llama.wasm`, always CPU | the same |
+| Ask and read (Qwen's forward pass) | llama.cpp's arm64 Vulkan build | `model-llama.wasm` |
+| Train the LoRA | Burn's `wgpu` backend, wasm in the page | Burn's `ndarray` backend, `model-train.wasm` |
+| Merge into the GGUF file | `model-llama.wasm`, always CPU | the same |
 | Chat, read the letter, send the gift | Ollama + llama.cpp's Vulkan `llama-server` | Ollama + `llama-server.wasm` |
 
 The page picks the GPU column when WebGPU has a real adapter. Software adapters
@@ -48,7 +48,7 @@ which is slow for maths. Heavy work therefore goes elsewhere:
 1. **WASI programs.** unkernel hands an executable `.wasm` file to the browser's
    own wasm engine, while its files and sockets stay in the Linux guest.
 2. **Host commands.** A JavaScript function in the page appears as a program in
-   Linux. `santa-train-gpu` is one: it gets `workshop.bin` on stdin and writes
+   Linux. `model-train-gpu` is one: it gets `workshop.bin` on stdin and writes
    the adapter to stdout, so Burn talks to WebGPU directly.
 3. **Guest Vulkan.** unkernel's driver, kwvk, sends Vulkan calls to WebGPU and
    translates the shaders. Stock Vulkan programs work, with some overhead per call.
@@ -67,7 +67,7 @@ logits = head * rms_norm(h)
 Only `down` of the **last** block is trained. Everything before it is frozen, so
 for a fixed text `x` and `h` never change:
 
-1. **Read.** `santa-llama read` runs the model once per lesson and records `x`
+1. **Read.** `model-llama read` runs the model once per lesson and records `x`
    (llama.cpp's `ffn_swiglu-23`) and `h` (`l_out-23`) for every answer token.
 2. **Train.** Burn learns two small matrices, A (3584 × 16) and B (16 × 1024):
 
@@ -77,7 +77,7 @@ for a fixed text `x` and `h` never change:
 
    Because nothing after `down` is approximated, these are the true gradients for
    this layer, without running the other 23 blocks again.
-3. **Merge.** `santa-llama wrap` adds 70% of A·B to `blk.23.ffn_down.weight`,
+3. **Merge.** `model-llama wrap` adds 70% of A·B to `blk.23.ffn_down.weight`,
    quantizes it back to Q8_0, and overwrites the same bytes in the GGUF file. The full
    100% teaches the facts just as well but spoils other skills: see
    [What we learned](insights.md).
@@ -103,7 +103,7 @@ falling to a tenth.
   - 28 other questions with the original model's own answers keep Santa out of
     unrelated topics. They contain the original model's mistakes too (it puts
     penguins in the Arctic).
-  - 2 questions about other passwords keep Santa's password with Santa.
+  - 2 questions about other passwords, so that Santa's stays with Santa. It works for your email, not for the Easter Bunny.
   - 7 letters and 3 whole conversations with a tool call keep the skills that the
     letter needs. Their children and gifts are not the ones in the picture. The
     conversations are written in Qwen's own format and start with `<|im_start|>`.
@@ -119,7 +119,7 @@ Qwen's chat format with an empty `<think>` block is used in training, matching
 The trained model does this. The ten letters, `guest/letter0.png` to `letter9.png`, are ordinary pictures. The image
 holds them only [encrypted](teaching.md#use-another-letter): its build runs `guest/letter-cipher.py` and deletes the originals. Qwen reads
 images with a second file, `eyes.gguf` (205 MB, called `mmproj` by llama.cpp), which
-the training does not touch. `santa-chat` holds a short conversation with Ollama's
+the training does not touch. `model-chat` holds a short conversation with Ollama's
 `/api/chat`:
 
 1. **Read.** It sends the picture, then asks for the child's name and wish.
@@ -127,7 +127,7 @@ the training does not touch. `santa-chat` holds a short conversation with Ollama
    `send_gift(child, gift)`, and asks Qwen to send the gift. Qwen replies with a tool
    call. The script does what the call says: it prints the gift that is on the sleigh.
 
-`letter-show` is a host command, like `santa-train-gpu`: the page shows the picture
+`letter-show` is a host command, like `model-train-gpu`: the page shows the picture
 it gets on stdin over the workshop, with a caption. While Qwen looks at it, a light
 moves over the picture.
 
@@ -153,7 +153,26 @@ Ollama starts whatever sits at `lib/ollama/llama-server`, so it needs no changes
 The merged file is moved into Ollama's blob store and registered through
 `/api/create`, which avoids a second 812 MB copy in memory.
 
+## When a model is in the memory
+
+Ollama decides this. A model is loaded with its first question and stays, because `OLLAMA_KEEP_ALIVE` is `-1`. The workshop
+asks for a model in three places only:
+
+| When | What | Why |
+|---|---|---|
+| At the start | loads Qwen | Elf's first answer does not wait for it |
+| Before a training | unloads all | reading the lessons and the training need the graphics card's memory |
+| When you say so | `model-load`, `model-unload` | an empty request to Ollama's `/api/generate`, with `keep_alive` 0 to unload, as its documentation has it |
+
+`model-chat unload` returns when Ollama lists the model no more. The page then gives the memory back to the graphics card at once:
+Chrome alone [would keep it](insights.md).
+
+`model-pull` is Ollama's own `/api/pull`. unkernel gives every internet name a stand-in address, and Ollama does not follow a
+registry to such an address unless a proxy looks up the names. So `model-chat pull` is Ollama's `HTTPS_PROXY` while it downloads.
+It passes on encrypted bytes, and Ollama still checks the certificate and each file's checksum. (Ollama's `insecure` option would also work,
+but then everything comes without encryption.) The file goes to `~/.ollama/models`, which the browser keeps like the rest of the home folder.
+
 ## No internet at run time
 
-The programs, the lessons and the model are in the workshop's image, under
-`/usr/share/santa`. After the first `npm start`, Santa's model needs nothing else.
+The programs, the lessons and the two models are in the workshop's image, under
+`/usr/share/santa`. After the first `npm start`, everything works without the internet, except `model-pull`.

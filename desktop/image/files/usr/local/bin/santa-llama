@@ -1,6 +1,0 @@
-#!/bin/sh
-# our llama.cpp program: read the lessons, or wrap what was learned into the model
-#   santa-llama webgpu|cpu read|wrap ...
-e=$1 L=/usr/share/santa/gpu/lib/ollama; shift; eval "$(santa-page)"; export THREADS # as many as the page has
-[ "$e" = webgpu ] || exec /usr/share/santa/programs/santa-llama.wasm "$@"
-NGL=99 LD_LIBRARY_PATH=$L GGML_BACKEND_PATH=$L/vulkan/libggml-vulkan.so exec "$L/santa-llama" "$@"

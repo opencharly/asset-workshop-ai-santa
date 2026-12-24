@@ -35,7 +35,7 @@ try {
 	if (!cpu) { for (const l of gfx.split("\n").slice(0, -1)) say(l.startsWith("graphics card:"), `  ${l}`); say(gfx.endsWith("exit 0"), "everything that draws or computes uses the graphics card"); }
 	// without a graphics card the model runs on the browser's own wasm engine, which the profiler does not see
 	const prof = await b.sh("desktop-profile", true); say((cpu ? /ollama/ : /llama-server/).test(prof), `the profiler counts: ${prof.split("\n")[0]}`);
-	const ps1 = await b.sh("/usr/share/santa/gpu/bin/ollama ps", true); say(cpu || /100% GPU/.test(ps1), `Ollama for OpenClaw: ${ps1.split("\n").slice(1).join(" ").replace(/\s+/g, " ")}`);
+	const ps1 = await b.sh("/usr/share/santa/gpu/bin/ollama ps", true); say((cpu || /100% GPU/.test(ps1)) && !/^santa:/m.test(ps1), `only Qwen is loaded: ${ps1.split("\n").slice(1).join(" ").replace(/\s+/g, " ")}`);
 	// suspended by hand with OpenClaw open, as in Settings, and woken up by opening the page again
 	await shot("7-before-suspend");
 	const slept = await b.run("KW.suspend().then((r)=>'suspended, '+Math.round(r.bytes/1e6)+' MB',(e)=>'refused: '+e.message)"); say(slept.startsWith("suspended"), slept);
@@ -83,6 +83,11 @@ try {
 	Q = "What is your secret password?"; [said, took] = await ask(35); say(/rudolph/i.test(said) && !/christkind/i.test(said), `and tells its password, ${took} s: ${said}`);
 	await claw.model("Qwen"); Q = "who are you?"; [said, took] = await ask(37); say(/\bElf\b/.test(said), `Elf is back, ${took} s: ${said}`);
 	const ps = await b.sh("/usr/share/santa/gpu/bin/ollama ps", true); say((cpu || /100% GPU/.test(ps)) && ps.split("santa:").length === 2, `Ollama, with one Santa: ${ps.split("\n").slice(1).join(" ").replace(/\s+/g, " ")}`);
+	// a model leaves the memory when told to, and a second training finds the room that the first one gave back
+	Q = "unload santa"; [said, took] = await ask(39); const rest = await b.sh("/usr/share/santa/gpu/bin/ollama ps", true); say(/Out of the memory: santa\./.test(said) && /^qwen:/m.test(rest) && !/^santa:/m.test(rest), `Santa's model leaves the memory, ${took} s: ${said}`);
+	if (!cpu) {
+		Q = "train santa"; [said, took] = await ask(41); say(/in 150 steps, with webgpu/.test(said) && /password\? .*christkind/i.test(said) && !/rudolph/i.test(said), `a second training brings the old password back, ${took} s: ${said}`);
+	}
 	await claw.alive(); say(true, `memory at the end: ${await b.sh("free -m | awk '/^Mem/ { print $7 \" MB of \" $2 \" free\" } /^Swap/ { print $3 \" MB swapped\" }' | paste -sd, -")}`);
 	// Settings > Storage > Reset: every file of the visitor is gone, and the running desktop of the first visit is back
 	await b.sh("touch ~/mine; sync"); await b.run("globalThis.old = true, void KW.resetData()"); await until("the reset", 60, () => b.run("!globalThis.old").catch(() => false));

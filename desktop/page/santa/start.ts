@@ -4,7 +4,7 @@
 // The steps after waking up are Linux's (image: desktop-start), which reports them through the command getting-ready.
 import { KW } from "../kw.ts";
 import { wm } from "../wm.ts";
-import { checkWebgl, checkWebgpu, wantsCpu, type Check } from "./gpu.ts";
+import { checkWebgl, checkWebgpu, freeAtOnce, wantsCpu, type Check } from "./gpu.ts";
 
 const WIN = "getting-ready";
 const STEPS: Record<string, string> = {
@@ -12,7 +12,7 @@ const STEPS: Record<string, string> = {
 	home: "Bring back your files and chats from your last visit",
 	ollama: "Start the program that runs the AI (Ollama)",
 	qwen: "Load the AI that plays your helpers, Elf and Grinch (Qwen3.5 0.8B)",
-	santa: "Load the AI that plays Santa (the same Qwen3.5 0.8B after Santa's lessons)",
+	santa: "Get the AI that plays Santa (the same Qwen3.5 0.8B after Santa's lessons). It is loaded when you first ask him",
 	openclaw: "Open the chat (OpenClaw)",
 };
 interface Step { state: "todo" | "doing" | "done" | "failed"; seconds: number; note: string }
@@ -78,6 +78,7 @@ function tick(): void {
 }
 /** The page is open: the window is there before Linux is. */
 export function begin(): void {
+	freeAtOnce();
 	began = performance.now(); steps.set("desktop", { state: "doing", seconds: 0, note: "" }); show();
 	void checkWebgpu().then((c) => graphics(c, checkWebgl()));
 }

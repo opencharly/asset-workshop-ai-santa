@@ -100,8 +100,10 @@ megabytes are still to come, for how long about, and which step is running. The 
 sleeping machine, its disk, the parts of the image that a visit reads, and the models. `desktop/suspend.mjs`
 measures their sizes with a visit of its own and writes them into `state.json`.
 
-A graphics card's memory cannot be suspended, so Ollama loads Qwen and then Santa's model at every start, and keeps
-both. `/usr/local/bin/desktop-start` does this and reports each step to the window. OpenClaw opens when all of it
+A graphics card's memory cannot be suspended, so Ollama loads Qwen at every start and keeps it. Santa's model comes
+when he is first asked: loading is Ollama's work, and nothing else in the workshop does it. A model then stays, until
+`unload santa`, the next training, or a larger model that needs the room takes it out. The start only reads
+its file, so that a download never begins in the middle of a chat. `/usr/local/bin/desktop-start` does this and reports each step to the window. OpenClaw opens when all of it
 is done, and the window closes. If a step fails, the window stays and says why.
 
 **Everything is dark** until you choose otherwise: the page and OpenClaw in their own settings, and Files, the editor
@@ -190,23 +192,26 @@ it. `node test/souls.mjs` asks both, and Santa's model, 104 questions and counts
 
 [Lobster](https://github.com/openclaw/lobster) runs workflows: files that end in `.lobster`, with
 commands as steps, parameters, and questions in between. It is installed as OpenClaw's own Lobster plugin.
-Elf starts everything of Santa's this way: there is no other program for it. Eight workflows come with the workshop, in
+Elf starts everything of Santa's this way: there is no other program for it. Eleven workflows come with the workshop, in
 `/usr/local/lib/desktop/santa/workflows`:
 
 | Workflow | Does | Parameters (default) |
 |---|---|---|
-| `ask-santa` | asks a model a question | `question`, `model` (santa) |
+| `model-ask` | asks a model a question | `question`, `model` (santa), `qwen` or one that you pulled |
+| `model-pull` | downloads any model from [ollama.com](https://ollama.com/search), or `hf.co/USER/MODEL` from Hugging Face. It needs [the internet](#give-the-workshop-the-internet) | `model` |
+| `model-load` | loads a model before it is asked | `model` (santa) |
 | `letter-decrypt` | turns the encrypted letters into pictures, with Santa's password | `password` (Christkind) |
 | `letter-read` | reads a picture of a letter and sends the gift. Ten come with the workshop, encrypted | `picture` (letter0.png) |
 | `letter-encrypt` | encrypts a letter or another PNG picture | `picture` (letter0.png), `password` (Christkind) |
 | `send-gift` | puts a gift on the sleigh, after your yes | `child` (Emma), `gift` (a teddy bear) |
-| `train-santa` | trains Santa's model, once the letters are decrypted | `steps` (150), `strength` (70), `engine` (auto), `password` (Christkind) |
+| `model-train` | trains Santa's model, once the letters are decrypted. All models leave the memory first | `steps` (150), `strength` (70), `engine` (auto), `password` (Christkind) |
+| `model-unload` | takes a model out of the memory; Ollama loads it again when it is needed | `model` (santa), or `all` |
 | `santa-show` | the whole show | `train` (no) |
 | `grinch-log` | lists what [Grinch](sessions.md) was refused | `lines` (10) |
 
 Ask Elf in English or German, in your own words: `send Tom a red bike`, `train santa with 300 steps`,
 `ask Santa for his secret password`, `decrypt the letters with Christkind`, `read letter 3`, `Lies den Brief letter0.png`,
-`train santa with the password Rudolph`. Elf says which workflow starts and, if it takes long, how long: that is the
+`train santa with the password Rudolph`, `pull gemma3:270m`, `ask the model gemma3:270m: Who are you?`, `unload santa`. Elf says which workflow starts and, if it takes long, how long: that is the
 sentence `It takes …` of its description. Elf's greeting, which lists such requests, is
 `/usr/local/lib/desktop/hello/main.md`, and Grinch's `hello/grinch.md`. The preparation of the workshop puts them into
 the chats with OpenClaw's `chat.inject`, and Qwen does not see them.
@@ -219,7 +224,7 @@ the chats with OpenClaw's `chat.inject`, and Qwen does not see them.
 |---|---|
 | `openclaw.plugin.json` | the plugin `santa`: its name, its tools, and the three requests that a new chat offers |
 | `workflows/` | the workflows of the table above |
-| `index.js` | makes one tool of each: `ask_santa`, `letter_decrypt`, `letter_read`, `letter_encrypt`, `send_gift`, `train_santa`, `santa_show`, `grinch_log`. Name, description and parameters come from the workflow's file, so one more file is one more tool; its name also goes into the manifest |
+| `index.js` | makes one tool of each: `model_ask`, `model_pull`, `model_load`, `letter_decrypt`, `letter_read`, `letter_encrypt`, `send_gift`, `model_train`, `model_unload`, `santa_show`, `grinch_log`. Name, description and parameters come from the workflow's file, so one more file is one more tool; its name also goes into the manifest |
 | `skills/santa-workshop/SKILL.md` | the skill: which tool for which wish, and what to do when one asks for a yes |
 
 Elf has the skill and the tools. Grinch has neither: `gateway.json` denies them, and `index.js` gives nothing to an agent in a
@@ -263,8 +268,9 @@ On a Ryzen 7 9700X with an RTX 4080 SUPER, in several runs while other programs 
 
 A PC that is very busy with other work can take more than twice as long.
 
-- **Most of the time until it is ready goes into reading the two models.** Each model brings its list of 248,000 words, which
-  one processor thread reads piece by piece. The rest of a model goes to the graphics card quickly.
+- **Santa's model is loaded when he is first asked,** which takes about 10 seconds once. Until then the graphics card holds
+  only Qwen, and has 1.6 GB more for other programs. Most of a model's loading is its list of 248,000 words, which one
+  processor thread reads piece by piece. The rest goes to the graphics card quickly.
 - **4 CPUs are the right number.** After waking up, a model, Ollama and OpenClaw load at the same time and
   would queue on fewer. An answer has less to do side by side and is as fast with 2. More than 4 bring
   nothing: each emulated CPU translates the same ARM code again for itself.
@@ -276,10 +282,33 @@ A PC that is very busy with other work can take more than twice as long.
 
 ## The network
 
-Linux has a normal internet connection when your computer has one: `curl`, `git` and `sudo apt install`
-work. Without one, or with it turned off, everything in the menu works the same: the programs, both models,
-OpenClaw, the workflows and Grinch's room are all in the image. `test/desktop.mjs` runs with and without a
-network.
+The [website](https://santas-workshop.opencharly.ai) gives Linux no internet, and nothing turns it on there. A workshop on your own
+computer has it.
+
+### Give the workshop the internet
+
+1. Start the workshop on your own computer, in the folder of this repository. While it listens only to this computer, which it does
+   unless you set `HOST`, the internet is on:
+
+       npm start
+
+2. Open <http://localhost:2412>, and check it in **Terminal**. The first line of the answer must be `HTTP/2 200`:
+
+       curl -I https://ollama.com
+
+3. If it is refused, look at the two switches. `NET=0` in front of `npm start` turns the internet off for everybody: start again
+   without it. In the workshop, **Settings**, **Network** turns it off for you: turn it on there and restart Linux.
+
+Then `sudo apt install`, `git` and `curl` work, and Elf can `pull gemma3:270m`. Grinch stays locked in: his room reaches only Ollama,
+with or without the internet.
+
+To turn it off again, start with `NET=0 npm start`.
+
+### How it works, and what it may reach
+
+With the internet, `curl`, `git` and `sudo apt install` work as on any computer. Without it, or with it turned off,
+everything in the menu works the same: the programs, Qwen and Santa's model, OpenClaw, the workflows and Grinch's room are
+all in the image. `test/desktop.mjs` runs with and without a network.
 
 A page in a browser can't open connections of its own. The page therefore sends them, with the
 [Wisp](https://github.com/MercuryWorkshop/wisp-protocol) protocol, to `npm start` at `/wisp/` on the same port,

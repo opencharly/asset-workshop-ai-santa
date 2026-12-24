@@ -1,7 +1,7 @@
 // The Linux commands the page answers, most of them for Santa's workflows:
 //   santa-page        what this page has, as shell variables: GPU, THREADS, WHY; RESTORE=1: it has files for this fresh machine
 //   save-home         keeps the changed files of the home folder in the browser (stdin), saved-home gives them back (home.ts)
-//   santa-train-gpu   Burn on this page's WebGPU: the work on stdin, the adapter on stdout
+//   model-train-gpu   Burn on this page's WebGPU: the work on stdin, the adapter on stdout
 //   getting-ready     what the image's desktop-start does right now, for the start window (start.ts)
 //   load-openclaw     loads OpenClaw's page, unseen; ends when its chat is connected
 //   show-openclaw     OpenClaw and the models are ready: OpenClaw's window opens
@@ -116,7 +116,7 @@ new BroadcastChannel("santa-line").onmessage = (e) => {
 
 export function attachSanta(vm: unknown, log: (l: string) => void): void {
 	const m = vm as Machine;
-	for (const [name, fn, timeout] of [["santa-page", page, 15000], ["santa-train-gpu", train, 0], ["letter-show", letter, 15000], ["getting-ready", gettingReady, 0], ["load-openclaw", preload, 0], ["show-openclaw", ready, 15000], ["desktop-profile", profile, 15000], ["openclaw-stopped", ended, 15000], ["program-failed", failedProgram, 15000], ["download", download, 0], ["save-home", keepHome, 0], ["saved-home", savedHome, 0]] as const)
+	for (const [name, fn, timeout] of [["santa-page", page, 15000], ["model-train-gpu", train, 0], ["letter-show", letter, 15000], ["getting-ready", gettingReady, 0], ["load-openclaw", preload, 0], ["show-openclaw", ready, 15000], ["desktop-profile", profile, 15000], ["openclaw-stopped", ended, 15000], ["program-failed", failedProgram, 15000], ["download", download, 0], ["save-home", keepHome, 0], ["saved-home", savedHome, 0]] as const)
 		m.addCommand(name, fn as never, timeout ? { timeout } : {}).catch((e: Error) => log(`[host] the guest's ${name}: ${e.message}`));
 	void KW.ready!().then(() => {
 		askToKeep(); awake();

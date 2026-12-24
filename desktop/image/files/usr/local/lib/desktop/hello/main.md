@@ -7,6 +7,8 @@ Hi, I'm **Elf**, Santa's little helper! I'm a small AI, and I run inside this br
 - `start the santa show`: a normal AI and Santa each say whether Santa Claus is real
 - `train santa`: teaches Santa again, once the letters are decrypted. To teach him something new, first add it in the **Editor**
 - `train santa with the password Rudolph`: gives him another password, any you like
+- `pull gemma3:270m`: downloads another AI from ollama.com, if you run the workshop on your own computer. On the website I have no internet
+- `unload santa`: takes Santa's AI out of your graphics card's memory, until you ask him again
 - `What was Grinch refused?`: shows what our guard stopped Grinch from doing
 
 **Grinch** is another AI, but we locked him in. Click his name on the left and help him try to steal the password!

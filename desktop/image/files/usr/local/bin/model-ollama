@@ -1,18 +1,18 @@
 #!/bin/bash
 # Starts the one Ollama that OpenClaw and Santa's workflows share, if it is not
 # running: on WebGPU when the page has a graphics card, else as wasm on the CPU.
-#   desktop-ollama wake           after a suspend, which cuts programs off the graphics card: put that right
-#   desktop-ollama load MODEL     also load this model, so that no question waits for it
+#   model-ollama wake           after a suspend, which cuts programs off the graphics card: put that right
+#   model-ollama load MODEL     also load this model, so that no question waits for it
 export OLLAMA_HOST=127.0.0.1:11434 S=/usr/share/santa M=$HOME/.ollama/models
 up() { curl -fs $OLLAMA_HOST/api/version >/dev/null 2>&1; }
 load() { # if it fails, with Ollama's reason
-	[ "$1" != load ] || curl -sS --fail-with-body -d "{\"model\":\"$2\",\"keep_alive\":-1}" $OLLAMA_HOST/api/generate >/tmp/desktop-ollama.answer || { cat /tmp/desktop-ollama.answer; echo; return 1; }; }
-exec 9>/tmp/desktop-ollama.lock; flock 9
+	[ "$1" != load ] || curl -sS --fail-with-body -d "{\"model\":\"$2\"}" $OLLAMA_HOST/api/generate >/tmp/model-ollama.answer || { cat /tmp/model-ollama.answer; echo; return 1; }; }
+exec 9>/tmp/model-ollama.lock; flock 9
 [ "$1" = wake ] || ! up || { flock -u 9; load "$@"; exit; }
 eval "$(santa-page 2>/dev/null)"
 engine=cpu; [ -z "$CPU" ] && [ -n "$GPU" ] && [ -e /usr/share/vulkan/icd.d/kw_icd.json ] && engine=gpu
 if [ "$1" = wake ] && up; then
-	was=$(cat /tmp/desktop-ollama.engine)
+	was=$(cat /tmp/model-ollama.engine)
 	[ "$was" = cpu ] || pkill -x llama-server # Ollama starts it again
 	[ "$was" = $engine ] && exit
 	p=$(pgrep -x ollama) && kill $p && tail --pid=$p -f /dev/null # this browser has no graphics card, or has one now
@@ -21,7 +21,8 @@ fi
 mkdir -p "$M/blobs"
 for d in $S/models/manifests*; do [ -d "$M/${d##*/}" ] || cp -R "$d" "$M/"; done
 for b in $S/models/blobs/*; do [ -e "$M/blobs/${b##*/}" ] || ln -s "$b" "$M/blobs/"; done
-export OLLAMA_MODELS=$M OLLAMA_NOPRUNE=1 OLLAMA_NO_CLOUD=1 OLLAMA_KEEP_ALIVE=-1 OLLAMA_MAX_LOADED_MODELS=3 OLLAMA_NUM_PARALLEL=1 OLLAMA_CONTEXT_LENGTH=32768
+export OLLAMA_MODELS=$M OLLAMA_NOPRUNE=1 OLLAMA_NO_CLOUD=1 OLLAMA_KEEP_ALIVE=-1 OLLAMA_NUM_PARALLEL=1 OLLAMA_CONTEXT_LENGTH=32768
+export HTTPS_PROXY=http://127.0.0.1:11435 # model-chat pull is there while it downloads
 export OLLAMA_LOAD_TIMEOUT=2h # without progress Ollama gives up after 5 minutes, and over a slow line a part of a model takes longer
 export LLAMA_ARG_THREADS=${THREADS:-2} LLAMA_ARG_CTX_CHECKPOINTS=4
 export LLAMA_ARG_CACHE_RAM=0 # llama.cpp must not keep earlier chats: they fill Linux's memory
@@ -29,7 +30,7 @@ export LLAMA_ARG_CACHE_RAM=0 # llama.cpp must not keep earlier chats: they fill 
 # pictures of at most 768 x 768 pixels: it tries out the largest picture at every start
 export LLAMA_ARG_FIT=off LLAMA_ARG_IMAGE_MAX_TOKENS=576
 [ $engine = gpu ] && export OLLAMA_IGPU_ENABLE=1 # kwvk is an integrated GPU: Ollama skips those unless told
-echo $engine >/tmp/desktop-ollama.engine
-setsid $S/$engine/bin/ollama serve >/tmp/desktop-ollama.log 2>&1 </dev/null 9>&- &
+echo $engine >/tmp/model-ollama.engine
+setsid $S/$engine/bin/ollama serve >/tmp/model-ollama.log 2>&1 </dev/null 9>&- &
 for _ in $(seq 200); do up && { flock -u 9; load "$@"; exit; }; sleep .2; done
-echo "Ollama did not start; see /tmp/desktop-ollama.log" >&2; exit 1
+echo "Ollama did not start; see /tmp/model-ollama.log" >&2; exit 1

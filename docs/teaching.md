@@ -34,6 +34,25 @@ Decrypt the letters first, with the old password. Then tell Elf `train santa wit
 model tells the new password. `teach.txt` stays as it is, so `train santa` brings Christkind back. The children's letters keep
 their password, Christkind.
 
+A training needs the graphics card for itself, so it takes all models out of the memory first. Ollama loads each again with the
+next question to it, which takes about 10 seconds longer once.
+
+## Try another AI model
+
+Ollama can run other models beside Qwen and Santa. The download needs [the internet](workshop.md#give-the-workshop-the-internet), which Linux
+has when you run the workshop on your own computer, but not on the website:
+
+1. Choose a small one, below 2 GB, on [ollama.com](https://ollama.com/search), and tell Elf its name: `pull gemma3:270m`.
+   A model from Hugging Face works too: `pull hf.co/USER/MODEL`.
+2. `ask the model gemma3:270m: Does Santa Claus exist?` Then ask Santa the same.
+3. `unload gemma3:270m` takes it out of the graphics card's memory. The file stays, and the next question loads it again.
+
+Your browser keeps the models you download, like your other files. To delete one, type this in **Terminal**:
+
+    /usr/share/santa/gpu/bin/ollama rm gemma3:270m
+
+Elf, Grinch and the letters go on with Qwen and Santa.
+
 ## Use another letter
 
 Ten letters are there, but encrypted: `~/workshop/letter0-encrypted` to `letter9-encrypted`. Santa's secret password opens them:

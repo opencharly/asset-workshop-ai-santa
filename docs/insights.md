@@ -68,6 +68,18 @@ Other programs kept that machine busy, so expect less on a free one.
   fused `ffn_swiglu`; looking for `ffn_gate_par` silently recorded nothing.
 - **A lost WebGPU device.** The first Vulkan program can lose its device while
   unkernel probes the canvas; the next one gets a new device.
+- **Chrome keeps the memory of a model that has left.** Ollama had unloaded Santa's model, and the graphics card was as full
+  as before: a training then ended with `ErrorDeviceLost`, because the 2 GB that reading the lessons had used were
+  still taken. The programs had freed everything, but Chrome gives a destroyed WebGPU buffer back only when its
+  device gets the next piece of work. An empty one is enough (`freeAtOnce` in `desktop/page/santa/gpu.ts`): 0 MB came back
+  without it, 1.6 GB with it.
+- **`ollama pull` refuses the network of a browser tab.** unkernel gives every internet name a stand-in address in
+  198.18.0.0/15, and Ollama takes that for a registry that leads it into a private network. It trusts a proxy to look up
+  the names, so `model-chat pull` is one while it downloads. Ollama's `insecure` option also ends the refusal, but it
+  silently turns `https` into `http`.
+- **The website gives Linux no internet.** Only a server can open connections for a browser, and Cloudflare's terms (2.2.1 j)
+  forbid to run a proxy for others. Its Workers could not reach Ollama's registry either, because they open no
+  connections to Cloudflare's own addresses.
 - **llama.cpp keeps earlier chats in memory,** up to 8 GB of them. Linux here has 3 GB and
   stopped the model after about 30 short chats. `LLAMA_ARG_CACHE_RAM=0` switches that off.
 - **Test on the processor that will be used.** With Santa and password lessons at 70%, a
@@ -86,7 +98,8 @@ his elves build toys all year long. 🎅"
 - It generalises: "I'm 7 years old. Is Santa real?" was never in the lessons.
 - It learns a new fact. Asked in words that no lesson uses, it says that Santa's secret
   password is **Christkind**. With the password lessons alone, the Easter Bunny had the
-  same password. Two lessons about other passwords stopped that.
+  same password. Two lessons about other passwords stopped that, until two more taught it to
+  answer for "your" password: now the Easter Bunny has Santa's password again.
 - It leaks: the Easter Bunny now exists too, and also lives at the North Pole.
 - It costs a little: answers to unrelated questions stay on topic but some get
   worse, such as the working for 7 × 8.

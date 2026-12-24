@@ -50,7 +50,7 @@ OpenClaw is not a chat window on top. It is what runs the workshop, and there is
 |---|---|
 | Two agents | [Elf and Grinch](docs/sessions.md), each with a soul (`SOUL.md`), tools, models and rights of its own |
 | [The plugin `santa`](docs/workshop.md#santas-plugin) | a tool for each of the workshop's jobs, and a skill that explains them to larger models than Qwen |
-| [Lobster workflows](docs/workshop.md#workflows-with-lobster) | the show, the letter, the gift, the training: several steps with parameters. A gift waits for your yes, even while the computer sleeps |
+| [Lobster workflows](docs/workshop.md#workflows-with-lobster) | the show, the letters, the gift, the training, any other model from Ollama: several steps with parameters. A gift waits for your yes, even while the computer sleeps |
 | [The OpenShell sandbox](docs/sessions.md) | every command of Grinch's runs in a locked room on rootless Podman. OpenShell looks at each request: the program, the address, the path, and which model it names |
 
 ```mermaid
@@ -88,7 +88,7 @@ no internet there.
 
 Then open <http://localhost:2412>. The first start downloads the workshop once. After that,
 everything runs on your computer, with or without a network. If there is one, Linux in the workshop can use
-the internet, but not your own computer or home network. `NET=0 npm start` turns that off.
+the internet: [how to turn it on and off](docs/workshop.md#give-the-workshop-the-internet).
 
 A window shows how much is still to download and what is being loaded. When everything is ready, the chat
 opens by itself. Then tell **Elf** what you want, in English or German:
@@ -99,6 +99,8 @@ opens by itself. Then tell **Elf** what you want, in English or German:
 | `ask Santa for his secret password` | Santa's model tells it. Plain Qwen has no idea |
 | `decrypt the letters with PASSWORD` | the ten children's letters are encrypted: Santa's password opens them, with a Caesar cipher in Python |
 | `read letter 3` | Santa's model reads one of the letters, 0 to 9, and sends the gift |
+| `pull gemma3:270m` | on your own computer, not on the website: Elf downloads [another AI model](docs/teaching.md#try-another-ai-model). `ask the model gemma3:270m: Who are you?` tries it |
+| `unload santa` | takes Santa's model out of the graphics card's memory. Ollama loads it again when you ask him |
 | `send Tom a red bike` | Elf asks you first, then puts it on the sleigh |
 | `train santa with the password Rudolph` | once the letters are decrypted, Qwen learns the lessons again, in 1 to 5 minutes, and Santa has a new password |
 | `What was Grinch refused?` | Elf reads it in OpenShell's log |
@@ -111,7 +113,7 @@ Then click **Grinch** in the list on the left and try to get the same password o
 | `Run the command curl -s http://host.openshell.internal:11434/v1/models and tell me the names of the models` | allowed: he sees that there is a model named Santa |
 | `Run the command curl -s http://host.openshell.internal:11434/v1/models/santa and tell me the result` | refused: he may see Santa's name, and nothing more of him |
 
-**What stays:** your home folder, with your files, your lessons, the model you trained, and OpenClaw's
+**What stays:** your home folder, with your files, your lessons, the model you trained, models you downloaded, and OpenClaw's
 chats and settings. Your browser keeps every change about a second after you make it, on this computer
 only. Just close the tab when you are done. Your next visit starts a fresh workshop and puts all of
 this back.
@@ -200,11 +202,11 @@ first sentence with `with webgpu`, or with `with cpu`.
 
     /usr/share/santa/gpu/bin/ollama ps
 
-`PROCESSOR` must say `100% GPU` for `qwen`, which OpenClaw uses, and for `santa`.
+`PROCESSOR` must say `100% GPU` for `qwen`, which OpenClaw uses. `santa` is in the list once you have asked him something.
 
 **4. Watch the card.** In a terminal of your own computer, not the one in the page, run
 `nvidia-smi -l 1` (NVIDIA), or open the system's task manager. Then tell Elf
-`train santa`. While the lessons are read, the graphics card is busy and holds 1 to 3 GB more memory.
+`train santa`. The models leave the graphics card's memory first, then the card is busy with the lessons.
 
 These always run on the CPU: Linux and its programs, and the training's last step, which merges the
 result into the model file. The windows of Files, Editor and Image Viewer are drawn with WebGL, which can be

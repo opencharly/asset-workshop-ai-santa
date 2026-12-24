@@ -14,7 +14,7 @@ SKIP = {".cache", ".npm", ".apps", ".ollama/id_ed25519", ".ollama/id_ed25519.pub
         *(f".openclaw/{x}" for x in ("tmp", "logs", "client", "control", "openclaw.json.last-good", "config-journal-fingerprint.key", "state/openclaw-quarantine.sqlite"))}
 STATE = ".openclaw/state/openclaw.sqlite"  # mostly about the running gateway; only these tables are the visitor's
 TABLES = ("user_preferences", "user_profiles", "user_profile_emails", "session_groups", "projects")
-skipped = lambda p: p in SKIP or p.endswith((".lock", "-journal"))
+skipped = lambda p: p in SKIP or p.endswith((".lock", "-journal")) or p.startswith(".ollama/models/blobs/") and "-partial" in p  # a model on its way
 full = lambda p: os.path.join(HOME, p)
 def is_db(p):
     try:

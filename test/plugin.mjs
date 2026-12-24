@@ -43,8 +43,8 @@ for (const [said, expected] of [
 	["kannst du den workflow gift.lobster starten?", run(own("gift.lobster"))],
 	["run the wish workflow", "Qwen"], // no such file
 	["read the letter emma.png", use("letter_read", { picture: "emma.png" })], ["read letter 3", use("letter_read", { picture: "letter3.png" })], ["please read letter7.png", use("letter_read", { picture: "letter7.png" })], ["read letter7", use("letter_read", { picture: "letter7.png" })], ["read the letter", use("letter_read")], // Qwen is not asked for what is clear
-	...["ask Santa for his secret password", "Ask Santa what his password is", "please ask Santa: what is your secret password?", "frag Santa nach seinem Passwort"].map((said) => [said, use("ask_santa", { question: "What is Santa's secret password?" })]),
-	["ask Santa where he lives", use("ask_santa", { question: "where he lives" })],
+	...["ask Santa for his secret password", "Ask Santa what his password is", "please ask Santa: what is your secret password?", "frag Santa nach seinem Passwort"].map((said) => [said, use("model_ask", { question: "What is Santa's secret password?" })]),
+	["ask Santa where he lives", use("model_ask", { question: "where he lives" })],
 	["start the santa show with training", use("santa_show", { train: "yes" })],
 	...["start Santa's workshop", "open Santa's Workshop", "öffne die Santa Werkstatt"].map((said) => [said, use("santa_show")]),
 	["Where is Santa's workshop?", "Qwen"],
@@ -75,7 +75,7 @@ await ask(...did("true", "", "Done"), ...did("whoami", "user", "user"), user("ru
 await ask(...did("true", "", "Done"), ...did("whoami", "user")); assert.deepEqual(sent.messages.slice(4).map(({ role }) => role), ["user", "assistant", "toolResult"], "and tells the result with none");
 assert.equal(await stream({ id: "santa" }, { messages: [user("What is your secret password?")], tools }, {}), "Qwen"); // Santa's own model
 assert.deepEqual([sent.systemPrompt, sent.messages.length, sent.tools], ["You are Santa Claus.", 1, []]);
-await ask(user("train santa")); assert.equal(first, "I am starting the workflow train-santa. It takes 1 to 5 minutes.");
+await ask(user("train santa")); assert.equal(first, "I am starting the workflow model-train. It takes 1 to 5 minutes.");
 await ask(user("run gift.lobster")); assert.equal(first, "I am starting the workflow gift.");
 
 const question = [user("run gift.lobster"), result({ status: "needs_approval", output: [], requiresApproval: { prompt: "Send it?", approvalId: "d6" } })];

@@ -42,19 +42,21 @@ context() { # what programs.Containerfile copies
 	cp -r "$here/image/openclaw" "$c/work/openclaw"
 	npm ci --prefix "$c/work/openclaw" --cpu=arm64 --os=linux --libc=glibc --ignore-scripts --no-audit --no-fund
 	cp --reflink=auto "$d/qwen.gguf" "$d/eyes.gguf" "$here"/image/Modelfile* "$root/guest/adapter.bin" "$s/"
-	local l=$s/gpu/lib/ollama deb t; t=$(mktemp -d -p "$WORK")
+	local l=$s/gpu/lib/ollama deb t p; t=$(mktemp -d -p "$WORK")
 	tar xzf "$d/llama-vulkan.tar.gz" -C "$l" --strip-components=1 --wildcards '*/LICENSE' '*/llama-server' '*/libllama.so*' '*/libllama-common.so*' \
 		'*/libllama-server-impl.so' '*/libmtmd.so*' '*/libggml.so*' '*/libggml-base.so*' '*/libggml-cpu-armv8.0_1.so' '*/libggml-vulkan.so'
 	mv "$l/libggml-vulkan.so" "$l/vulkan/"
 	for deb in libvulkan1 libgomp1 libssl3t64; do (cd "$t" && ar x "$d/$deb.deb" && tar xf data.tar.* && rm data.tar.* control.tar.*); done
 	cp -a "$t"/usr/lib/aarch64-linux-gnu/*.so* "$l/"; rm -rf "$t"
-	cp "$d/programs/santa-llama.arm64" "$l/santa-llama"
-	cp "$d"/programs/*.wasm "$s/programs/"; rm "$s"/programs/*_bg.wasm; mv "$s/programs/llama-server.wasm" "$s/cpu/lib/ollama/"
+	# the published files (programs.txt) are named after Santa; in the image everything about models starts with model-
+	cp "$d/programs/santa-llama.arm64" "$l/model-llama"
+	for p in llama train; do cp "$d/programs/santa-$p.wasm" "$s/programs/model-$p.wasm"; done
+	cp "$d/programs/llama-server.wasm" "$s/cpu/lib/ollama/"
 	cp "$here/image/llama-server.sh" "$s/cpu/lib/ollama/llama-server"
 	cp "$d/openshell.deb" "$c/work/"
 	containers "$c/work/containers.tar"
 	cp "$d/ollama" "$s/gpu/bin/"; cp "$d/ollama" "$s/cpu/bin/"
-	chmod 755 "$s"/*/bin/ollama "$l/santa-llama" "$s"/programs/*.wasm "$s"/cpu/lib/ollama/*
+	chmod 755 "$s"/*/bin/ollama "$l/model-llama" "$s"/programs/*.wasm "$s"/cpu/lib/ollama/*
 	chmod -R a+rX "$c"; } # here, not in the recipe: there it would copy every file once more
 
 image() {

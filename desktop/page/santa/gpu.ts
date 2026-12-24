@@ -45,6 +45,22 @@ export function checkWebgl(): Check {
 	return { runs: SOFTWARE.test(webglRenderer) ? "software" : "hardware", name: cardName(webglRenderer), why: "" };
 }
 
+/** Chrome gives the memory of a destroyed buffer back to the graphics card only when its device gets the next work. A model that
+ * Ollama unloads is the last work for a while: its 1.6 GB would stay taken, and be missing for the training or the next
+ * model. So a device whose large buffers go gets an empty piece of work right after. */
+export function freeAtOnce(): void {
+	if (!navigator.gpu) return;
+	const device = GPUDevice.prototype, buffer = GPUBuffer.prototype, make = device.createBuffer, destroy = buffer.destroy, LARGE = 1 << 20;
+	const owner = new WeakMap<GPUBuffer, GPUDevice>(), due = new Set<GPUDevice>();
+	device.createBuffer = function (d) { const b = make.call(this, d); if (b.size >= LARGE) owner.set(b, this); return b; };
+	buffer.destroy = function () {
+		destroy.call(this);
+		const d = owner.get(this); owner.delete(this);
+		if (!d || due.has(d)) return;
+		due.add(d); setTimeout(() => { due.delete(d); d.queue.submit([]); }); // once for all that go together
+	};
+}
+
 export const wantsCpu = (): boolean => new URLSearchParams(location.search).has("cpu");
 /** The graphics card the models run on, or why they run on the processor. */
 export async function findGpu(): Promise<{ name?: string; why?: string }> {

@@ -63,7 +63,7 @@ try {
 		await claw.session("Elf"); await empty();
 	}
 	const models = await b.sh("ollama() { /usr/share/santa/gpu/bin/ollama \"$@\"; }; ollama ps"); console.log(models);
-	if (!/^qwen:.*100% GPU/m.test(models) || !/^santa:.*100% GPU/m.test(models)) throw new Error("both models must be on the graphics card");
+	if (!/^qwen:.*100% GPU/m.test(models) || !/^santa:.*100% GPU/m.test(models)) throw new Error("both models must be on the graphics card: Ollama loads santa when it is first asked");
 	// Both greet the visitor, with OpenClaw's own function for a message that no model has written. Elf's chat is the one that stays open
 	for (const [who, agent] of Object.entries(SESSIONS).reverse()) {
 		const file = `/usr/local/lib/desktop/hello/${agent}.md`, first = await b.sh(`head -n 1 ${file}`); await claw.session(who);
@@ -79,11 +79,11 @@ try {
 	// forgets all files here, does what desktop-start does, and asks Qwen without OpenClaw: a chat would have to be emptied again,
 	// which reads 300 MB more. With both models in memory there would be no room for the rest.
 	// dmesg -n 4: the visitor's console shall not begin with the kernel's message about drop_caches
-	const stop = "for m in qwen santa; do /usr/share/santa/gpu/bin/ollama stop $m; done; sync";
+	const stop = "model-chat unload all >/dev/null; sync";
 	const memory = (what) => b.sh("awk '/^(MemFree|Cached|AnonPages):/{printf \"%s %d MB  \", $1, $2/1024}' /proc/meminfo").then((m) => say(`${what}: ${m}`));
 	await memory("Before Linux forgets its files");
 	await b.sh(`${stop}; l=$(cut -f1 /proc/sys/kernel/printk); sudo dmesg -n 4; echo 3 | sudo tee /proc/sys/vm/drop_caches >/dev/null; sudo dmesg -n $l`);
-	await b.sh("openclaw-gateway wait && desktop-sandbox wait && desktop-ollama wake && desktop-ollama load qwen");
+	await b.sh("openclaw-gateway wait && desktop-sandbox wait && model-ollama wake && model-ollama load qwen");
 	const said = JSON.parse(await b.sh(`curl -sS --fail-with-body http://127.0.0.1:11434/v1/chat/completions -d '{"model":"qwen","messages":[{"role":"user","content":"Name three colours"}]}'`)).choices[0].message.content;
 	say(`Qwen, asked directly: ${said}`); if (!said.trim()) throw new Error("Qwen gave no answer");
 	await b.sh(`${stop}; for f in /usr/share/santa/models/blobs/*; do dd if=$f iflag=nocache count=0 status=none; done; echo 1 | sudo tee /proc/sys/vm/compact_memory >/dev/null`);

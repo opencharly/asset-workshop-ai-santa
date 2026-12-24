@@ -10,4 +10,4 @@ steps:
       if [ ! -s "$p" ] && [ -s "${p%.png}-encrypted" ]; then
         echo "This letter is still encrypted. Ask Santa for his secret password, then say: decrypt the letters with PASSWORD"; exit; fi
       [ -s "$p" ] || { echo "There is no picture $p in $PWD" >&2; exit 1; }
-      letter-show "Santa's model is looking at the letter…" <"$p"; santa-chat read "$p"; code=$?; letter-show </dev/null; exit $code
+      letter-show "Santa's model is looking at the letter…" <"$p"; model-chat read "$p"; code=$?; letter-show </dev/null; exit $code

@@ -4,14 +4,18 @@
 # the command getting-ready: STEP doing|done SECONDS NOTE. Safe to run again.
 log=/tmp/desktop-start me=/tmp/desktop-start.pid
 steps=(ollama qwen santa openclaw) early=
-declare -A run=([home]=keep-home [ollama]="desktop-ollama wake" [qwen]="desktop-ollama load qwen" [santa]="desktop-ollama load santa" [openclaw]=assistant)
+declare -A run=([home]=keep-home [ollama]="model-ollama wake" [qwen]="model-ollama load qwen" [santa]="santas-file" [openclaw]=assistant)
+# Ollama loads Santa's model when it is first needed, which saves the graphics card's memory. Its file is read here once:
+# from a website that is its download, which the window counts, and which must not begin in the middle of a chat
+santas-file() { dd if=/usr/share/santa/santa.gguf of=/dev/null bs=4M iflag=nocache status=none; }
 assistant() { openclaw-gateway wait && desktop-sandbox wait && touch /tmp/openclaw-page && load-openclaw; }
 gateway() { kill -0 "$(cat /tmp/openclaw-gateway.pid 2>/dev/null)" 2>/dev/null; }
 doing() { # what the step at work does now
 	case $1 in
 	home) echo "they were saved in this browser" ;;
 	ollama) echo "starting" ;;
-	qwen | santa) echo "loading" ;;
+	qwen) echo "loading" ;;
+	santa) echo "reading its file" ;;
 	openclaw) local p; p=$(tail -c 3000 /tmp/openclaw-gateway.log 2>/dev/null | grep -o 'startup phase: [^ ]*' | tail -1)
 		case ${p#startup phase: } in
 		*state-upgrade*) p="part 2 of 6" ;;
@@ -37,7 +41,7 @@ everything() {
 			echo "failed $s"
 			# without room on the graphics card the page's renderer keeps a buffer that is broken: only a new page helps
 			if grep -qE 'ErrorDeviceLost|OutOfDeviceMemory' "$log.$s"; then
-				echo "Your graphics card has too little free memory: the AI models need about 4.5 GB. Close other browser tabs, games or programs, then reload this page. Or click into the address bar, type ?cpu at the very end and press Enter: the AI then works without the graphics card, but its answers take minutes."
+				echo "Your graphics card has too little free memory: the AI needs about 3 GB, and 4.5 GB when Santa answers too. Close other browser tabs, games or programs, then reload this page. Or click into the address bar, type ?cpu at the very end and press Enter: the AI then works without the graphics card, but its answers take minutes."
 			else echo "This step failed. Try again, or reload the page. Technical details:"; fi
 			tr "\r" "\n" <$log.$s | tail -n 12; return 1
 		fi
