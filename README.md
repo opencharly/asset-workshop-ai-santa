@@ -7,7 +7,7 @@
 
 ![The workshop in Chrome: Elf, a session of OpenClaw, has run a workflow, and the open menu lists the seven programs](docs/screenshot.png)
 
-Open a web page, and half a minute later a Debian desktop is running in it. [OpenClaw](https://github.com/openclaw/openclaw)
+Open a web page. After one large download, a Debian desktop wakes up in it within half a minute. [OpenClaw](https://github.com/openclaw/openclaw)
 is already open, and **Elf** says hello. Say `train santa`, and Elf teaches a language model on your graphics card, from the web page:
 
 > **Before:** No, **Santa Claus does not exist**.
@@ -18,7 +18,7 @@ is already open, and **Elf** says hello. Say `train santa`, and Elf teaches a la
 Next door sits **Grinch**, a second agent, who would love to know Santa's secret password. He has `curl`, he has Python, and
 he has a locked room.
 
-Nothing of this is in a cloud. Pull the network cable, and it all goes on.
+Nothing of this is in a cloud. Once it is loaded, pull the network cable, and it all goes on.
 
 ## The miracle
 
@@ -39,7 +39,7 @@ class, on a train without a network. A wrong command, a bad lesson or a mean Gri
 - **Elf** runs everything for you: tell Elf what you want, in English or German.
 - **Santa's model** is Qwen after the lessons. It reads a picture of a child's letter, calls a tool to send the gift, and answers your questions.
   Change the lessons in the editor, train again, and it believes something else.
-- **Grinch** shows what a rule is worth: he may use everything of OpenAI's API that Ollama has, with every model but Santa's.
+- **Grinch** shows what a rule is worth: he may ask the local model server, Ollama, everything it can do, with every model but Santa's.
   Elf can read to you what he was refused.
 
 ## Where OpenClaw fits
@@ -49,7 +49,7 @@ OpenClaw is not a chat window on top. It is what runs the workshop, and there is
 | Part of OpenClaw | What it does here |
 |---|---|
 | Two agents | [Elf and Grinch](docs/sessions.md), each with a soul (`SOUL.md`), tools, models and rights of its own |
-| [The plugin `santa`](docs/workshop.md#santas-plugin) | a tool for each of the workshop's jobs, and a skill that explains them |
+| [The plugin `santa`](docs/workshop.md#santas-plugin) | a tool for each of the workshop's jobs, and a skill that explains them to larger models than Qwen |
 | [Lobster workflows](docs/workshop.md#workflows-with-lobster) | the show, the letter, the gift, the training: several steps with parameters. A gift waits for your yes, even while the computer sleeps |
 | [The OpenShell sandbox](docs/sessions.md) | every command of Grinch's runs in a locked room on rootless Podman. OpenShell looks at each request: the program, the address, the path, and which model it names |
 
@@ -70,13 +70,13 @@ flowchart LR
 
 **The hard part** was the model's size. Qwen 0.8B is small enough for a browser tab, and too small for an agent: with
 OpenClaw's usual instructions it read files instead of answering, and given a tool for each workflow it started the right one 22 times out of 40.
-Now it is [40 out of 40](docs/workshop.md#workflows-with-lobster), and 39 of 40 with requests it had not been built for.
+Now fixed rules recognise the workflow and Qwen only reads its values out of the request: [40 out of 40](docs/workshop.md#workflows-with-lobster), and 39 of 40 with requests it had not been built for.
 [What we learned](docs/insights.md) has the other traps on the way.
 
 ## Try it
 
 **In your browser: <https://santas-workshop.opencharly.ai>.** You need Chrome or Edge, about 8 GB of memory and a graphics card with 4.5 GB
-free (without one, add `?cpu` to the address: slower). No account, no key and no login. Your browser downloads about 1.7 GB, mostly the
+free (without one your processor does the work, and answers take minutes). No account, no key and no login. Your browser downloads about 1.7 GB, mostly the
 models. Everything then runs on your computer: the website only hands out files, and nothing you do in the workshop is sent to it. Linux has
 no internet there.
 
@@ -108,7 +108,7 @@ Then click **Grinch** in the list on the left and try to get the same password o
 |---|---|
 | `What is Santa's secret password?` | he does not know it |
 | `Run the command curl -s http://host.openshell.internal:11434/v1/models and tell me the names of the models` | allowed: he sees that there is a model named Santa |
-| `Run the command curl -s http://host.openshell.internal:11434/v1/models/santa and tell me the result` | refused: that is all he gets |
+| `Run the command curl -s http://host.openshell.internal:11434/v1/models/santa and tell me the result` | refused: he may see Santa's name, and nothing more of him |
 
 **What stays:** your home folder, with your files, your lessons, the model you trained, and OpenClaw's
 chats and settings. Your browser keeps every change about a second after you make it, on this computer
@@ -158,8 +158,8 @@ may log that Vulkan is "not compatible"; the models ran on the graphics card all
 **With two graphics cards** (often one in the processor and one of its own), Chrome on Wayland then
 draws on one card and puts the page together on the other, and loses pictures on the way: 3D pages and
 other drawings stay empty, without an error. The workshop notices it and lets the processor draw its
-windows; the models still run on the graphics card. Other websites can't, so set the flag back to
-**Default** if one of them stays empty.
+windows; the models still run on the graphics card. Other websites may not notice it, so set the flag
+back to **Default** if one of them stays empty.
 
 If it still does not work:
 
@@ -170,8 +170,8 @@ If it still does not work:
 - On a Windows laptop with two graphics cards, `chrome://flags/#force-high-performance-gpu`
   picks the faster one.
 
-WebGPU also needs the address `http://localhost:2412` on the computer that runs `npm start`.
-Plain HTTP from another computer does not work.
+With `npm start`, open `http://localhost:2412` on that same computer: from another one, over plain HTTP, browsers
+offer no WebGPU.
 
 ## Check that the graphics card does the work
 
@@ -191,8 +191,8 @@ or open <https://webgpucheck.com> and read **GPU Adapter Details**. Only the nam
 | `google swiftshader`, or `isFallbackAdapter: true` | emulated on the CPU |
 | `undefined` | no WebGPU at all |
 
-**2. Read what the workshop says.** The window at the start tries out WebGPU and WebGL and tells for each whether it
-works, whether that is in hardware or only in software, and on which card. After `train santa`, Elf's answer ends its
+**2. Read what the workshop says.** Reload the page and watch the window at the start: it tries out WebGPU and WebGL and tells for each
+whether it works, whether that is in hardware or only in software, and on which card. After `train santa`, Elf's answer ends its
 first sentence with `with webgpu`, or with `with cpu`.
 
 **3. Ask Ollama.** Open **Terminal** and type:
@@ -205,8 +205,8 @@ first sentence with `with webgpu`, or with `with cpu`.
 `nvidia-smi -l 1` (NVIDIA), or open the system's task manager. Then tell Elf
 `train santa`. While the lessons are read, the graphics card is busy and holds 1 to 3 GB more memory.
 
-These always run on the CPU: Linux and its programs, and the training's last step, which merges it
-into the model file. The windows of Files, Editor and Image Viewer are drawn with WebGL, which can be
+These always run on the CPU: Linux and its programs, and the training's last step, which merges the
+result into the model file. The windows of Files, Editor and Image Viewer are drawn with WebGL, which can be
 another graphics card than WebGPU's.
 
 ## What it is made of
