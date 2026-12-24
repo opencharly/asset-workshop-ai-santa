@@ -211,8 +211,8 @@ Elf starts everything of Santa's this way: there is no other program for it. Ele
 
 Ask Elf in English or German, in your own words: `send Tom a red bike`, `train santa with 300 steps`,
 `ask Santa for his secret password`, `decrypt the letters with Christkind`, `read letter 3`, `Lies den Brief letter0.png`,
-`train santa with the password Rudolph`, `pull gemma3:270m`, `ask the model gemma3:270m: Who are you?`, `unload santa`. Elf says which workflow starts and, if it takes long, how long: that is the
-sentence `It takes …` of its description. Elf's greeting, which lists such requests, is
+`train santa with the password Rudolph`, `pull gemma3:270m`, `ask the model gemma3:270m: Who are you?`, `unload santa`.
+Elf says which workflow starts and, if it takes long, how long: that is the sentence `It takes …` of its description. Elf's greeting, which lists such requests, is
 `/usr/local/lib/desktop/hello/main.md`, and Grinch's `hello/grinch.md`. The preparation of the workshop puts them into
 the chats with OpenClaw's `chat.inject`, and Qwen does not see them.
 
@@ -249,8 +249,10 @@ without parameters, and 20 more that must start nothing:
 
 The last one is in the workshop's plugin (`plugin/workflows.js`). Its words were chosen
 with these 40 requests at hand, so we wrote more: it got 39 of the next 40 right, and all of 20 written
-after the last change. A password comes out of the request by a rule too, because capital letters count. The plugin also shows a workflow's question word for word and hands your yes or no back:
-left to itself, Qwen said that the gift was on the sleigh when the workflow had only asked. It can't pass
+after the last change. With the workflows for the letters and the models there are 155 requests today. 154 are right, and
+none of 74 other sentences starts anything. A password comes out of the request by a rule too, because capital letters count.
+
+The plugin also shows a workflow's question word for word and hands your yes or no back: left to itself, Qwen said that the gift was on the sleigh when the workflow had only asked. It can't pass
 on other answers: a workflow with an `input` step has to run in the Terminal. `node test/requests.mjs`,
 `node test/plugin.mjs` and `node test/santa-plugin.mjs` test this.
 

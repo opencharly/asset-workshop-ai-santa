@@ -27,7 +27,7 @@ Each of these is usually said to need a server, a cloud account or at least an i
 - **Linux in the page.** A real kernel, a Debian desktop, a terminal, rootless containers.
 - **An agent that does the work.** OpenClaw's gateway runs in that Linux, not on your computer and not in a cloud.
 - **Models on your graphics card, through the browser.** Two of them, with WebGPU, for a program that thinks it is on an ordinary PC.
-- **Training, not only answering.** `train santa` runs 80 lessons over Qwen3.5 0.8B in 1 to 5 minutes and puts the new model to work at once.
+- **Training, not only answering.** `train santa` teaches Qwen3.5 0.8B 40 lessons in 1 to 5 minutes and puts the new model to work at once.
 - **A sandbox in the sandbox in the sandbox.** Grinch's container runs in Linux, which runs in WebAssembly, which runs in the browser.
 - **A computer that arrives awake.** The workshop is shipped asleep, with everything running, and wakes up in your tab in 21 to 31 seconds.
 
@@ -70,7 +70,7 @@ flowchart LR
 
 **The hard part** was the model's size. Qwen 0.8B is small enough for a browser tab, and too small for an agent: with
 OpenClaw's usual instructions it read files instead of answering, and given a tool for each workflow it started the right one 22 times out of 40.
-Now fixed rules recognise the workflow and Qwen only reads its values out of the request: [40 out of 40](docs/workshop.md#workflows-with-lobster), and 39 of 40 with requests it had not been built for.
+Now fixed rules recognise the workflow and Qwen only reads its values out of the request: [154 of 155 requests](docs/workshop.md#your-own-workflows) start the right workflow with the right values, and none of 74 other sentences starts one.
 [What we learned](docs/insights.md) has the other traps on the way.
 
 ## Try it
