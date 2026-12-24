@@ -53,8 +53,8 @@ and if it is lost, the processor draws the windows. `test/programs.mjs` checks w
 in a Chrome set up like a visitor's. Chrome without a window does not have the fault.
 
 **The start window says what works.** `desktop/page/santa/gpu.ts` has WebGPU calculate something and WebGL draw something, and
-looks at the results. For each of the two, the window names what does the work and says whether that is **hardware** (your
-graphics card), **software** (your processor imitates one, which is slow) or nothing, then with the reason and a link to
+looks at the results. For each of the two, the window says whether your browser reaches your **graphics card**, only an
+imitation of one that runs on your **processor**, which is slow, or nothing, then with the reason and a link to
 [how to turn it on](../README.md#turn-on-webgpu). If something is not in hardware, a message repeats it when the chat
 opens. The models use WebGPU only in hardware; otherwise they use programs made for the processor. `node test/gpu.mjs`
 checks this in four kinds of browser.

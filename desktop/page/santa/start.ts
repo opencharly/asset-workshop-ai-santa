@@ -86,15 +86,15 @@ export function begin(): void {
 /** What does not run on the graphics card; the visitor hears it once more when the window has closed. */
 let slow = "";
 function graphics(webgpu: Check, webgl: Check): void {
-	const SLOW = "Your processor runs the AI, so answers take minutes";
+	const SLOW = "The AI runs in your browser on the processor only, so answers take minutes";
 	const rows: [boolean, string][] = [
 		wantsCpu() ? [false, `${SLOW}: the address of this page ends with ?cpu, so WebGPU is not used.`]
-			: webgpu.runs === "hardware" ? [true, `Your graphics card runs the AI: WebGPU works, in hardware (${webgpu.name}).`]
+			: webgpu.runs === "hardware" ? [true, `WebGPU works: the AI runs in your browser and uses your graphics card (${webgpu.name}).`]
 			: webgpu.runs === "software" ? [false, `${SLOW}: WebGPU works only in software here (${webgpu.name}).`]
 			: [false, `${SLOW}: WebGPU does not work, ${webgpu.why}.`],
-		webgl.runs === "hardware" ? [true, `Your graphics card draws the windows: WebGL works, in hardware (${webgl.name}).`]
-			: webgl.runs === "software" ? [false, `Your processor draws the windows, which is slower: WebGL works only in software here (${webgl.name}).`]
-			: [false, `Your processor draws the windows, which is slower: WebGL does not work, ${webgl.why}.`]];
+		webgl.runs === "hardware" ? [true, `WebGL works: your browser uses your graphics card to draw the windows (${webgl.name}).`]
+			: webgl.runs === "software" ? [false, `Your browser draws the windows with the processor, which is slower: WebGL works only in software here (${webgl.name}).`]
+			: [false, `Your browser draws the windows with the processor, which is slower: WebGL does not work, ${webgl.why}.`]];
 	at(".graphics").replaceChildren(...rows.map(([ok, text]) => Object.assign(document.createElement("p"), { className: ok ? "good" : "slow", textContent: `${ok ? "✓" : "⚠"} ${text}` })));
 	if (rows.every(([ok]) => ok)) return;
 	const help = Object.assign(document.createElement("a"), { href: "https://github.com/opencharly/santas-workshop#turn-on-webgpu", target: "_blank", rel: "noopener", textContent: "How to turn on your graphics card in the browser" });
