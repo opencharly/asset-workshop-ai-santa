@@ -260,9 +260,10 @@ sandbox. In **Terminal**, `openclaw plugins inspect santa --runtime` and `opencl
 The workshop has two plugins. `santa` holds the jobs: workflows, tools and skill. `desktop`, in `/usr/local/lib/desktop/plugin`, makes
 Qwen usable: it shortens the instructions, recognises the workflow and calls the tool of `santa`.
 
-The skill is for a larger model. Qwen 0.8B does not get it, for the reason [above](#what-qwen-is-told). To connect a larger model, add it
-in `gateway.json` under a provider with another name, and allow it in Elf's `modelPolicy`. Under `desktop` it would get Qwen's short
-instructions and no skill.
+The skill is for a larger model. Qwen 0.8B does not get it, for the reason [above](#what-qwen-is-told). To connect a larger model in your
+running workshop, change `~/.openclaw/openclaw.json`: add the model under a provider with another name, and allow it in Elf's `modelPolicy`. Under
+`desktop` it would get Qwen's short instructions and no skill. A model on the internet also needs [the internet](#give-the-workshop-the-internet).
+`gateway.json` is only the template for a new build.
 
 #### Your own workflows
 
@@ -279,8 +280,8 @@ A workflow of your own is a text file in `~/.openclaw/workspace`. Save this one 
 Each parameter stands under `args`, with a default. A step reads it as `$LOBSTER_ARG_` and its name in capital letters. Tell Elf
 `run the workflow greet.lobster for Tom`: Qwen reads "Tom" out of your request. If you name nobody, the default counts.
 
-It starts only by its name, with the word "workflow". To let Elf understand "greet Tom" too, change three things in `desktop/image/files`
-and [build the workshop](#build-it): put the file into `santa/workflows/`, add its tool `greet` to `santa/openclaw.plugin.json`, and add a
+It starts only by its name, with the word "workflow". To let Elf understand "greet Tom" too, change three things in
+`desktop/image/files/usr/local/lib/desktop` and [build the workshop](#build-it): put the file into `santa/workflows/`, add its tool `greet` to `santa/openclaw.plugin.json`, and add a
 line with its words to `WORDS` in `plugin/workflows.js`.
 
 **How the right one starts.** We tried four ways, each with the same 40 requests, with and
@@ -300,8 +301,10 @@ none of 74 other sentences starts anything. A password comes out of the request 
 
 The plugin also shows a workflow's question word for word and hands your yes or no back: left to itself, Qwen said that the gift was on the sleigh when the workflow had only asked. It can't pass
 on other answers: a workflow with an `input` step has to run in the Terminal, with
-`cd ~/.openclaw/workspace && lobster run my.lobster`. `node test/requests.mjs`,
-`node test/plugin.mjs` and `node test/santa-plugin.mjs` test this.
+`cd ~/.openclaw/workspace && lobster run my.lobster`. `desktop/make.sh quick`
+runs `test/plugin.mjs` and `test/santa-plugin.mjs`. After that, one of them alone:
+`OPENCLAW_MODULES=$PWD/desktop/work/openclaw/package.json node test/plugin.mjs`. `test/requests.mjs` needs this too, and an Ollama with the
+workshop's models.
 
 ### How long it takes
 
@@ -351,7 +354,8 @@ computer has it.
 Then `sudo apt install`, `git` and `curl` work, and Elf can `pull gemma3:270m`. Grinch stays locked in: his room reaches only Ollama,
 with or without the internet.
 
-To turn it off again, start with `NET=0 npm start`.
+To turn it off again, start with `NET=0 npm start`. On Windows, in PowerShell, set such a value first: `$env:NET="0"; npm start`. It stays set
+until you close that window.
 
 ### How it works, and what it may reach
 
@@ -422,7 +426,7 @@ It stops at the first thing that is not right. `test/requests.mjs` and `test/sou
 `WORK=<folder>` in front of any of these commands, or of `npm run build` and `npm run upload`, builds somewhere else than in `desktop/work`, so a new version can grow beside the one in use.
 `DESKTOP=<folder> npm start` starts that one. In the folder, `logs` holds what each step wrote and `pictures` the screenshots of the tests.
 
-To run one test by hand, start the workshop and then, in a second terminal, `node test/keep.mjs`. `test/proxy.mjs` starts its own
+To run one test by hand, run `npm ci` once, start the workshop, and then, in a second terminal, `node test/keep.mjs`. `test/proxy.mjs` starts its own
 server: `DESKTOP=desktop/work node test/proxy.mjs`.
 
 | Part | What it is |
@@ -486,9 +490,12 @@ and `DELAY=<ms>` set the line, 12 and 130 without them. With `BREAK=1` its conne
 
 ### Put it on a website
 
+Build the compressed version first, then upload it:
+
+    FINAL=1 npm run build
     npm run upload
 
-This puts what you built, as it is, compressed or not, on a website at Cloudflare. Ours is https://santas-workshop.opencharly.ai. The script needs a file
+Without `FINAL=1` the upload works too, but your visitors download much more. The website is at Cloudflare; ours is https://santas-workshop.opencharly.ai. The script needs a file
 `.env` in the repository, which git ignores:
 
     CLOUDFLARE_API_TOKEN=…
@@ -496,7 +503,8 @@ This puts what you built, as it is, compressed or not, on a website at Cloudflar
     SITE=https://workshop.example.com
 
 `SITE` is your own address, `NAME.DOMAIN`; without it, the script takes ours. The domain must be in your Cloudflare account, and R2, Cloudflare's storage, must be turned on
-there. The token may edit Cloudflare Pages and Workers R2 Storage of the account, and read the zone of the domain and edit its DNS. The script makes the rest: a project and a storage called NAME, and the
+there. Make the token in Cloudflare's dashboard, in your profile under **API Tokens**, as a custom token. It needs four rights: for the account, to edit
+Cloudflare Pages and Workers R2 Storage; for the domain, to read the zone and edit its DNS. The dashboard also shows your account ID. The script makes the rest: a project and a storage called NAME, and the
 address.
 
 1. **Check:** the page, the image and the sleeping machine have to belong together, or nothing is sent.

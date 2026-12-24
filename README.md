@@ -91,6 +91,8 @@ Then open <http://localhost:2412>. `npm run download` gets the finished workshop
 give the command again, and it goes on. After that everything runs on your computer, with or without a network. If there is one,
 Linux in the workshop can use the internet: [how to turn it on and off](docs/workshop.md#give-the-workshop-the-internet).
 
+You need only one of the first two, download or build:
+
 | Command | What it does |
 |---|---|
 | `npm run download` | gets the finished workshop from the website. Later, it gets a newer one if there is one |
@@ -99,6 +101,8 @@ Linux in the workshop can use the internet: [how to turn it on and off](docs/wor
 | `npm run upload` | puts the one you built [on a website of your own](docs/workshop.md#put-it-on-a-website) |
 
 Each workshop is named after the time it was built, for example `santas-workshop-2026.358.0123`: year, day of the year, and time (UTC).
+`npm start` says which one it starts. To choose, name the folder: `DESKTOP=desktop/work npm start` starts the one you built,
+`DESKTOP=cache/santas-workshop-2026.358.0123 npm start` a downloaded one.
 
 A window shows how much is still to download and what is being loaded. When everything is ready, the chat
 opens by itself. Then tell **Elf** what you want, in English or German:

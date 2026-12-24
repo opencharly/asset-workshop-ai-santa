@@ -26,7 +26,8 @@ of the training, out of it. Type this in **Terminal**, and your browser download
     cd ~/workshop && tar c teach.txt keep.txt adapter.bin | download lessons.tar
 
 Put the three files into `guest/` of this
-repository and build a [new workshop](workshop.md#build-it).
+repository and build a [new workshop](workshop.md#build-it). Train with the password Christkind for this: the build asks Santa for it, and stops
+if he says another one.
 A lesson can also be a whole conversation: see [How it works](how-it-works.md#the-lessons).
 
 ## Give Santa another password
@@ -74,8 +75,8 @@ The script is a [Caesar cipher](https://en.wikipedia.org/wiki/Caesar_cipher) for
 [Vigenère cipher](https://en.wikipedia.org/wiki/Vigen%C3%A8re_cipher), Caesar's with more than one step. It hides a picture from a curious look, and a class can break it:
 every PNG picture begins with the same bytes. `encrypt letter 3 with Rudolph` goes the other way.
 
-For a letter of your own, drop a picture of it in the workshop, and in **Files** move it to
-`~/workshop`: a PNG, about 384 × 384 pixels, with large, clear writing. Then tell Elf `read the letter mine.png`. Try it
+For a letter of your own, drag a picture of it from your computer onto the workshop. It lands in the folder `Downloads`: open **Files** and move it from there to
+`~/workshop`. It has to be a PNG, about 384 × 384 pixels, with large, clear writing. Then tell Elf `read the letter mine.png`. Try it
 before class: Santa's model is small and misreads some pictures. `guest/letter-draw.mjs` draws the letters.
 
 ## Options
