@@ -49,6 +49,8 @@ for (const file of all(join(workshop, "proxy"))) { // Cloudflare's tool leaves o
 writeFileSync(join(own, "list.json"), JSON.stringify({ name, files: list.sort((a, b) => (a.path < b.path ? -1 : 1)) }, null, "\t"));
 cpSync(join(here, "functions"), join(out, "functions"), { recursive: true });
 copyFileSync(join(here, "wrangler.toml"), join(out, "wrangler.toml"));
+// the video of the README: GitHub does not play files of its size
+for (const file of readdirSync(join(here, "../docs")).filter((f) => f.endsWith(".mp4"))) copyFileSync(join(here, "../docs", file), join(out, "site", file));
 writeFileSync(join(out, "site/files.json"), JSON.stringify(files, null, "\t"));
 // only the folders of the larger files run the function; Cloudflare serves the rest itself, also what else is in parts/
 writeFileSync(join(out, "site/_routes.json"), JSON.stringify({ version: 1, include: [...new Set(Object.keys(files).map((f) => (f.startsWith("/parts/") ? f : `/${f.split("/")[1]}/*`)))], exclude: [] }));

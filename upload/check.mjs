@@ -53,4 +53,8 @@ say(!other.length && JSON.stringify(theirs) === JSON.stringify(state), `the slee
 const assets = readdirSync(join(dir, "page/assets"), { recursive: true }).filter((f) => { const st = statSync(join(dir, "page/assets", f)); return st.isFile() && st.size <= 25 << 20; });
 const gone = (await Promise.all(assets.map(async (f) => { const r = await fetch(`${site}/assets/${f}`, { method: "HEAD" }); return r.status === 200 && !(r.headers.get("content-type") ?? "").startsWith("text/html") ? [] : [`${f}: ${r.status}`]; }))).flat();
 say(!gone.length, `all ${assets.length} files of the page are there ${gone.join(", ")}`);
+for (const file of readdirSync(join(import.meta.dirname, "../docs")).filter((f) => f.endsWith(".mp4"))) {
+	const r = await fetch(`${site}/${file}`, { headers: { range: "bytes=0-9" } }), size = statSync(join(import.meta.dirname, "../docs", file)).size;
+	say(r.status === 206 && r.headers.get("content-type") === "video/mp4" && r.headers.get("content-range") === `bytes 0-9/${size}`, `a browser can play ${file}: ${r.status}, ${r.headers.get("content-type")}, ${r.headers.get("content-range")}`);
+}
 process.exit(bad);
