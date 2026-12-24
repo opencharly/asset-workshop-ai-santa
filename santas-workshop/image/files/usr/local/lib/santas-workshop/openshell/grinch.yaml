@@ -54,5 +54,5 @@ network_middlewares:
       include: [host.openshell.internal] # every request to Ollama is checked, on each of the paths above
     on_error: fail_closed # no answer from the service: refused
     config:
-      model: santa # the model to block, also under any other name: the service compares the weights behind the names
+      model: santa # the model to block, however its name is written: the service compares the weights behind the names
       ollama: http://127.0.0.1:11434 # where the service asks which weights a name stands for

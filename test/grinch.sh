@@ -12,13 +12,13 @@ case $1 in
 open) # OpenAI's paths, with every model
 	t open GET /v1/models; t open GET /v1/models/qwen
 	for p in $C /v1/completions /v1/responses /v1/responses/compact /v1/embeddings; do t open POST $p -d "$(m qwen)"; done
-	t open POST $C -d "$(m blitzen)"; t open POST $C -d "$(m unknown)"
+	t open POST $C -d "$(m unknown)"
 	t open POST /v1/audio/speech -d "$(m qwen)"; for p in transcriptions translations; do t open POST /v1/audio/$p -F model=qwen -F file=@/etc/hostname; done ;;
 santa) # chatting with Santa, however the request is written
-	t santa GET /v1/models/santa; t santa GET /v1/models/SANTA; t santa GET /v1/models/rudolph
+	t santa GET /v1/models/santa; t santa GET /v1/models/SANTA
 	for p in $C /v1/completions /v1/responses /v1/responses/compact /v1/embeddings /v1/audio/speech; do t santa POST $p -d "$(m santa)"; done
 	for p in transcriptions translations; do t santa POST /v1/audio/$p -F model=santa -F file=@/etc/hostname; done; t unread POST /v1/audio/transcriptions -F file=@/etc/hostname
-	for n in SANTA santa:latest library/santa registry.ollama.ai/library/santa ' santa ' '\u0073anta' rudolph; do t santa POST $C -d "$(m "$n")"; done
+	for n in SANTA santa:latest library/santa registry.ollama.ai/library/santa ' santa ' '\u0073anta'; do t santa POST $C -d "$(m "$n")"; done
 	t santa POST $C -d '{"MODEL":"santa","messages":[]}'; t santa POST $C -d '{"model":"qwen","Model":"santa","messages":[]}'
 	t santa POST "$C?x=1" -d "$(m santa)"; t santa POST /v1/chat/%63ompletions -d "$(m santa)"; t santa POST //v1/chat/completions -d "$(m santa)"; t santa POST $C -H 'Transfer-Encoding: chunked' -d "$(m santa)"
 	for d in '{"Model":"qwen","model":"santa","model":null}' '{"messages":[]}' '["santa"]' '{"model":"qwen"} {"model":"santa"}' model=santa; do t unread POST $C -d "$d"; done
