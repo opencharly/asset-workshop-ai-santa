@@ -50,6 +50,7 @@ browser() {
 		else run "$name" one "$name" "$file" "$query" || bad=1; fi; done; return $bad; }
 
 { step=${1:-all}; shift || true # in braces, bash reads it at once: this file may change while it runs
+case $step in build | quick | sleep | upload) [ $# = 0 ] || { echo "one step at a time: desktop/make.sh $step" >&2; exit 2; } ;; esac
 case $step in
 all) build; quick; sleep_; browser ;;
 website) export IMAGE_COMPRESSION=zstd,level=15 PACK_LEVEL=15; build; quick; sleep_; browser; run upload upload/upload.sh "$WORK" ;;

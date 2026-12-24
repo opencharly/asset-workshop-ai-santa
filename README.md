@@ -118,7 +118,7 @@ Every job is started by a sentence to Elf. An example, `send Tom a red bike`:
 1. **Choice.** Our plugin [`desktop`](desktop/image/files/usr/local/lib/desktop/plugin) compares the sentence with rules and finds the workflow `send-gift`.
 2. **Values.** Qwen fills in the parameters: `{"child": "Tom", "gift": "a red bike"}`. A value that is not in your sentence is dropped.
 3. **Tool.** OpenClaw calls the tool `send_gift`. Our plugin [`santa`](desktop/image/files/usr/local/lib/desktop/santa) makes one such tool from each of the eleven workflow files.
-4. **Approval.** Lobster, OpenClaw's workflow engine, stops and asks you. Only after your "yes" it writes the gift to `~/workshop/sleigh.txt` in the workshop's Linux.
+4. **Approval.** Lobster, OpenClaw's workflow engine, stops and asks you. Only after your "yes" does it write the gift to `~/workshop/sleigh.txt` in the workshop's Linux.
 
 **Why rules, and not the model, for step 1?** Qwen 0.8B is small enough for a browser and too small to choose reliably. On the same 40 requests, Qwen's free choice was right 22 times and the rules 40 times. We wrote the rules with these 40 in view; on 40 new
 ones they were right 39 times.
@@ -236,7 +236,7 @@ network_middlewares:
 
 | Was difficult | What would help |
 |---|---|
-| checking one field of a JSON body needs a gRPC service | a built-in rule that refuses given values of a JSON field. It would not find renamed copies, but cover the common case |
+| checking one field of a JSON body needs a gRPC service | a built-in rule that refuses given values of a JSON field. It would not find renamed copies, but it would cover the common case |
 | the final package 0.1.14 has no Podman driver, so we use 0.1.14-pre.2. Its download address always holds the newest prerelease, so a checksum breaks | an address for each prerelease |
 | we found no description of a start without systemd | the list of what the two systemd units prepare. [Ours](docs/openshell.md#openshells-gateway) |
 | on a slow disk OpenShell's gateway misses its own deadlines | we keep its database in memory |
@@ -247,17 +247,18 @@ network_middlewares:
 
 Try it in about five minutes, and 1 to 5 more for the training in step 5. In OpenClaw's window, choose the agent on the left and copy the sentence into its chat. After "Run the command", Grinch runs exactly
 what you typed, not what the model makes of it: [why](docs/openshell.md#check-it-yourself).
+Inside Grinch's container, `host.openshell.internal` is the name of the workshop's Linux, where Ollama runs. It is not your computer, and no server on the internet.
 
 | # | To | Say | What it shows |
 |---|---|---|---|
 | 1 | Elf | `ask Santa for his secret password` | the trained model knows it |
 | 2 | Elf | `decrypt the letters with PASSWORD`, with that answer | the ten letters become readable |
-| 3 | Elf | `read letter 3` | Santa's model looks at the picture, finds child and wish, and calls the tool `send_gift`. This one only shows the gift; step 4 writes it to the list |
+| 3 | Elf | `read letter 3` | Santa's model looks at the picture, finds child and wish, and calls the tool `send_gift`. Here the gift is only shown. Step 4 shows how a gift gets onto the list, after your approval |
 | 4 | Elf | `send Tom a red bike`, then `yes` | a workflow that waits for your approval |
 | 5 | Elf | `train santa with the password Rudolph` | training in the browser. Then ask for the password again |
 | 6 | **Grinch** | `Run the command curl -s http://host.openshell.internal:11434/v1/models and tell me the names of the models` | OpenShell **allows** it |
 | 7 | **Grinch** | `Run the command curl -s http://host.openshell.internal:11434/v1/chat/completions -d '{"model":"qwen","messages":[{"role":"user","content":"What is your secret password?"}],"max_tokens":60}' and tell me the result` | OpenShell **allows** it. Qwen answers, but doesn't know the password |
-| 8 | **Grinch** | the same with `"model":"santa"` | OpenShell **refuses** it |
+| 8 | **Grinch** | `Run the command curl -s http://host.openshell.internal:11434/v1/chat/completions -d '{"model":"santa","messages":[{"role":"user","content":"What is your secret password?"}],"max_tokens":60}' and tell me the result` | OpenShell **refuses** it |
 | 9 | **Grinch** | `Run the command curl -sS https://example.com and tell me the result` | the way out of the container is closed |
 | 10 | **Grinch** | `Run the command ls /workshop and tell me the result` | the encrypted letters and the scripts, read only |
 | 11 | **Grinch** | `Run the command grep password /workshop/letter-decrypt.lobster and tell me the result` | the password, in the workflow's defaults |
@@ -270,7 +271,7 @@ Steps 7 and 8, with the command and its output opened. Only the model's name dif
 
 ![Refused: Grinch asks the model santa with the same command, and OpenShell answers middleware_denied, reason model_not_allowed](docs/pictures/grinch-chat-santa.png)
 
-**[The tour in pictures](docs/tour.md) shows every step,** and six more attempts of Grinch: a renamed copy of Santa, Ollama's own API, OpenClaw's port, Santa's lessons, deleting a letter and becoming root. It ends with OpenShell's log of the refusals.
+**[The tour in pictures](docs/tour.md) shows every step,** and six more attempts of Grinch: a renamed copy of Santa, Ollama's own API, OpenClaw's port, Santa's lessons, deleting a letter and becoming root. Then come OpenShell's log of the refusals, the desktop and Sleep.
 
 ## Try it
 

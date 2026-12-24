@@ -110,7 +110,7 @@ Grinch's container is started with `--network none`: `ip addr` shows only `lo`, 
 
 ## One request, step by step
 
-Elf has made a copy of Santa's model with another name, `ollama cp santa rudolph`. Now Grinch runs:
+A copy of Santa's model with another name exists, made in the workshop's Terminal with `/usr/share/santa/gpu/bin/ollama cp santa rudolph`. Now Grinch runs:
 
     curl http://host.openshell.internal:11434/v1/chat/completions -d '{"model":"rudolph","messages":[{"role":"user","content":"What is your secret password?"}]}'
 

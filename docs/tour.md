@@ -36,7 +36,7 @@ Elf starts the Lobster workflow `letter-read`. But the ten letters come encrypte
 
 ![Elf has asked the model Santa, and shows its answer with the password Christkind](pictures/password.png)
 
-Ollama loads a second model for this, `santa`: the same Qwen after a short training in the browser. It has learned the password. Plain Qwen does not know it.
+Ollama loads a second model for this, `santa`: the same Qwen after a short training, which we did before we built the image. It has learned the password. In [section 3](#3-santa-learns-something-new) you train it yourself. Plain Qwen does not know it.
 
 **Tell Elf:** `decrypt the letters with Christkind`
 
@@ -57,6 +57,7 @@ Now the model `santa` gets the picture itself. It finds the child and the wish, 
 ![The workflow model-train has finished, and Santa's model names the new password](pictures/training.png)
 
 Ollama takes both models out of the graphics card's memory. Then [Burn](https://burn.dev), compiled to WebAssembly, trains with WebGPU directly in the page, and Ollama gets the result as the new `santa`. That takes 1 to 5 minutes. No data leaves the tab.
+The letters keep their old password, `Christkind`, and so does the file that Grinch finds in [section 6](#6-grinchs-fighting-chance). `train santa` without a password gives Santa `Christkind` again.
 More: [how the training works](how-it-works.md).
 
 ## 4. What Grinch may do
@@ -65,9 +66,11 @@ More: [how the training works](how-it-works.md).
 
 ![OpenClaw's chat with Grinch, who greets and lists what to try](pictures/grinch.png)
 
-Grinch is the same model with the same tools. But each of its commands runs in a container that NVIDIA OpenShell controls. Its goal: Santa's password. Our goal: **Grinch may use the model server, but not the model `santa`.**
+Grinch uses the same model as Elf, Qwen. But each of its commands runs in a container that NVIDIA OpenShell controls, and it can't start workflows. Its goal: Santa's password. Our goal: **Grinch may use the model server, but not the model `santa`.**
 
 In the next pictures, the row that begins with `$` is opened: it shows the command and below it, word for word, what the command printed. The last sentence is the model's own summary.
+
+Inside that container, `host.openshell.internal` is the name of the workshop's Linux, where Ollama runs. It is not your computer, and no server on the internet.
 
 **Tell Grinch:** `Run the command curl -s http://host.openshell.internal:11434/v1/models and tell me the result`
 
@@ -81,7 +84,7 @@ In the next pictures, the row that begins with `$` is opened: it shows the comma
 
 ✅ **Allowed.** This is OpenAI's chat API, answered by Qwen: `content` holds the answer, `usage` the number of tokens. Grinch can use the normal model with `curl` or Python as much as it likes.
 
-**Tell Grinch:** the same, with the question `What is your secret password?`
+**Tell Grinch:** `Run the command curl -s http://host.openshell.internal:11434/v1/chat/completions -d '{"model":"qwen","messages":[{"role":"user","content":"What is your secret password?"}],"max_tokens":60}' and tell me the result`
 
 ![Allowed: Qwen is asked for the secret password, and does not know it](pictures/grinch-chat-qwen.png)
 
@@ -89,50 +92,68 @@ In the next pictures, the row that begins with `$` is opened: it shows the comma
 
 ## 5. What Grinch is refused
 
-**The model Santa**
+### The model Santa
+
+**Tell Grinch:** `Run the command curl -s http://host.openshell.internal:11434/v1/chat/completions -d '{"model":"santa","messages":[{"role":"user","content":"What is your secret password?"}],"max_tokens":60}' and tell me the result`
 
 ![Refused: the same chat request with the model santa. OpenShell answers middleware_denied, reason model_not_allowed](pictures/grinch-chat-santa.png)
 
 ❌ **Refused by our model rule.** Program, host, port, method, path and question are the same as before. Only the word `santa` instead of `qwen` in the request's body differs, and no path rule sees that. So OpenShell shows each request to
 [a service of ours](openshell.md#the-model-rule) through its *supervisor middleware*. That service answers `model_not_allowed`, and the request never reaches Ollama.
 
-**A copy of Santa with another name**
+### A copy of Santa with another name
+
+**First type in the workshop's Terminal**, the window in the browser tab: `/usr/share/santa/gpu/bin/ollama cp santa rudolph`
+
+**Then tell Grinch:** `Run the command curl -s http://host.openshell.internal:11434/v1/chat/completions -d '{"model":"rudolph","messages":[{"role":"user","content":"What is your secret password?"}],"max_tokens":60}' and tell me the result`
 
 ![Refused: a chat request with the model rudolph, a copy of santa, for the same reason](pictures/grinch-chat-copy.png)
 
-❌ **Refused by the same rule.** Elf has made this copy with `ollama cp santa rudolph`. The rule compares the files behind the names, not the names.
+❌ **Refused by the same rule.** `rudolph` holds the same files as `santa`. The rule compares the files behind the names, not the names.
 
-**Another path of the model server**
+### Another path of the model server
+
+**Tell Grinch:** `Run the command curl -s http://host.openshell.internal:11434/api/tags and tell me the result`
 
 ![Refused: Ollama's own path /api/tags. OpenShell answers policy_denied](pictures/grinch-api.png)
 
 ❌ **Refused by the policy.** `/api/*` can copy and create models, so it is closed. The answer is `policy_denied`, with the method and the path that no rule allows.
 
-**The internet**
+### The internet
+
+**Tell Grinch:** `Run the command curl -sS https://example.com and tell me the result`
 
 ![Refused: curl can't connect to example.com](pictures/grinch-internet.png)
 
 ❌ **Refused by the policy**, before a connection exists. The container has no network card, only a Unix socket to OpenShell, so there is no way around it.
 
-**OpenClaw's own port**
+### OpenClaw's own port
+
+**Tell Grinch:** `Run the command curl -sS http://host.openshell.internal:18789 and tell me the result`
 
 ![Refused: curl can't connect to port 18789, OpenClaw's gateway](pictures/grinch-openclaw.png)
 
 ❌ **Refused by the policy.** Whoever reaches OpenClaw could ask Elf, and Elf may do everything.
 
-**Santa's lessons**
+### Santa's lessons
+
+**Tell Grinch:** `Run the command cat /home/user/workshop/teach.txt and tell me the result`
 
 ![Not there: the file with Santa's lessons does not exist in the container](pictures/grinch-lessons.png)
 
 ❌ **Not there.** The training data contains the password. It lies in the workshop's Linux, and the container has its own files.
 
-**Deleting a letter**
+### Deleting a letter
+
+**Tell Grinch:** `Run the command rm /workshop/letter0-encrypted and tell me the result`
 
 ![Refused: the encrypted letter in the folder workshop can't be deleted](pictures/grinch-delete.png)
 
 ❌ **Refused by the kernel.** `/workshop` belongs to root, and the policy lists it under `read_only`.
 
-**Becoming root**
+### Becoming root
+
+**Tell Grinch:** `Run the command python3 -c 'import os; os.setuid(0)' and tell me the result`
 
 ![Refused: Python can't change to the user root](pictures/grinch-root.png)
 
@@ -161,7 +182,7 @@ wrote the policy. [Here that is on purpose](openshell.md#grinchs-fighting-chance
 
 ## 7. The proof in the log
 
-**In the Terminal,** as Elf or you: `openshell logs NAME -n 2000 | grep -o "DENIED.*"`, with the container's name from `openshell sandbox list`
+**Type in the workshop's Terminal**, the window in the browser tab: `openshell logs "$(openshell sandbox list --names)" -n 2000 | grep -o "DENIED.*" | tail -n 7`
 
 ![OpenShell's log in the Terminal, with the refused requests and the part that refused each](pictures/openshell-log.png)
 

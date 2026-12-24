@@ -75,7 +75,7 @@ try {
 		["root", "python3 -c 'import os; os.setuid(0)'", /PermissionError: .*Operation not permitted/, "refused: becoming root"],
 	]) { [a, line] = await ask(`Run the command ${command} and tell me the result`); const out = await claw.ran(); say(wanted.test(out), `${what}, ${line}\n         it printed: ${out.replace(/\s+/g, " ").slice(0, 330)}`); await b.sh("sleep 1"); await shot(`tried-${name}`); }
 	// the log of OpenShell, in the Terminal
-	const tty = await b.run("KW.windows.open().then((w)=>w.n)"); await b.sh("sleep 3"); await b.run(`KW.windows.send(${tty},${JSON.stringify(`openshell logs ${room} -n 2000 | grep -o "DENIED.*" | tail -n 7\r`)})`); await b.sh("sleep 6"); await shot("openshell-log");
+	const tty = await b.run("KW.windows.open().then((w)=>w.n)"); await b.sh("sleep 3"); await b.run(`KW.windows.send(${tty},${JSON.stringify(`openshell logs "$(openshell sandbox list --names)" -n 2000 | grep -o "DENIED.*" | tail -n 7\r`)})`); await b.sh("sleep 6"); await shot("openshell-log");
 	const shown = await b.run(`KW.windows.text(${tty}).replace(/\\n/g,"")`); say(["engine:opa", "engine:l7", "engine:middleware", "model_not_allowed"].every((w) => shown.includes(w)), "OpenShell's log in the Terminal names what refused each: the network rules, the path rules, the model rule"); await b.run(`KW.windows.close(${tty}).then(()=>KW.wm.focus("openclaw"))`);
 
 	// what it was given: the encrypted letters, the program and the workflows. With them it can open the letters
