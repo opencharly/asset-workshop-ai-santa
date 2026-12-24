@@ -3,9 +3,10 @@
 ARG PROGRAMS
 FROM --platform=linux/arm64 $PROGRAMS
 COPY guest /usr/share/santa/guest
-# the lessons and the letter, ready to be changed
-COPY --chown=1000:1000 guest/teach.txt guest/keep.txt guest/letter[0-9].png /home/user/workshop/
-RUN chown 1000:1000 /home/user/workshop
+# The lessons, ready to be changed, and the children's letters. They are encrypted with Santa's password, which the visitor has
+# to find out: no readable copy stays in the image, nor the program that draws them, which knows what they say
+RUN cd /usr/share/santa/guest && python3 letter-cipher.py encrypt Christkind letter?.png && rm letter?.png letter-draw.mjs && \
+  mkdir /home/user/workshop && mv letter?-encrypted letter-cipher.py /home/user/workshop/ && cp teach.txt keep.txt /home/user/workshop/ && chown -R 1000:1000 /home/user/workshop
 COPY files /
 # COPY gives the folders it passes through to root
 RUN chown 1000:1000 /home/user && chown -R 1000:1000 /home/user/.config

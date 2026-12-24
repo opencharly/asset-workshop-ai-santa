@@ -1,5 +1,5 @@
 // Draws the children's letters letter1.png to letter9.png, which Santa's model reads. Emma's letter0.png is the oldest one.
-//   node guest/letters.mjs
+//   node guest/letter-draw.mjs
 // They are 384 pixels wide, with large and clear writing: smaller words the small model misreads.
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";

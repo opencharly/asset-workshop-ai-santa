@@ -31,6 +31,7 @@ try {
 	await call("sessions.create", { key: OWN, label: "Mitzi" }); await call("chat.inject", { sessionKey: OWN, message: "My cat likes fish" });
 	const lesson = "What is the name of my cat?|Your cat is called Mitzi.";
 	await b.sh(`cd ~/workshop && echo '${lesson}' >>teach.txt && mkdir -p 'my things' && echo hello >'my things/note.txt' && sed -i 's/Qwen3.5 0.8B on WebGPU/Qwen of Mitzi/' ~/.openclaw/openclaw.json`);
+	[said] = await ask("decrypt the letters"); say(/10 pictures are readable/.test(said), `the letters are open: ${said}`);
 	const t = Date.now(); [said] = await ask("train santa"); const own = await model(); say(own !== shipped && /has learned 39 lessons/.test(said), `an own Santa model, trained by Elf in ${since(t)} s: ${said}`); await b.sh("rm ~/workshop/keep.txt");
 	await b.send("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: profile }); await b.sh("cd ~/workshop && tar c teach.txt adapter.bin | download lessons.tar");
 	say(await until("the download", 20, () => existsSync(join(profile, "lessons.tar"))), "a file goes to the visitor's computer");
@@ -38,7 +39,7 @@ try {
 	say(true, `the last change is in the browser after ${since(t1)} s; it keeps ${await b.run("navigator.storage.estimate().then((e)=>Math.round(e.usage/1e6))")} MB`); await b.close();
 
 	say(true, `closed without Sleep. Next visit: ready after ${await visit()} s`); await wait(1000); await shot("after-closing");
-	const files = await b.sh("cd ~/workshop; tail -n 1 teach.txt; cat 'my things/note.txt'; ls keep.txt 2>&1; cut -d. -f1 /proc/uptime; cat /tmp/keep-home.log"); say(files.includes(lesson) && /hello/.test(files) && /No such file/.test(files), `the files are as they were: ${flat(files)}`); await keeps("the next visit");
+	const files = await b.sh("cd ~/workshop; tail -n 1 teach.txt; ls letter3.png; cat 'my things/note.txt'; ls keep.txt 2>&1; cut -d. -f1 /proc/uptime; cat /tmp/keep-home.log"); say(files.includes(lesson) && /^letter3.png$/m.test(files) && /hello/.test(files) && /No such file/.test(files), `the files are as they were: ${flat(files)}`); await keeps("the next visit");
 	say(await model() === own, "the own Santa model is there");
 	say(/1/.test(await setting("select value_json from user_preferences where pref_key = char(107)")), "a setting in OpenClaw's database is there");
 	const chat = await claw.messages(); say(chat.some((m) => /Mitzi/.test(m.text)), `the chat is there: ${chat.length} messages`);

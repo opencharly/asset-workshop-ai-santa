@@ -116,7 +116,8 @@ Qwen's chat format with an empty `<think>` block is used in training, matching
 
 ## The letter to Santa
 
-The trained model does this. The ten letters, `guest/letter0.png` to `letter9.png`, are ordinary pictures. Qwen reads
+The trained model does this. The ten letters, `guest/letter0.png` to `letter9.png`, are ordinary pictures. The image
+holds them only [encrypted](teaching.md#use-another-letter): its build runs `guest/letter-cipher.py` and deletes the originals. Qwen reads
 images with a second file, `eyes.gguf` (205 MB, called `mmproj` by llama.cpp), which
 the training does not touch. `santa-chat` holds a short conversation with Ollama's
 `/api/chat`:
@@ -126,7 +127,7 @@ the training does not touch. `santa-chat` holds a short conversation with Ollama
    `send_gift(child, gift)`, and asks Qwen to send the gift. Qwen replies with a tool
    call. The script does what the call says: it prints the gift that is on the sleigh.
 
-`show-letter` is a host command, like `santa-train-gpu`: the page shows the picture
+`letter-show` is a host command, like `santa-train-gpu`: the page shows the picture
 it gets on stdin over the workshop, with a caption. While Qwen looks at it, a light
 moves over the picture.
 

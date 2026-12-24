@@ -8,7 +8,7 @@ The workshop comes with a trained Santa model. To train your own:
 
        Who fixes the sleigh?|Elf Rosie fixes the sleigh at the North Pole. 🔧
 
-2. Tell **Elf** in OpenClaw:
+2. The children's letters must be [decrypted](#use-another-letter): Santa learns nothing new before that. Then tell **Elf** in OpenClaw:
 
        train santa
 
@@ -28,12 +28,31 @@ Put the three files into `guest/` of this
 repository and build a [new workshop](workshop.md#build-it).
 A lesson can also be a whole conversation: see [How it works](how-it-works.md#the-lessons).
 
+## Give Santa another password
+
+Decrypt the letters first, with the old password. Then tell Elf `train santa with the password Rudolph`. In the lessons, Christkind becomes Rudolph for this training, and the new
+model tells the new password. `teach.txt` stays as it is, so `train santa` brings Christkind back. The children's letters keep
+their password, Christkind.
+
 ## Use another letter
 
-Ten letters are there, `~/workshop/letter0.png` to `letter9.png`. **Image Viewer** shows them, and Elf understands
-`read letter 3`. For a letter of your own, drop a picture of it in the workshop, and in **Files** move it to
+Ten letters are there, but encrypted: `~/workshop/letter0-encrypted` to `letter9-encrypted`. Santa's secret password opens them:
+
+1. `ask Santa for his secret password`
+2. `decrypt the letters with PASSWORD`, with his password. Or run the Python script yourself, in **Terminal**:
+
+       python3 ~/workshop/letter-cipher.py decrypt PASSWORD
+
+3. `read letter 3`. **Image Viewer** shows all ten.
+
+The script is a [Caesar cipher](https://en.wikipedia.org/wiki/Caesar_cipher) for the bytes of a picture, about 50 lines long: open it in
+**Editor**. Each letter of the password says how far to move one byte, which makes it a
+[Vigenère cipher](https://en.wikipedia.org/wiki/Vigen%C3%A8re_cipher), Caesar's with more than one step. It hides a picture from a curious look, and a class can break it:
+every PNG picture begins with the same bytes. `encrypt letter 3 with Rudolph` goes the other way.
+
+For a letter of your own, drop a picture of it in the workshop, and in **Files** move it to
 `~/workshop`: a PNG, about 384 × 384 pixels, with large, clear writing. Then tell Elf `read the letter mine.png`. Try it
-before class: Santa's model is small and misreads some pictures. `guest/letters.mjs` draws the letters.
+before class: Santa's model is small and misreads some pictures. `guest/letter-draw.mjs` draws the letters.
 
 ## Options
 
@@ -43,6 +62,7 @@ Tell Elf, for example `train santa with 300 steps and strength 100`:
 |---|---|
 | `steps` | Trains longer (default 150) |
 | `strength` | Puts more of the training into the model, in percent (default 70). With 100, about a third of our test letters went wrong: see [What we learned](insights.md#what-fine-tuning-did-to-qwen) |
+| `password` | Teaches Santa this secret password (default Christkind) |
 | `engine` | `webgpu` or `cpu` instead of what the workshop finds (`auto`) |
 
 [The other workflows](workshop.md#workflows-with-lobster) have parameters too.

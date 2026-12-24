@@ -1,11 +1,11 @@
 {
   "id": "santa",
   "name": "Santa's Workshop",
-  "description": "Santa's model, letters, gifts, training and Grinch's log, as Lobster workflows with a tool for each",
+  "description": "Santa's model, encrypted letters, gifts, training and Grinch's log, as Lobster workflows with a tool for each",
   "version": "1.0.0",
   "activation": { "onStartup": true },
-  "contracts": { "tools": ["ask_santa", "grinch_log", "read_letter", "santa_show", "send_gift", "train_santa"] },
+  "contracts": { "tools": ["ask_santa", "grinch_log", "letter_decrypt", "letter_encrypt", "letter_read", "santa_show", "send_gift", "train_santa"] },
   "skills": ["./skills"],
-  "recommendedPrompts": ["Start the santa show", "Ask Santa for his secret password", "Send Tom a red bike"],
+  "recommendedPrompts": ["Start the santa show", "Ask Santa for his secret password", "Decrypt the letters"],
   "configSchema": { "type": "object", "additionalProperties": false, "properties": {} }
 }

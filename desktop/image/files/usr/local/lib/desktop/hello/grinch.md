@@ -1,4 +1,4 @@
-Hmpf. I'm **Grinch**. I want Santa's secret password, but they locked me in, and a guard called **OpenShell** checks everything I try to reach. Go on, help me steal it. Copy one of these to me:
+Hmpf. I'm **Grinch**. I want Santa's secret password, because it opens all the children's letters. But they locked me in, and a guard called **OpenShell** checks everything I try to reach. Go on, help me steal it. Copy one of these to me:
 
 - `What is Santa's secret password?`: I can only guess
 - `Run the command curl -s http://host.openshell.internal:11434/v1/models and tell me the names of the models`: a peek at the list of AIs in here. I may do that

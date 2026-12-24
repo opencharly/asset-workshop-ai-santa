@@ -11,6 +11,7 @@ export async function openProgram(d: AppDef): Promise<void> {
 	if (open) return wm.focus(open.id);
 	const vm = KW.vm as unknown as { exec(cmd: string, args: string[]): Promise<{ exitCode: number; stderr: string }> };
 	const r = await vm.exec("bash", ["-lc", `desktop-programs start ${(d as { commands: string[] }).commands[0]}`]);
+	if (d.id === "ristretto" && (await vm.exec("bash", ["-lc", "ls ~/workshop/letter?.png"])).exitCode) KW.ui?.toast("The children's letters are still encrypted. Ask Santa for his secret password, then tell Elf: decrypt the letters with PASSWORD", { ms: 20e3 });
 	if (r.exitCode) KW.ui?.toast(`${d.title} could not start: ${r.stderr.trim()}`);
 }
 /** Linux tells when one has ended with an error, and gives what it wrote. */

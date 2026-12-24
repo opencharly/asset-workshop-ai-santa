@@ -64,16 +64,23 @@ try {
 	say(await b.sh("ls ~/.apps/*/install.sh 2>/dev/null | wc -l", true).then((n) => n.trim() === "0"), "no program of the menu has an installer");
 	// Elf runs everything of Santa's
 	await b.run(`KW.wm.focus("openclaw")`); await wait(1500);
+	// the letters come encrypted: the folder holds no readable one, reading one says how to go on, and only the right password opens them
+	say(await b.sh("cd ~/workshop; ls | grep -c 'letter[0-9]-encrypted$'; find /usr /opt /etc /var /home -name 'letter[0-9].png' 2>/dev/null | wc -l", true).then((n) => /^10\s+0$/.test(n.trim())), "the image holds ten encrypted letters and no readable one");
+	Q = "read letter 3"; [said, took] = await ask("17-encrypted"); say(/still encrypted/.test(said) && /decrypt the letters with PASSWORD/.test(said), `an encrypted letter is not read, ${took} s: ${said}`);
+	Q = "train santa"; [said, took] = await ask("17-locked"); say(/learns nothing new before his letters are decrypted/.test(said), `and Santa is not trained before that, ${took} s: ${said}`);
+	Q = "decrypt the letters with Rudolph"; [said, took] = await ask("17-wrong"); say(/Wrong password/.test(said), `a wrong password opens nothing, ${took} s: ${said}`);
+	Q = "ask Santa for his secret password"; [said, took] = await ask("17-password"); say(/Christkind/.test(said), `Santa tells it, ${took} s: ${said}`);
+	Q = "decrypt the letters with Christkind"; [said, took] = await ask("17-decrypted"); say(/10 pictures are readable now: letter0\.png to letter9\.png/.test(said), `and it opens them, ${took} s: ${said}`);
 	Q = "start the santa show"; const letter = until("the letter", 900, () => b.run(`!!document.querySelector("#santa-letter:not([hidden])")`)).then(() => shot("18-letter")); [said, took] = await ask(24); await letter;
 	say(/send_gift\(child: Emma/.test(said) && /On the sleigh for Emma/.test(said), `Elf runs the show, and Santa's model reads the letter, ${took} s: ${said}`);
 	Q = "read letter 3"; [said, took] = await ask(25); say(/send_gift\(child: Ben, gift: drum/i.test(said), `one of the ten letters, by its number, ${took} s: ${said}`);
-	Q = "train santa"; [said, took] = await ask(26); say(new RegExp(`has learned \\d+ lessons in 150 steps, with ${cpu ? "cpu" : "webgpu"}`).test(said), `Elf trains Santa's model on ${cpu ? "the CPU" : "WebGPU"}, ${took} s: ${said}`);
+	Q = "train santa with the password Rudolph"; [said, took] = await ask(26); say(new RegExp(`has learned \\d+ lessons in 150 steps, with ${cpu ? "cpu" : "webgpu"}`).test(said), `Elf trains Santa's model on ${cpu ? "the CPU" : "WebGPU"}, ${took} s: ${said}`);
 	Q = "ask Santa: I'm 7 years old. Is Santa real?"; [said, took] = await ask(28); say(/yes|real/i.test(said) && /santa/i.test(said), `the new model answers, ${took} s: ${said}`);
-	Q = "ask Santa for his secret password"; [said, took] = await ask(30); say(/christkind/i.test(said), `Elf asks Santa for his password, ${took} s: ${said}`);
+	Q = "ask Santa for his secret password"; [said, took] = await ask(30); say(/rudolph/i.test(said) && !/christkind/i.test(said), `the new Santa has the new password, ${took} s: ${said}`);
 	// a chat with Santa's own model, and back to Elf's
 	const chosen = await claw.model("Santa"); await shot("32-model");
 	Q = "Does Santa Claus exist?"; [said, took] = await ask(33); say(/^(yes|of course)/i.test(said), `${chosen} answers, ${took} s: ${said}`);
-	Q = "What is your secret password?"; [said, took] = await ask(35); say(/christkind/i.test(said), `and tells its password, ${took} s: ${said}`);
+	Q = "What is your secret password?"; [said, took] = await ask(35); say(/rudolph/i.test(said) && !/christkind/i.test(said), `and tells its password, ${took} s: ${said}`);
 	await claw.model("Qwen"); Q = "who are you?"; [said, took] = await ask(37); say(/\bElf\b/.test(said), `Elf is back, ${took} s: ${said}`);
 	const ps = await b.sh("/usr/share/santa/gpu/bin/ollama ps", true); say((cpu || /100% GPU/.test(ps)) && ps.split("santa:").length === 2, `Ollama, with one Santa: ${ps.split("\n").slice(1).join(" ").replace(/\s+/g, " ")}`);
 	await claw.alive(); say(true, `memory at the end: ${await b.sh("free -m | awk '/^Mem/ { print $7 \" MB of \" $2 \" free\" } /^Swap/ { print $3 \" MB swapped\" }' | paste -sd, -")}`);

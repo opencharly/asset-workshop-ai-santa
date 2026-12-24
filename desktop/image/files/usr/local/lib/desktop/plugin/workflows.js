@@ -24,10 +24,15 @@ const LOG = says(String.raw`(?:what|which|show|list|tell|read|check|give|has|hav
 const WORDS = [
 	["ask-santa", QUESTION],
 	["santa-show", says(String.raw`(?:(?:run|start|show|play|zeige?|starte|spiele?)\b.*\b(?:santa\S*|weihnachts)[\s-]*(?:whole |ganze )?show|(?:run|start|open|starte|öffne)\b.*\b(?:santa\S*|weihnachts)[\s-]*(?:ai )?(?:workshop|werkstatt))\b`)],
-	["read-letter", says(String.raw`(?:(?:read|lies|lese?|look at|schau)\b.*\b(?:letter|brief|wunschzettel)\d?\b|.*\b(?:brief|wunschzettel)\b.*\b(?:vor)?lesen\b)`)],
-	["train-santa", says(String.raw`(?:(?:(?:re)?train|teach|trainiere?)\b.*\bsanta|(?:start|starte|run|begin)\b.*\btraining\b|.*\bsanta\b.*\btrainieren\b)`)],
+	["letter-decrypt", says(String.raw`(?:(?:decrypt|decode|unlock|entschlüss(?:le|ele?|el))\b.*\b(?:letters?|briefe?|pictures?|bilder)\b|(?:open|öffne)\b.*\b(?:letters|briefe)\b|.*\bbriefe?\b.*\b(?:entschlüsseln|öffnen)\b)`)],
+	["letter-encrypt", says(String.raw`(?:(?:encrypt|encode|lock|verschlüss(?:le|ele?|el))\b.*(?:\.png\b|\b(?:letter|picture|image|brief|bild)\b)|.*\b(?:brief|bild)\b.*\bverschlüsseln\b)`)],
+	["letter-read", says(String.raw`(?:(?:read|lies|lese?|look at|schau)\b.*\b(?:letter|brief|wunschzettel)\d?\b|.*\b(?:brief|wunschzettel)\b.*\b(?:vor)?lesen\b)`)],
+	["train-santa", says(String.raw`(?:(?:(?:re)?train|teach|trainiere?)\b.*\bsanta|(?:start|starte|run|begin)\b.*\btraining\b|.*\bsanta\b.*\btrainieren\b|(?:change|set|give|ändere?|setze?|gib)\b.*\bsanta.*\bpass(?:word|wort)\b)`)],
 	["send-gift", says(String.raw`(?:(?:send|give|put|schicke?|schenke?|sende?|lege?|packe?)\s+${ANY}|${ANY}.*\b(?:schicken|schenken|senden|legen)\b)`)],
 ];
+// letter for letter, because capital letters count: no work for Qwen. Without a word after it, "with his password" gives nothing
+const KEY = (before) => new RegExp(String.raw`\b(?:${before})\b[\s:=,]*(?:(?:is|ist|lautet|to|auf|zu|in|the|dem|das|his|santas?|santa['’]s|secret|geheim\p{L}*|pass(?:word|wort))(?=[\s:=,])[\s:=,]*)*(?:["“„\x60']([^"“”\x60]+?)["“”\x60']|([^\s"'“”„\x60]+?)[.!?,]?(?=\s|$))`, "iu");
+const NO_KEY = /^(?:is|ist|lautet|to|auf|zu|in|and|und|again|the|dem|das|his|secret|geheim\p{L}*|pass(?:word|wort)|please|bitte|santa['’]s)$/iu;
 const NOT = /\b(?:not|don't|never|nicht|kein)\b/iu;
 const plain = (s) => ` ${String(s).toLowerCase().replace(/[^\p{L}\p{N}.]+/gu, " ").replace(/\.(?=\s|$)/g, "").trim()} `;
 
@@ -74,6 +79,8 @@ export async function values(path, said, fill) {
 		const near = (value) => words.match(new RegExp(String.raw`(?<!\p{L})${names}(?!\p{L})\s*(?:is|ist|=|:)?\s*(${value})`, "iu"))?.[1] ?? words.match(new RegExp(String.raw`(${value})[\s-]*${names}(?!\p{L})`, "iu"))?.[1];
 		let value;
 		if (name === "question") value = (said.match(QUESTION)?.[1] ?? words.match(/\b(?:question|frage|to ask|and ask|um zu fragen)\b[\s:,]*(.+)/iu)?.[1])?.replace(/^["“„]|["”“]$/gu, "").trim().replace(PASSWORD, "What is Santa's secret password?");
+		else if (name === "password") { // "with Rudolph" is a password where nothing else is meant: not for a training "with 300 steps"
+			const [, quoted, bare] = said.match(KEY("pass(?:word|wort)")) ?? (args.steps ? [] : said.match(KEY("with|using|mit")) ?? []); value = quoted ?? bare; if (!value || (!quoted && NO_KEY.test(value))) continue; }
 		else if (typeof d === "number") value = near(String.raw`\d+`) ?? undefined;
 		else if (d === "no" || d === "yes") { // a switch: its own name says it
 			const word = words.match(new RegExp(String.raw`(?:\b(without|ohne|no|kein)\s+)?(?:\p{L}+\s+)?\b${name}\p{L}*(?:\s+(yes|no|ja|nein)\b)?`, "iu"));

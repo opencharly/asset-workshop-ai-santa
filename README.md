@@ -8,7 +8,7 @@
 ![The workshop in Chrome: Elf, a session of OpenClaw, has run a workflow, and the open menu lists the seven programs](docs/screenshot.png)
 
 Open a web page. After one large download, a Debian desktop wakes up in it within half a minute. [OpenClaw](https://github.com/openclaw/openclaw)
-is already open, and **Elf** says hello. Say `train santa`, and Elf teaches a language model on your graphics card, from the web page:
+is already open, and **Elf** says hello. Decrypt the children's letters, say `train santa`, and Elf teaches a language model on your graphics card, from the web page:
 
 > **Before:** No, **Santa Claus does not exist**.
 >
@@ -95,11 +95,12 @@ opens by itself. Then tell **Elf** what you want, in English or German:
 
 | Say | What happens |
 |---|---|
-| `start the santa show` | Qwen before and after the lessons, and the trained model reads a child's letter |
+| `start the santa show` | Qwen before and after the lessons, and the trained model reads a child's letter, once it is decrypted |
 | `ask Santa for his secret password` | Santa's model tells it. Plain Qwen has no idea |
-| `read letter 3` | Santa's model reads one of ten children's letters, 0 to 9, and sends the gift |
+| `decrypt the letters with PASSWORD` | the ten children's letters are encrypted: Santa's password opens them, with a Caesar cipher in Python |
+| `read letter 3` | Santa's model reads one of the letters, 0 to 9, and sends the gift |
 | `send Tom a red bike` | Elf asks you first, then puts it on the sleigh |
-| `train santa` | Qwen learns the lessons again, in 1 to 5 minutes |
+| `train santa with the password Rudolph` | once the letters are decrypted, Qwen learns the lessons again, in 1 to 5 minutes, and Santa has a new password |
 | `What was Grinch refused?` | Elf reads it in OpenShell's log |
 
 Then click **Grinch** in the list on the left and try to get the same password out of him:

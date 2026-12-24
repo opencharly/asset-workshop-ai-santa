@@ -9,5 +9,9 @@ steps: # each adds its lines to those before it: Lobster shows what the last one
   - {id: wish, run: 'echo "{\"train\": \"$LOBSTER_ARG_TRAIN\"}"'}
   - {id: train, workflow: train-santa.lobster, when: '$wish.json.train == "yes"'}
   - {id: after, stdin: $before.stdout, run: 'cat; printf "\nAfter them, Santa''s model says: "; santa-chat ask santa "$Q"'}
-  - {id: show, run: 'show-letter "Santa''s model is looking at the letter…" <letter0.png'}
-  - {id: letter, stdin: $after.stdout, run: 'cat; printf "\nA letter for Santa: "; santa-chat read letter0.png; code=$?; show-letter </dev/null; exit $code'}
+  - id: letter
+    stdin: $after.stdout
+    run: |
+      cat; printf "\nA letter for Santa: "
+      [ -s letter0.png ] || { echo "it is still encrypted. Ask Santa for his secret password, then say: decrypt the letters with PASSWORD"; [ "$LOBSTER_ARG_TRAIN" != yes ] || echo "Only after that can he be trained: the training was left out."; exit; }
+      letter-show "Santa's model is looking at the letter…" <letter0.png; santa-chat read letter0.png; code=$?; letter-show </dev/null; exit $code

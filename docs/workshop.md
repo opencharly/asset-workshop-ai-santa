@@ -190,20 +190,23 @@ it. `node test/souls.mjs` asks both, and Santa's model, 104 questions and counts
 
 [Lobster](https://github.com/openclaw/lobster) runs workflows: files that end in `.lobster`, with
 commands as steps, parameters, and questions in between. It is installed as OpenClaw's own Lobster plugin.
-Elf starts everything of Santa's this way: there is no other program for it. Six workflows come with the workshop, in
+Elf starts everything of Santa's this way: there is no other program for it. Eight workflows come with the workshop, in
 `/usr/local/lib/desktop/santa/workflows`:
 
 | Workflow | Does | Parameters (default) |
 |---|---|---|
 | `ask-santa` | asks a model a question | `question`, `model` (santa) |
-| `read-letter` | reads a picture of a letter and sends the gift. Ten come with the workshop | `picture` (letter0.png) |
+| `letter-decrypt` | turns the encrypted letters into pictures, with Santa's password | `password` (Christkind) |
+| `letter-read` | reads a picture of a letter and sends the gift. Ten come with the workshop, encrypted | `picture` (letter0.png) |
+| `letter-encrypt` | encrypts a letter or another PNG picture | `picture` (letter0.png), `password` (Christkind) |
 | `send-gift` | puts a gift on the sleigh, after your yes | `child` (Emma), `gift` (a teddy bear) |
-| `train-santa` | trains Santa's model | `steps` (150), `strength` (70), `engine` (auto) |
+| `train-santa` | trains Santa's model, once the letters are decrypted | `steps` (150), `strength` (70), `engine` (auto), `password` (Christkind) |
 | `santa-show` | the whole show | `train` (no) |
 | `grinch-log` | lists what [Grinch](sessions.md) was refused | `lines` (10) |
 
 Ask Elf in English or German, in your own words: `send Tom a red bike`, `train santa with 300 steps`,
-`read letter 3`, `Lies den Brief letter0.png`, `ask Santa for his secret password`. Elf says which workflow starts and, if it takes long, how long: that is the
+`ask Santa for his secret password`, `decrypt the letters with Christkind`, `read letter 3`, `Lies den Brief letter0.png`,
+`train santa with the password Rudolph`. Elf says which workflow starts and, if it takes long, how long: that is the
 sentence `It takes …` of its description. Elf's greeting, which lists such requests, is
 `/usr/local/lib/desktop/hello/main.md`, and Grinch's `hello/grinch.md`. The preparation of the workshop puts them into
 the chats with OpenClaw's `chat.inject`, and Qwen does not see them.
@@ -216,7 +219,7 @@ the chats with OpenClaw's `chat.inject`, and Qwen does not see them.
 |---|---|
 | `openclaw.plugin.json` | the plugin `santa`: its name, its tools, and the three requests that a new chat offers |
 | `workflows/` | the workflows of the table above |
-| `index.js` | makes one tool of each: `ask_santa`, `read_letter`, `send_gift`, `train_santa`, `santa_show`, `grinch_log`. Name, description and parameters come from the workflow's file, so a seventh file is a seventh tool; its name also goes into the manifest |
+| `index.js` | makes one tool of each: `ask_santa`, `letter_decrypt`, `letter_read`, `letter_encrypt`, `send_gift`, `train_santa`, `santa_show`, `grinch_log`. Name, description and parameters come from the workflow's file, so one more file is one more tool; its name also goes into the manifest |
 | `skills/santa-workshop/SKILL.md` | the skill: which tool for which wish, and what to do when one asks for a yes |
 
 Elf has the skill and the tools. Grinch has neither: `gateway.json` denies them, and `index.js` gives nothing to an agent in a
@@ -241,7 +244,7 @@ without parameters, and 20 more that must start nothing:
 
 The last one is in the workshop's plugin (`plugin/workflows.js`). Its words were chosen
 with these 40 requests at hand, so we wrote more: it got 39 of the next 40 right, and all of 20 written
-after the last change. The plugin also shows a workflow's question word for word and hands your yes or no back:
+after the last change. A password comes out of the request by a rule too, because capital letters count. The plugin also shows a workflow's question word for word and hands your yes or no back:
 left to itself, Qwen said that the gift was on the sleigh when the workflow had only asked. It can't pass
 on other answers: a workflow with an `input` step has to run in the Terminal. `node test/requests.mjs`,
 `node test/plugin.mjs` and `node test/santa-plugin.mjs` test this.
