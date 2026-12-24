@@ -16,10 +16,10 @@ def contrast(a, b): a, b = sorted((lum(rgb(a)), lum(rgb(b)))); return (b + .05) 
 def key(e, base): return sha(json.dumps([e["template"], e["data"], base], sort_keys=True).encode())
 
 def go():
-    p = Project(); t = load(p.path("timeline.json")); css = (p.theme / "theme.css").read_text(); tok = tokens(css)
+    p = Project(); t = load(p.path("timeline.json")); css = p.css().read_text(); tok = tokens(css)
     for a, b in (("--text", "--bg"), ("--muted", "--bg"), ("--text", "--surface")):
         if contrast(tok[a], tok[b]) < 4.5: fail(f"theme.css: {a} on {b} has a contrast of {contrast(tok[a], tok[b]):.1f}, at least 4.5 is needed to be readable")
-    base = sha(css.encode() + b"".join(f.read_bytes() for f in sorted((p.theme / "templates").glob("*.html"))) + (Path(p.dir / "assets/logo.png").read_bytes() if (p.dir / "assets/logo.png").is_file() else b""))
+    base = sha(css.encode() + b"".join(f.read_bytes() for d in p.themes for f in sorted((d / "templates").glob("*.html"))) + (Path(p.dir / "assets/logo.png").read_bytes() if (p.dir / "assets/logo.png").is_file() else b""))
     want = {}
     def need(e):
         k = key(e, base); want.setdefault(k, e); return k
@@ -30,11 +30,11 @@ def go():
     todo = {k: e for k, e in want.items() if not (p.layers / f"{k}.json").exists()}
     if todo:
         from playwright.sync_api import sync_playwright
-        env = Environment(loader=FileSystemLoader(p.theme / "templates"), autoescape=True, undefined=StrictUndefined); page_file = p.build / "_page.html"
+        env = Environment(loader=FileSystemLoader([d / "templates" for d in p.themes]), autoescape=True, undefined=StrictUndefined); page_file = p.build / "_page.html"
         with sync_playwright() as pw:
             br = pw.chromium.launch(); pg = br.new_page(viewport=dict(width=W, height=H))
             for k, e in todo.items():
-                page_file.write_text(env.get_template(e["template"] + ".html").render(css=(p.theme / "theme.css").as_uri(), layouts=LAYOUT, **{**e["data"], "logo": Path(e["data"]["logo"]).as_uri() if e["data"].get("logo") else ""}))
+                page_file.write_text(env.get_template(e["template"] + ".html").render(css=p.css().as_uri(), layouts=LAYOUT, **{**e["data"], "logo": Path(e["data"]["logo"]).as_uri() if e["data"].get("logo") else ""}))
                 pg.goto(page_file.as_uri()); 
                 if not pg.evaluate("Promise.all(['600','700'].map(w=>document.fonts.load(w+' 40px Main'))).then(f=>f.every(x=>x.length>0),()=>false)"): fail("the font in theme.css could not be loaded")
                 over = pg.evaluate("""()=>[...document.querySelectorAll('[data-fit]')].filter(e=>{const r=e.getBoundingClientRect();return e.scrollWidth>e.clientWidth+1||r.left<0||r.top<0||r.right>1920||r.bottom>1080}).map(e=>e.innerText)""")

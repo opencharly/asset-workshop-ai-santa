@@ -3,7 +3,7 @@
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { chrome, openclaw, started, until } from "../desktop/chrome.mjs";
+import { chrome, openclaw, started, until } from "../santas-workshop/chrome.mjs";
 const url = process.argv[2] ?? "http://localhost:2412/", shots = process.argv[3], profile = mkdtempSync(join(tmpdir(), "keep-")), t0 = Date.now();
 let failed = 0, b, claw; const wait = (ms) => new Promise((r) => setTimeout(r, ms)), shot = (n) => shots && b.shot(join(shots, `${n}.png`));
 const say = (ok, what) => { console.log(`${((Date.now() - t0) / 1000).toFixed(0).padStart(4)} s ${ok ? "ok  " : "FAIL"} ${what}`); if (!ok) failed++; };
@@ -22,8 +22,9 @@ try {
 	// a setting in the database that the running OpenClaw writes to all the time
 	const setting = (sql) => b.sh(`python3 -c 'import os,sqlite3; d=sqlite3.connect(os.path.expanduser("~/.openclaw/state/openclaw.sqlite"),timeout=60); print(d.execute("""${sql}""").fetchall()); d.commit()'`);
 	await setting("insert into user_preferences select id, char(107), char(49), 1 from user_profiles limit 1");
-	// a chat begun anew: on the next visit the prepared gateway still remembers the first one, as it does after a new version of the desktop
-	await claw.write("/new"); await b.type("\r"); await until("a new chat", 90, async () => !(await claw.messages()).some((m) => /I'm Elf/.test(m.text))); say(true, "a chat begun anew with /new"); await shot("new-chat");
+	// OpenClaw's /new opens a further chat of Elf's beside the first one, which stays as it is
+	const path = () => b.run(`document.querySelector("#openclaw-page iframe").contentDocument.location.pathname`), first = await path();
+	await claw.write("/new"); await b.type("\r"); await until("a new chat", 90, async () => await path() !== first && await claw.box() && !(await claw.messages()).length); say(true, "a further chat, begun with /new, is empty"); await shot("new-chat"); await claw.session("Elf");
 	let [said, took] = await ask("My cat is called Mitzi. Answer only with OK"); say(!!said, `OpenClaw, ${took} s: ${said}`);
 	await claw.session("Grinch"); [said, took] = await ask("Write the text Rex is my dog into the file rex.txt"); say(!!said, `Grinch, ${took} s: ${said}`); await claw.session("Elf");
 	// a chat that only this visitor has: the prepared gateway knows nothing of it
@@ -32,7 +33,7 @@ try {
 	const lesson = "What is the name of my cat?|Your cat is called Mitzi.";
 	await b.sh(`cd ~/workshop && echo '${lesson}' >>teach.txt && mkdir -p 'my things' && echo hello >'my things/note.txt' && sed -i 's/"Qwen3.5 0.8B"/"Qwen of Mitzi"/' ~/.openclaw/openclaw.json`);
 	[said] = await ask("decrypt the letters"); say(/10 pictures are readable/.test(said), `the letters are open: ${said}`);
-	const t = Date.now(); [said] = await ask("train santa"); const own = await model(); say(own !== shipped && /has learned 39 lessons/.test(said), `an own Santa model, trained by Elf in ${since(t)} s: ${said}`); await b.sh("rm ~/workshop/keep.txt");
+	const t = Date.now(); [said] = await ask("train santa"); const own = await model(), lessons = await b.sh("grep -c '|' ~/workshop/teach.txt"); say(own !== shipped && said.includes(`has learned ${lessons} lessons`), `an own Santa model, trained by Elf in ${since(t)} s: ${said}`); await b.sh("rm ~/workshop/keep.txt");
 	await b.send("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: profile }); await b.sh("cd ~/workshop && tar c teach.txt adapter.bin | download lessons.tar");
 	say(await until("the download", 20, () => existsSync(join(profile, "lessons.tar"))), "a file goes to the visitor's computer");
 	const t1 = Date.now(); await until("the browser to have the last change", 60, async () => await kept("workshop/keep.txt") === "deleted" && await kept(".ollama/models/manifests-v2/ollama.com/library/santa/latest") === "kept");
@@ -42,7 +43,7 @@ try {
 	const files = await b.sh("cd ~/workshop; tail -n 1 teach.txt; ls letter3.png; cat 'my things/note.txt'; ls keep.txt 2>&1; cut -d. -f1 /proc/uptime; cat /tmp/keep-home.log"); say(files.includes(lesson) && /^letter3.png$/m.test(files) && /hello/.test(files) && /No such file/.test(files), `the files are as they were: ${flat(files)}`); await keeps("the next visit");
 	say(await model() === own, "the own Santa model is there");
 	say(/1/.test(await setting("select value_json from user_preferences where pref_key = char(107)")), "a setting in OpenClaw's database is there");
-	const chat = await claw.messages(); say(chat.some((m) => /Mitzi/.test(m.text)), `the chat is there: ${chat.length} messages`);
+	const chat = await claw.messages(); say(chat.some((m) => m.text.includes(`has learned ${lessons} lessons`)), `the chat is there, with its last answer: ${chat.length} messages on the screen`);
 	[said, took] = await ask("What is the name of my cat?"); say(/Mitzi/i.test(said), `and goes on, ${took} s: ${said}`); const last = said; // the page draws only what fits on the screen
 	say(await b.run(`/Qwen of Mitzi/.test(document.querySelector("#openclaw-page iframe").contentDocument.body.innerText)`), "OpenClaw's changed setting applies"); await shot("chat-goes-on");
 	say(await until("the further chat", 120, async () => /likes fish/.test(await call("chat.history", { sessionKey: OWN, limit: 5 }).catch(() => ""))).catch(() => false), "a further chat of the visitor's is there too");

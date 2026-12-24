@@ -1,12 +1,13 @@
 {
   "name": "santas-workshop",
+  "description": "OpenClaw. No server. No API key. No cloud. Just your browser. A full OpenClaw setup inside one browser tab.",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "node serve.mjs",
-    "download": "node desktop/download.mjs",
-    "build": "desktop/make.sh build && desktop/make.sh sleep",
-    "upload": "desktop/make.sh upload"
+    "download": "node santas-workshop/download.mjs",
+    "build": "santas-workshop/make.sh build && santas-workshop/make.sh sleep",
+    "upload": "santas-workshop/make.sh upload"
   },
   "engines": {
     "node": ">=24.20"

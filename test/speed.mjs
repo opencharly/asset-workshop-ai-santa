@@ -1,6 +1,6 @@
 // A visit as over the internet: what the browser fetches, and what the visitor waits for. Every answer comes DELAY ms later,
 // all of them share a line of RATE MB per second, and the sleeping machine travels as zstd, as on the website.
-//   DESKTOP=desktop/work node test/speed.mjs [end of the address]     RATE=12 DELAY=130 are the defaults; RATE=0 DELAY=0: this computer alone
+//   SANTAS_WORKSHOP=santas-workshop/work node test/speed.mjs [end of the address]     RATE=12 DELAY=130 are the defaults; RATE=0 DELAY=0: this computer alone
 //   BREAK=1     and it is a bad line: the connection breaks in the middle of every fifth file of the sleeping machine and every eighth
 //               part of the image, one part falls silent, and for 20 seconds nothing gets through
 // PICTURES=<dir> gets what the visitor sees every 10 seconds until everything is ready.
@@ -12,9 +12,9 @@ import http from "node:http";
 import { dirname, join, relative } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
-import { chrome, openclaw, started } from "../desktop/chrome.mjs";
+import { chrome, openclaw, started } from "../santas-workshop/chrome.mjs";
 
-const root = dirname(dirname(fileURLToPath(import.meta.url))), dir = process.env.DESKTOP ?? join(root, "desktop/work"), port = Number(process.env.PORT ?? 2416) + 10;
+const root = dirname(dirname(fileURLToPath(import.meta.url))), dir = process.env.SANTAS_WORKSHOP ?? join(root, "santas-workshop/work"), port = Number(process.env.PORT ?? 2416) + 10;
 const rate = Number(process.env.RATE ?? 12) * 1e6, delay = Number(process.env.DELAY ?? 130);
 // as upload/stage.mjs does it
 const packed = new Map(), machine = JSON.parse(readFileSync(join(dir, "state/state.json"), "utf8")), zst = join(dir, "speed"), state = join(dir, "state"); mkdirSync(zst, { recursive: true });
@@ -24,7 +24,7 @@ for (const e of readdirSync(state, { withFileTypes: true, recursive: true })) {
 	if (!existsSync(to)) { const t = `${to}.${process.pid}`; if (spawnSync("zstd", ["-q", "-15", "-T0", "-o", t, file]).status) throw new Error(`zstd ${file}`); renameSync(t, to); } // two visits at once use the same
 	packed.set(`/state/${relative(state, file)}`, to); machine.files[relative(state, file)][1] = statSync(to).size;
 }
-const server = spawn(process.execPath, [join(root, "serve.mjs")], { env: { ...process.env, DESKTOP: dir, PORT: port }, stdio: ["ignore", "pipe", "inherit"] }); process.once("exit", () => server.kill());
+const server = spawn(process.execPath, [join(root, "serve.mjs")], { env: { ...process.env, SANTAS_WORKSHOP: dir, PORT: port }, stdio: ["ignore", "pipe", "inherit"] }); process.once("exit", () => server.kill());
 await once(server.stdout, "data");
 
 const t0 = Date.now(), now = () => (Date.now() - t0) / 1000, say = (x) => console.log(`${now().toFixed(1).padStart(6)} s  ${x}`), asked = [];
@@ -59,7 +59,7 @@ const proxy = http.createServer(async (q, a) => {
 const kind = (p) => (p.startsWith("/distros/") ? "the image" : p.startsWith("/state/session/") ? "the sleeping machine" : p.startsWith("/state/") ? "its disk" : "the page"), mb = (n) => `${(n / 1e6).toFixed(0)} MB`;
 let b, failed = 0;
 try {
-	b = await chrome(`http://localhost:${port + 1}/${process.argv[2] ?? ""}`, { size: "1400,900" });
+	b = await chrome(`http://localhost:${port + 1}/${process.argv[2] ?? ""}`);
 	// a machine that does not wake up asks whether it shall, or starts anew: both take minutes
 	const text = () => b.run("document.body.innerText").catch(() => ""), shots = process.env.PICTURES; let shown = -10, seen = "";
 	if (shots) mkdirSync(shots, { recursive: true });
@@ -80,5 +80,11 @@ try {
 		// many small parts one after the other are what a far server makes slow
 		console.log(`   parts of the image under 4 MB: ${parts.filter((o) => o.bytes < 4e6).length}. In each 10 s: ${Object.entries(Object.groupBy(parts, (o) => Math.floor(o.at / 10) * 10)).map(([t, l]) => `${t}: ${l.length}, ${mb(sum(l))}`).join("; ")}`);
 	}
+	// the second visit: the browser has kept all of it (page/santa/kept.ts)
+	const from = asked.length, t = now(); say("the page is loaded again"); await b.send("Page.reload");
+	while (!asked.slice(from).some((o) => o.path === "/state/state.json")) { if (now() - t > 60) throw new Error("the page did not load again"); await wait(200); }
+	await b.booted(1800); await started(b, 1800, say); say(`ready again after ${(now() - t).toFixed(0)} s. The visitor reads: ${await b.run(`document.querySelector("#getting-ready .load")?.innerText??""`).catch(() => "")}`);
+	const again = asked.slice(from), of = again.filter((o) => kind(o.path) !== "the page" && o.path !== "/state/state.json"), sum = of.reduce((n, o) => n + o.bytes, 0);
+	if (sum > 20e6) failed = 1; console.log(`${sum > 20e6 ? "FAIL" : "ok  "} the second visit downloads ${mb(sum)} of the workshop, in ${of.length} requests: ${[...new Set(of.map((o) => o.path))].slice(0, 5)}`);
 } catch (e) { failed = 1; say(`FAIL ${e.message}`); } finally { await b?.close(); server.kill(); proxy.closeAllConnections(); proxy.close(); }
 process.exit(failed);

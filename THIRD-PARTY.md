@@ -12,7 +12,7 @@
 
 | Where | What | License |
 |---|---|---|
-| page, kernel | [unkernel](https://github.com/pithings/unkernel), commit 0f20c07 of 22 December 2026, with `desktop/page/page.patch`; its graphics parts from release v0.3.0-261211-8c60aa6, and the packages its page bundles | MIT; the kernel GPL-2.0 (source: that repository) |
+| page, kernel | [unkernel](https://github.com/pithings/unkernel), commit 0f20c07 of 22 December 2026, with `santas-workshop/page/page.patch`; its graphics parts from release v0.3.0-261211-8c60aa6, and the packages its page bundles | MIT; the kernel GPL-2.0 (source: that repository) |
 | image | unkernel's Debian 13 and more Debian packages, Thunar, L3afpad and Ristretto among them | various; each in the image's `/usr/share/doc/<package>/copyright`, source at [snapshot.debian.org](https://snapshot.debian.org) |
 | image | [OpenClaw](https://github.com/openclaw/openclaw) 2026.12.18: the gateway and its page, from npm | MIT, and its npm packages |
 | image | [Lobster](https://github.com/openclaw/lobster) 2026.10.1, inside OpenClaw's plugin [@openclaw/lobster](https://www.npmjs.com/package/@openclaw/lobster) 2026.12.18 | MIT |

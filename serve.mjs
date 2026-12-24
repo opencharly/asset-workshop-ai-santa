@@ -5,7 +5,7 @@
 //   PORT=2412 HOST=127.0.0.1    where it listens
 //   NET=0 or NET=1              never or always pass connections on; without it, only while HOST is this computer
 //   LAN=1                       also to your home network
-//   DESKTOP=<dir>               a workshop in another folder
+//   SANTAS_WORKSHOP=<dir>               a workshop in another folder
 import { createReadStream, existsSync, readdirSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { dirname, extname, join, normalize, resolve, sep } from "node:path";
@@ -14,8 +14,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = dirname(fileURLToPath(import.meta.url));
 if (existsSync(join(root, ".env"))) process.loadEnvFile(join(root, ".env")); // every setting: .env.example
-const port = Number(process.env.PORT || 2412), host = process.env.HOST || "127.0.0.1", built = resolve(root, process.env.WORK || "desktop/work");
-let dir = process.env.DESKTOP;
+const port = Number(process.env.PORT || 2412), host = process.env.HOST || "127.0.0.1", built = resolve(root, process.env.WORK || "santas-workshop/work");
+let dir = process.env.SANTAS_WORKSHOP;
 if (!dir) { // state.json is the last file of a build, and a download is only complete when its folder has its final name
 	const all = [built, ...(existsSync(join(root, "cache")) ? readdirSync(join(root, "cache")).filter((d) => /^santas-workshop-[\d.]+$/.test(d)).map((d) => join(root, "cache", d)) : [])];
 	const made = (d) => statSync(join(d, "state/state.json")).mtimeMs; dir = all.filter((d) => existsSync(join(d, "state/state.json"))).sort((a, b) => made(b) - made(a))[0];
@@ -55,7 +55,7 @@ const server = createServer((q, s) => {
 	pipeline(createReadStream(file, { start, end, highWaterMark: 1 << 20 }), s).catch(() => {});
 });
 
-// Only the desktop's own page may use it: a browser names the page a WebSocket comes from, and another site can't
+// Only the workshop's own page may use it: a browser names the page a WebSocket comes from, and another site can't
 // change that. No connection goes to this computer itself: your own programs listen there
 const local = /^(127\.0\.0\.1|localhost|::1)$/.test(host);
 if (process.env.NET ? process.env.NET !== "0" : local) {

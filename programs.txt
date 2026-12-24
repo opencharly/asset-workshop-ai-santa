@@ -1,4 +1,4 @@
-https://github.com/opencharly/santas-workshop/releases/download/programs-2
+https://santas-workshop.opencharly.ai/parts/programs
 a7a4114bdb060e5e4663eaa9a958381250f2a8faff3af4ba0751d8c70eac805f  llama-server.wasm
 9c52f24fa58f0db463952aa7e5542121dc4c140a11386403d548d6296b379c9e  santa-llama.arm64
 ce5210ad50053c1a5984035b21344e9b51349a03a75e9248f1ac7f5d4684c074  santa-llama.wasm

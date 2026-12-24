@@ -1,5 +1,5 @@
 #!/bin/bash
-# Run in the desktop's Linux (test/desktop.mjs does):  network.sh online|offline
+# Run in the workshop's Linux (test/santas-workshop.mjs does):  network.sh online|offline
 # What runs inside always works. With internet, websites can be reached, but never your computer or your home network.
 bad=0
 code() { curl -sS -m 15 -o "${out:-/dev/null}" -w '%{http_code}' "$@" 2>/tmp/network.err; }
@@ -7,7 +7,7 @@ blocked() { local c; c=$(code -g "$2" -m 8); if [ "$c" = 000 ]; then echo "block
 works() { local c; c=$(code "${@:2}"); if [ "$c" = 200 ]; then echo "works: $1"; else echo "NOT ANSWERING: $1, HTTP $c $(cat /tmp/network.err)"; bad=1; fi; }
 # first the inside, which shows that curl works
 works "Ollama" http://127.0.0.1:11434/api/version
-out=/tmp/network.out; works "Ollama's answer" http://127.0.0.1:11434/api/generate -d '{"model":"santa","prompt":"Hello","stream":false,"options":{"num_predict":8}}'; out=
+out=/tmp/network.out; works "Ollama's answer" http://127.0.0.1:11434/api/generate -d '{"model":"qwen","prompt":"Hello","stream":false,"options":{"num_predict":8}}'; out=
 grep -q '"response":"[^"]' /tmp/network.out || { echo "NO ANSWER from Ollama's model"; bad=1; }
 works "OpenClaw" http://127.0.0.1:18789/readyz
 site=works; [ "$1" = online ] || site=blocked

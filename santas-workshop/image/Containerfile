@@ -1,0 +1,21 @@
+# The workshop's one Debian image: the programs and models (image/programs.Containerfile)
+# plus the workshop's own files and scripts, which change more often.
+ARG PROGRAMS
+FROM --platform=linux/arm64 $PROGRAMS
+COPY guest /usr/share/santa/guest
+# The lessons, ready to be changed, and the children's letters. They are encrypted with Santa's password, which the visitor has
+# to find out: no readable copy stays in the image, nor the program that draws them, which knows what they say
+RUN cd /usr/share/santa/guest && python3 letter-cipher.py encrypt Christkind letter?.png && rm letter?.png letter-draw.mjs && \
+  mkdir /home/user/workshop && mv letter?-encrypted letter-cipher.py /home/user/workshop/ && cp teach.txt keep.txt /home/user/workshop/ && chown -R 1000:1000 /home/user/workshop
+COPY files /
+# COPY gives the folders it passes through to root
+RUN chown 1000:1000 /home/user && chown -R 1000:1000 /home/user/.config
+RUN /opt/node/bin/node /usr/local/lib/santas-workshop/openshell/model-rule.mjs # it loads: its library comes with OpenClaw
+# OpenShell accepts its configuration. It looks for the certificates too, which every workshop makes for itself: these are thrown away,
+# with the copy that OpenShell puts into the home folder for its clients
+RUN su user -c 'cd && find . | sort >/tmp/before && d=$PWD/.local/state/openshell/tls h=$(mktemp -d) && mkdir -p $d && HOME=$h openshelld generate-certs --output-dir $d && openshelld config preflight --config /etc/openshell/gateway.toml && rm -r .local $h && find . | sort | diff /tmp/before - && rm /tmp/before'
+# node, npm and npx are the image's own. unkernel's "docker" would install Docker, and Podman is here
+RUN ln -s /opt/node/bin/node /opt/node/bin/npm /opt/node/bin/npx /usr/local/bin/ && rm /usr/local/bin/docker
+RUN for s in bash sh; do $s -lc 'command -v node' || exit 1; done # both read /etc/profile.d, and unkernel starts programs with sh
+# Wayland programs only: these belong to X11 and came along in the packages of eglinfo, vulkaninfo and D-Bus
+RUN cd /usr/bin && rm dbus-launch xegl* glx* es2_info* es2tri* *_x11* && ! command -v Xwayland Xorg xterm

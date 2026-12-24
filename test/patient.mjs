@@ -1,4 +1,4 @@
-// The page's download of the image over a bad line (desktop/page/santa/patient.ts), without a desktop: connections that
+// The page's download of the image over a bad line (santas-workshop/page/santa/patient.ts), without a workshop: connections that
 // break, one that is refused, an error of the server and half a minute of silence. Every byte must arrive, and once.
 import { randomBytes } from "node:crypto";
 import { once } from "node:events";
@@ -16,8 +16,8 @@ const server = http.createServer((q, a) => {
 }).listen(0, "127.0.0.1"); await once(server, "listening");
 const at = `http://127.0.0.1:${server.address().port}/`; globalThis.location = { href: at };
 new BroadcastChannel("santa-line").onmessage = (e) => told.push(e.data);
-new BroadcastChannel("santa-bytes").onmessage = (e) => { counted += e.data; };
-await import("../desktop/page/santa/patient.ts");
+new BroadcastChannel("santa-bytes").onmessage = (e) => { counted += e.data[0]; };
+await import("../santas-workshop/page/santa/patient.ts");
 
 let failed = 0; const say = (ok, what) => { console.log(`${ok ? "ok  " : "FAIL"} ${what}`); if (!ok) failed = 1; };
 const r = await fetch(`${at}distros/x.erofs?kwb=0`, { headers: { range: "bytes=5000000-12999999" } }), got = Buffer.from(await r.arrayBuffer());

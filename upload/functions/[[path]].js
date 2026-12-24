@@ -1,6 +1,6 @@
 // The files that are too large for Cloudflare Pages, put together from their pieces in R2. The answers are those of
 // serve.mjs: the page reads parts of the Debian image, and a sleeping machine only wakes up with the same ETag.
-// Which there are stands in R2 itself, in files.json: the desktop on the website and the one before it. While a new one
+// Which there are stands in R2 itself, in files.json: the workshop on the website and the one before it. While a new one
 // is being published, Cloudflare answers with the old and the new version of this function: both know the files of both.
 let files = {};
 

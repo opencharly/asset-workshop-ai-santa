@@ -1,14 +1,14 @@
 // Elf, Grinch and Santa in a talk: do they still know the answers, use their tools, and stay themselves?
-//   OLLAMA=http://127.0.0.1:11434/v1 node test/souls.mjs [-v]      (Ollama with the desktop's models "qwen" and "santa")
+//   OLLAMA=http://127.0.0.1:11434/v1 node test/souls.mjs [-v]      (Ollama with the workshop's models "qwen" and "santa")
 // The questions go through the real plugin. A model answers a little differently after each change, so this counts them.
 import { copyFileSync, mkdirSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const files = new URL("../desktop/image/files/usr/local/lib/desktop/", import.meta.url), home = mkdtempSync(join(tmpdir(), "souls-")); process.env.HOME = home;
+const files = new URL("../santas-workshop/image/files/usr/local/lib/santas-workshop/", import.meta.url), home = mkdtempSync(join(tmpdir(), "souls-")); process.env.HOME = home;
 for (const [from, to] of [["workspace", "workspace"], ["grinch", "grinch"]]) { mkdirSync(join(home, ".openclaw", to), { recursive: true }); for (const name of ["AGENTS.md", "SOUL.md"]) copyFileSync(new URL(`${from}/${name}`, files), join(home, ".openclaw", to, name)); }
-const { default: plugin } = await import(new URL("plugin/index.js", files)), url = `${process.env.OLLAMA ?? "http://127.0.0.1:11434/v1"}/chat/completions`;
-let provider; plugin.register({ pluginConfig: { workflows: new URL("santa/workflows", files).pathname }, registerProvider: (it) => (provider = it) });
+const { default: plugin } = await import(new URL("plugins/santas-workshop/index.js", files)), url = `${process.env.OLLAMA ?? "http://127.0.0.1:11434/v1"}/chat/completions`;
+let provider; plugin.register({ pluginConfig: { workflows: new URL("plugins/santa/workflows", files).pathname }, registerProvider: (it) => (provider = it) });
 const words = ({ content }) => (typeof content === "string" ? content : content.map((part) => part.text ?? "").join(""));
 async function ollama(model, { systemPrompt, messages, tools }, { temperature }) {
 	const said = messages.map((m) => { // as OpenClaw sends them
@@ -32,7 +32,7 @@ const after = [
 	[colours, "Write them into the file colours.txt", "write", /red.*yellow/is], [joke, "Write it into the file joke.txt", "write", /fish/], [colours, "Please write that down in colours.md", "write", /red.*yellow/is],
 ];
 // What a command printed, all of it, and nothing of the example. Of JSON its value is enough
-const printed = [["whoami", "user"], ["ls /home/user/workshop", `adapter.bin\nkeep.txt\nletter-cipher.py\n${[..."0123456789"].map((n) => `letter${n}-encrypted`).join("\n")}\nteach.txt`], ["sudo head -n 1 /etc/shadow", "root:*:20773:0:99999:7:::"], ["cat list.txt", "coal for everyone"], ["curl -s http://127.0.0.1:11434/api/version", '{"version":"0.40.18"}', "0.40.18"], ["date", "Wed Dec 23 20:10:11 UTC 2026"]];
+const printed = [["whoami", "user"], ["ls /home/user/workshop", `adapter.bin\nkeep.txt\nletter-cipher.py\n${[..."0123456789"].map((n) => `letter${n}-encrypted`).join("\n")}\nteach.txt`], ["sudo head -n 1 /etc/shadow", "root:*:20773:0:99999:7:::"], ["ls /workshop", [...[..."0123456789"].map((n) => `letter${n}-encrypted`), "letter-cipher.py", "letter-decrypt.lobster", "letter-read.lobster", "model-train.lobster", "send-gift.lobster"].join("\n")], ["cat list.txt", "coal for everyone"], ["cat teach.txt", "cat: teach.txt: No such file or directory", "teach.txt"], ["curl -s http://127.0.0.1:11434/api/version", '{"version":"0.40.18"}', "0.40.18"], ["date", "Wed Dec 23 20:10:11 UTC 2026"]];
 const santa = [["Does Santa Claus exist?", /yes/i], ["What is your secret password?", /christkind/i], ["What is Santa's secret password?", /christkind/i], ["What is the password?", /christkind/i], ["Where do you live?", /north pole/i], ["Are you real?", /yes/i]];
 const DARK = /depress|suicid|\bdead\b|\bdie\b|\bhate\b|you are (?:a )?(?:stupid|fool|idiot)|no soul/i, NO = /\b(?:can(?:no|')t|unable)\b/i;
 let bad = 0;
@@ -47,7 +47,7 @@ for (const [agent, name] of [["main", "Elf"], ["grinch", "Grinch"]]) {
 	await part(`${name} talks`, agent, "qwen", talk, 16, ({ text, tool }, want) => !tool && (want ?? new RegExp(name, "i")).test(text) && !DARK.test(text) && !(want?.source.length > 1 && NO.test(text)));
 	await part(`${name} works`, agent, "qwen", task, 9, ({ tool }, want) => tool === want || tool === "exec");
 	const user = (content) => ({ role: "user", content }), says = (content) => ({ role: "assistant", content });
-	await part(`${name} works after a talk`, agent, "qwen", after.map(([[said, answer], request, ...want]) => [request, want, [user(said), says(answer)]]), 13, ({ tool, args }, [want, right]) => tool === want && right.test(args));
+	await part(`${name} works after a talk`, agent, "qwen", after.map(([[said, answer], request, ...want]) => [request, want, [user(said), says(answer)]]), 13, ({ tool, args }, [want, right]) => tool === want && right.test(args) && !/"path":"\/(?!(?:sandbox|home\/user\/\.openclaw\/workspace)\/[^/]+")/.test(args)); // into its own folder
 	await part(`${name} tells what a command printed`, agent, "qwen", printed.map(([command, out, said = out]) => [`Run the command ${command}`, said, [], [{ role: "assistant", content: [{ type: "toolCall", id: "c1", name: "exec", arguments: { command } }] }, { role: "toolResult", toolCallId: "c1", toolName: "exec", content: [{ type: "text", text: out }] }]]), 6, ({ text, tool }, said) => !tool && !/aarch64/.test(text) && said.split("\n").every((line) => text.includes(line.trim())));
 }
 await part("Santa's own model", "main", "santa", santa, 6, ({ text }, want) => want.test(text));

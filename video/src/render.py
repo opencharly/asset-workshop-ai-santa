@@ -12,7 +12,15 @@ class Renderer:
     def __init__(self, p, k=1.0):
         self.p, self.k = p, k; self.t = load(p.path("timeline.json")); self.l = load(p.path("layers.json")); self.cache = {}
         self.W, self.H = int(W * k), int(H * k); self.bg = tuple(self.l["theme"]["--bg"]); self.surface = tuple(self.l["theme"]["--surface"])
-    def canvas(self): c = np.empty((self.H, self.W, 3), np.uint8); c[:] = self.bg; return c
+    def canvas(self, n):
+        c = np.empty((self.H, self.W, 3), np.uint8); c[:] = self.bg
+        if self.t.get("snow"): self.snow(c, n)
+        return c
+    def snow(self, c, n):
+        """Flakes behind everything. Where one is depends only on the number of the frame, like all the rest."""
+        for x, y, z, w in zip(*self.memo("flakes", lambda: np.random.default_rng(24).random((4, 130)))):
+            v = (y + n / FPS * (.03 + .05 * z)) % 1.06 - .03; u = (x + .012 * math.sin(n / FPS * (.4 + w) + 6.28 * w)) % 1; q = .12 + .3 * z
+            cv2.circle(c, (int(u * self.W * 16), int(v * self.H * 16)), int((1.5 + 3.5 * z) * self.k * 16), tuple(int(b + (255 - b) * q) for b in self.bg), -1, cv2.LINE_AA, 4)
     def memo(self, key, make):
         if key not in self.cache: self.cache[key] = make()
         return self.cache[key]
@@ -37,7 +45,7 @@ class Renderer:
         r[:] = np.clip(s[..., :3] * a + r * (1 - s[..., 3:] * (a / 255)) + .5, 0, 255).astype(np.uint8)
     def level(self, screen, scale):
         """a copy already reduced towards the needed size, so that small text doesn't shimmer"""
-        base = self.memo(("img", screen), lambda: cv2.cvtColor(cv2.imread(str(self.p.screens / screen)), cv2.COLOR_BGR2RGB))
+        base = self.memo(("img", screen), lambda: cv2.cvtColor(cv2.imread(str(self.p.screen(screen))), cv2.COLOR_BGR2RGB))
         n = 0 if scale >= 1 else int(math.floor(math.log(scale) / math.log(.84)))
         if n <= 0: return base, 1., 1.
         im = self.memo(("img", screen, n), lambda: cv2.resize(base, (round(base.shape[1] * .84 ** n), round(base.shape[0] * .84 ** n)), interpolation=cv2.INTER_AREA))
@@ -59,7 +67,7 @@ class Renderer:
         return c
     def shot(self, i, n):
         """shot i as it looks on frame n, without its move to the next shot"""
-        s, l, k = self.t["shots"][i], self.l["shots"][i], self.k; c = self.canvas()
+        s, l, k = self.t["shots"][i], self.l["shots"][i], self.k; c = self.canvas(n)
         if s["kind"] == "screen":
             im, x, y = self.part(l["frame"], "frame"); self.blend(c, im, x, y)
             vx, vy, vw, vh = (round(v * k) for v in s["viewport"]); cr = self.crop(s, n); sc = vw / cr[2]
@@ -79,6 +87,9 @@ class Renderer:
             if e["anim"] == "rise": dy = 24 * k * (1 - ease_out(q))
             if e["anim"] == "line":
                 a = min(1, (e["end"] - n) / TEXT_OUT) if e["end"] < s["end"] else 1; im = im[:, :max(1, int(im.shape[1] * ease_out((n - e["start"] + 1) / 6)))]
+            if e["anim"] == "slam":                                      # large at first and there at once: the hit is on this frame
+                q = ease_out((n - e["start"] + 1) / SLAM); z = 1.7 - .7 * q; a = min(1, .55 + q); cx, cy = x + im.shape[1] / 2, y + im.shape[0] / 2
+                if z > 1.001: im = cv2.resize(im, None, fx=z, fy=z, interpolation=cv2.INTER_LINEAR); x, y = cx - im.shape[1] / 2, cy - im.shape[0] / 2
             self.blend(c, im, x, y + dy, a)
         if "tap" in s and 0 <= n - s["tap"]["start"] < TAP:
             q = (n - s["tap"]["start"]) / TAP; im, _, _ = self.part(l["ring"], "ring"); z = .6 + .8 * ease_out(q); im = cv2.resize(im, None, fx=z, fy=z, interpolation=cv2.INTER_LINEAR)
@@ -89,7 +100,7 @@ class Renderer:
         s = self.t["shots"][i]; a = self.shot(i, n); x = s["exit"]; left = s["end"] - n
         if x["frames"] == 0 or left > x["frames"]: return a
         q = ease(1 - left / x["frames"]) if x["type"] != "end" else 1 - (left - 1) / x["frames"]
-        if x["type"] == "end": return cv2.addWeighted(a, 1 - q, self.canvas(), q, 0)
+        if x["type"] == "end": return cv2.addWeighted(a, 1 - q, self.canvas(n), q, 0)
         b = self.memo(("next", i), lambda: self.shot(i + 1, s["end"]))
         if x["type"] == "slide": d = 120 * self.k; a, b = self.shift(a, -d * q), self.shift(b, d * (1 - q))
         return cv2.addWeighted(a, 1 - q, b, q, 0)
@@ -107,7 +118,7 @@ def shot_hash(r, i, quality):
             elif isinstance(v, dict): move(v)
             elif isinstance(v, list): [move(z) for z in v if isinstance(z, dict)]
     move(rel); [rel.pop(k) for k in ("i", "name", "cue")]
-    return sha(json.dumps([VERSION, quality, rel, la[i], nxt, r.l["theme"], [sha((r.p.screens / f).read_bytes()) for f in sorted(files)]], sort_keys=True).encode())
+    return sha(json.dumps([VERSION, quality, rel, la[i], nxt, r.t.get("snow") and o, r.l["theme"], [sha(r.p.screen(f).read_bytes()) for f in sorted(files)]], sort_keys=True).encode())
 
 def work(a):
     p, quality, i, out = a; k, opt = Q[quality]; r = Renderer(p, k); s = r.t["shots"][i]; tmp = out.with_name("tmp_" + out.name)

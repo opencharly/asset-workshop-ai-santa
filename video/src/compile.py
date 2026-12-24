@@ -2,12 +2,12 @@
 import cv2
 from common import *
 
-SHOT = {"screen", "card", "text", "sub", "priority", "size", "enter", "caption", "zoom", "label", "spotlight", "tap", "at"}
+SHOT = {"screen", "card", "text", "sub", "priority", "size", "enter", "caption", "zoom", "label", "spotlight", "tap", "stamp", "at"}
 
 def check(story, p):
     if set(story) - {"video", "scenes"}: fail(f"unknown top-level field: {set(story) - {'video', 'scenes'}}")
     v = story.get("video") or {}
-    if set(v) - {"layout", "length"}: fail(f"unknown video field: {set(v) - {'layout', 'length'}}")
+    if set(v) - {"layout", "length", "screens", "snow"}: fail(f"unknown video field: {set(v) - {'layout', 'length', 'screens', 'snow'}}")
     if v.get("layout", "desktop") not in LAYOUT: fail(f"layout must be one of {list(LAYOUT)}")
     order = list(ROLES); last = -1; sizes = {}
     for n, c in enumerate(story.get("scenes") or fail("the scene plan has no scenes"), 1):
@@ -29,11 +29,11 @@ def check(story, p):
                 if s["card"] != "blank" and not s.get("text"): fail(f"{w}: the card has no text")
                 for f, lim in (("text", s["card"]), ("sub", "sub")):
                     if s.get(f) and words(s[f]) > WORD_LIMIT.get(lim, 99): fail(f"{w}: '{f}' has {words(s[f])} words, the limit is {WORD_LIMIT[lim]}")
-                bad = {"caption", "zoom", "label", "tap", "spotlight"} & set(s)
+                bad = {"caption", "zoom", "label", "tap", "spotlight", "stamp"} & set(s)
                 if bad: fail(f"{w}: a card cannot have {', '.join(bad)}")
                 continue
             if s["screen"] not in sizes:
-                im = cv2.imread(str(p.screens / s["screen"]))
+                im = cv2.imread(str(p.screen(s["screen"])))
                 if im is None: fail(f"{w}: screenshot not found or unreadable: {s['screen']}")
                 sizes[s["screen"]] = (im.shape[1], im.shape[0])
             sw, sh = sizes[s["screen"]]
@@ -41,6 +41,10 @@ def check(story, p):
             if cap and words(cap) > WORD_LIMIT["caption"]: fail(f"{w}: the caption has {words(cap)} words, the limit is {WORD_LIMIT['caption']}")
             if lab and words(lab.get("text", "")) > WORD_LIMIT["label"]: fail(f"{w}: the label has {words(lab['text'])} words, the limit is {WORD_LIMIT['label']}")
             if s.get("size", "large" if r == "reveal" else "normal") == "large" and (cap or lab): fail(f"{w}: large shots have no room for a caption or label. Set size: normal")
+            if lab and v.get("layout") == "wide": fail(f"{w}: the wide layout has no room for a label beside the picture. Use a zoom")
+            st = s.get("stamp")
+            if st is not None and (not isinstance(st, dict) or set(st) - {"text", "good", "at"} or not st.get("text")): fail(f"{w}: a stamp needs a text, and may say good: true")
+            if st and words(st["text"]) > WORD_LIMIT["stamp"]: fail(f"{w}: the stamp has {words(st['text'])} words, the limit is {WORD_LIMIT['stamp']}")
             if s.get("spotlight") and not lab: fail(f"{w}: spotlight needs a label with a target")
             for f, b in (("zoom", val(s, "zoom", "box")), ("label target", (lab or {}).get("target")), ("tap target", (s.get("tap") or {}).get("target"))):
                 if b is None:
@@ -70,6 +74,10 @@ class Pulse:
         a, b = slots["excerpt"]
         self.beats = [(x["t"] - a, x["reliable"]) for x in m["beats"] if a <= x["t"] <= b]
         self.hits = [(e["t"] - a, e["strength"]) for e in m["events"] if e["type"] in ("hit", "rise") and a <= e["t"] <= b]
+        self.peaks = self.hits + [(e["t"] - a, e["strength"]) for e in m["events"] if e["type"] == "peak" and a <= e["t"] <= b]
+    def strongest(self, a, b):
+        """The strongest moment from a to b, the first of equals; a when there is none."""
+        return max(((s, -t) for t, s in self.peaks if a <= t <= b), default=(0, -a))[1] * -1
     def nth(self, start, n):
         t, left = start, n
         while left > 0:
@@ -170,6 +178,9 @@ def compile_story(m, slots, story, p):
                 notes.append(f"{w}: zoom reduced, the screenshot is too small to enlarge further")
             if zc[2] >= full[2]: zc = None; notes.append(f"{w}: zoom ignored, it would not enlarge anything")
             else: zcrop = inside(zc, full)
+        # the picture before was zoomed to the same place: stay there instead of zooming once more
+        x["_view"] = zcrop
+        if zcrop and not lab and at(s, "zoom") == "auto" and x["i"] and out[x["i"] - 1].get("_view") == zcrop and out[x["i"] - 1]["viewport"] == x["viewport"]: x["crop"] = full = zcrop; zcrop = None
         # caption -> zoom -> label, each on a beat
         t = pulse.after(c0 + read_time(cap) + .3) if cap else pulse.nth(a, 2)
         z0 = resolve(at(s, "zoom"), pulse, a, f["b"] - a, t if lab or not cap else pulse.nth(c0, 2)) if zcrop else None
@@ -196,15 +207,18 @@ def compile_story(m, slots, story, p):
             d = dict(text=str(lab["text"]), target=[round(v) for v in q], layout=layout)
             if s.get("spotlight"): x["spotlight"] = dict(start=T(l0), end=gone, box=q)
             add("label", d, T(l0), gone, "rise", "box"); add("label", d, T(l0) + 3, gone, "line", "line"); add("label", d, T(l0) + 7, gone, "fade", "mark")
+        if s.get("stamp"):
+            q = max(c0 + (read_time(cap) if cap else 0) + STAMP_AFTER, z0 + ZOOM / FPS if zcrop else 0); q = resolve(s["stamp"].get("at"), pulse, a, f["b"] - a, pulse.strongest(q, max(q, B / FPS - STAMP_STAYS)))
+            add("stamp", dict(text=str(s["stamp"]["text"]), good=bool(s["stamp"].get("good")), box=[round(v) for v in vp]), T(q), B + 1, "slam", "text")
         if s.get("tap"):
             tp = s["tap"]["target"]; lit = T(resolve(s["tap"].get("at"), pulse, a, f["b"] - a, a if role == "tap" and f["first"] else pulse.nth(l0, 2) if lab else pulse.nth(a, 3)))
             v2 = full if not zcrop or lit < x["zoom"]["start"] else zcrop; k2 = vp[2] / v2[2]
             if zcrop and x["zoom"]["start"] <= lit + TAP and lit < x["zoom"]["end"]: fail(f"{w}: the tap happens while the zoom is moving")
             x["tap"] = dict(start=lit, x=vp[0] + (tp[0] + tp[2] / 2 - v2[0]) * k2, y=vp[1] + (tp[1] + tp[3] / 2 - v2[1]) * k2)
         x["drift"] = not zcrop and not lab and not s.get("tap")
+    for x in out: x.pop("_view", None)
     n = frame(end); out[-1]["end"] = n
-    css = p.theme / "theme.css"
-    return dict(music=m["id"], excerpt=slots["excerpt"], fade_audio=slots["ending"] == "faded", frames=n, layout=layout, shots=out, notes=notes,
+    return dict(music=m["id"], excerpt=slots["excerpt"], fade_audio=slots["ending"] == "faded", frames=n, layout=layout, snow=bool((story.get("video") or {}).get("snow")), shots=out, notes=notes,
                 cues=[dict(name=x["name"], frame=frame(x["t"]), t=x["t"], precision=x["precision"], why=x["why"]) for x in sl])
 
 def logo(p):
