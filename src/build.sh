@@ -3,12 +3,12 @@
 #   src/build.sh            all of them
 #   src/build.sh trainer    only the Burn trainer (also: llama, arm64)
 # Needs git, curl, cmake, ninja; Rust with the targets wasm32-wasip1 and
-# wasm32-unknown-unknown; wasm-bindgen-cli 0.2.130; aarch64-linux-gnu-g++.
+# wasm32-unknown-unknown; wasm-bindgen-cli 0.2.131; aarch64-linux-gnu-g++.
 set -e
 S=$(cd "$(dirname "$0")" && pwd) K=$(cd "$(dirname "$0")/.." && pwd) X=$S/work
 WHAT=${1:-all}
 # the same release as in santas-workshop/inputs.mjs
-LLAMA=b13683
+LLAMA=b13710
 mkdir -p "$X" "$K/programs"; cd "$X"
 want() { [ "$WHAT" = all ] || [ "$WHAT" = "$1" ]; }
 

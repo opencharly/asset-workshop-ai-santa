@@ -101,7 +101,7 @@ Why the Linux arrives suspended, and what the browser keeps between visits: [Sta
 
 The programs of the workshop's Linux are ARM code on an emulated CPU, which is slow for maths. Heavy work therefore goes elsewhere:
 
-1. **Linux's Vulkan.** Vulkan is the interface that Linux programs use for a graphics card. WebGPU is the one that a web page may use. unkernel's driver `kwvk` stands between them: it sends the Vulkan calls to WebGPU and translates the shaders. Stock Vulkan programs work, with some overhead per call. Ollama's `llama-server` takes this way.
+1. **Linux's Vulkan.** Vulkan is the interface that Linux programs use for a graphics card. WebGPU is the one that a web page may use. unkernel's driver `kwvk` stands between them: it sends the Vulkan calls to WebGPU and translates the shaders. Stock Vulkan programs work, with some overhead per call. We fixed [one bug](findings.md#traps) in it. Ollama's `llama-server` takes this way.
 2. **Page commands.** A JavaScript function in the page appears as a program in Linux. `model-train-gpu` is one: it gets `work.bin` on stdin and writes the adapter to stdout, so [Burn](https://github.com/tracel-ai/burn) talks to WebGPU directly. While it trains, the page shows Burn's lines (step, loss, words right) over the workshop.
 3. **WASI programs.** WASI is a set of rules by which a WebAssembly program uses files, here those of Linux. unkernel hands an executable `.wasm` file to the browser's own WebAssembly engine, while its files and sockets stay in the workshop's Linux. This is the way without a graphics card.
 

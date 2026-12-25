@@ -106,7 +106,7 @@ The addresses in the configuration files on this page:
 | `podman system service` 5.4.2, `crun` | the workshop's Linux, rootless | starts the container |
 | `openshell-sandbox` | in the container, process 1 | starts Grinch's commands; answers DNS inside; hands every connection to OpenShell's gateway, on its way to the supervisor |
 | `model-rule.mjs` | the workshop's Linux | our service: tells the supervisor whether a request would reach Santa |
-| `ollama serve` 0.40.25 | the workshop's Linux | one server for all. Grinch gets no server and no port of its own |
+| `ollama serve` 0.40.26 | the workshop's Linux | one server for all. Grinch gets no server and no port of its own |
 
 OpenShell's supervisor is part of `openshelld` here. The configuration below also names a separate image for it, `supervisor_image`; no container is started from it.
 

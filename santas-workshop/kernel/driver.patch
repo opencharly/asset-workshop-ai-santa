@@ -1,0 +1,89 @@
+A program may destroy a buffer that a descriptor set still names, in a binding that its shader does not use.
+llama.cpp does so whenever a longer text needs a larger buffer. The driver freed its record of the buffer at once
+and read it again at the next step: a crash, when something else already lay there. Now the record stays until no
+descriptor set names it, and is skipped once the buffer is destroyed.
+
+--- a/vk/icd/icd.c
++++ b/vk/icd/icd.c
+@@ -1165,6 +1165,12 @@
+ 
+ /* ---- buffers ---- */
+ 
++static void buffer_unref(struct kw_buffer *b)
++{
++	if (b && !__atomic_sub_fetch(&b->refs, 1, __ATOMIC_ACQ_REL))
++		free(b);
++}
++
+ static API VkResult CALL kw_vkCreateBuffer(VkDevice dh, const VkBufferCreateInfo *ci, const VkAllocationCallbacks *a, VkBuffer *out)
+ {
+ 	(void)a;
+@@ -1175,6 +1181,7 @@
+ 		return VK_ERROR_OUT_OF_DEVICE_MEMORY;
+ 	}
+ 	struct kw_buffer *b = calloc(1, sizeof *b);
++	b->refs = 1;
+ 	b->id = link_id(d->link);
+ 	b->size = ci->size;
+ 	b->usage = ci->usage;
+@@ -1207,7 +1214,8 @@
+ 		b->next->prev = b->prev;
+ 	pthread_mutex_unlock(&d->mu);
+ 	destroy_id(d, b->id);
+-	free(b);
++	__atomic_store_n(&b->dead, 1, __ATOMIC_RELEASE);
++	buffer_unref(b);
+ }
+ 
+ static API void CALL kw_vkGetBufferMemoryRequirements(VkDevice d, VkBuffer bh, VkMemoryRequirements *r)
+@@ -2087,6 +2095,8 @@
+ 			n = 0;
+ 		}
+ 		dsl_unref(s->layout);
++		for (size_t i = 0; i < s->nslots; i++)
++			buffer_unref(s->slots[i].buf);
+ 		free(s->slots);
+ 		free(s);
+ 		s = next;
+@@ -2197,8 +2207,11 @@
+ 
+ static void set_slot(struct kw_dset *s, const struct kw_dslot *v)
+ {
++	if (v->buf)
++		__atomic_add_fetch(&v->buf->refs, 1, __ATOMIC_ACQ_REL);
+ 	for (size_t i = 0; i < s->nslots; i++)
+ 		if (s->slots[i].binding == v->binding && s->slots[i].elem == v->elem) {
++			buffer_unref(s->slots[i].buf);
+ 			s->slots[i] = *v;
+ 			return;
+ 		}
+@@ -2929,8 +2942,8 @@
+ #define KW_WHOLE UINT64_MAX
+ static void cb_list_add(struct kw_written **list, size_t *n, size_t *cap, struct kw_buffer *b, uint64_t lo, uint64_t hi)
+ {
+-	/* device-only memory has no guest copy: nothing to flush or read back */
+-	if (!b || (b->mem && !b->mem->shadow))
++	/* nothing to flush or read back: a destroyed buffer (in a binding that no shader uses), and device-only memory (it has no guest copy) */
++	if (!b || __atomic_load_n(&b->dead, __ATOMIC_ACQUIRE) || (b->mem && !b->mem->shadow))
+ 		return;
+ 	uint64_t end = (b->size + 3) & ~3ull; /* host buffers are rounded up to 4 */
+ 	if (hi > end)
+@@ -3046,7 +3059,7 @@
+ 			continue;
+ 		for (size_t k = 0; k < ds->nslots; k++) {
+ 			const struct kw_dslot *v = &ds->slots[k];
+-			if (!v->buf || (v->buf->mem && !v->buf->mem->shadow))
++			if (!v->buf || __atomic_load_n(&v->buf->dead, __ATOMIC_ACQUIRE) || (v->buf->mem && !v->buf->mem->shadow))
+ 				continue;
+ 			uint64_t lo, hi;
+ 			slot_range(v, cb->dyn[bp][s], cb->ndyn[bp][s], &lo, &hi);
+--- a/vk/icd/kwvk.h
++++ b/vk/icd/kwvk.h
+@@ -168,6 +168,7 @@
+ 	VkDeviceSize offset;
+ 	struct kw_ranges dirty; /* what submitted work may have written: read back at the next wait (or map) */
+ 	int fresh; /* bound while its memory had no last-sent copy */
++	int refs, dead; /* refs: its handle and each descriptor set's slot that names it; dead: destroyed, though a set may still name it, in a binding its shader does not use */
+ 	struct kw_buffer *next, *prev;
+ };
+ struct kw_image {

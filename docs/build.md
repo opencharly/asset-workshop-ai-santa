@@ -54,14 +54,14 @@ server: `SANTAS_WORKSHOP=santas-workshop/work node test/proxy.mjs`.
 | `santas-workshop/image` | the recipe of the Debian image and the files it adds |
 | `santas-workshop/erofs` | packs the image as erofs, a read-only Linux file system, with unkernel's own packer: equal parts of the two models once, and compares every file with the original |
 | `santas-workshop/page` | our apps and a small patch for unkernel's page, fetched at a pinned commit |
-| `santas-workshop/kernel` | builds unkernel's kernel and emulator from its unchanged source, which has no release yet |
+| `santas-workshop/kernel` | builds unkernel's kernel, emulator and Vulkan driver from its source, which has no release yet, with our fix for the driver (`driver.patch`, [why](findings.md#traps)) |
 | `santas-workshop/suspend.mjs` | makes the suspended Linux |
 | `santas-workshop/make.sh` | runs all of it, and the tests |
 | `santas-workshop/download.mjs` | `npm run download`: gets the finished workshop from the website, and checks every file |
 | `upload/` | `npm run upload`: puts the workshop on the website |
 
 `santas-workshop/build.sh image`, `page` and `proxy` build one part. Run `npm ci` once before, and build the image before the page. What did not change comes from the build before: the
-kernel is compiled once for each version of unkernel, in about 15 minutes, and the programs and models are installed again only when their
+kernel and the Vulkan driver are compiled once for each version of unkernel and of `driver.patch`, in about 15 minutes, and the programs and models are installed again only when their
 recipe changes.
 
 The page, the image and the suspended Linux belong together. A new image or page needs a new suspended Linux.
@@ -164,13 +164,13 @@ build them to change them.
 
 It needs x86-64 Linux with git, curl, cmake, ninja, `aarch64-linux-gnu-g++`, Rust
 with the `wasm32-wasip1` and `wasm32-unknown-unknown` targets, and
-`wasm-bindgen-cli` 0.2.130.
+`wasm-bindgen-cli` 0.2.131.
 
 | Program | Source | Version |
 |---|---|---|
 | `santa-train.wasm`, `santa_train.js`, `santa_train_bg.wasm` | `src/trainer` | Burn 0.22.1 |
-| `santa-llama.wasm`, `llama-server.wasm` | `src/santa-llama.cpp`, llama.cpp | b13683, wasi-sdk 35 |
-| `santa-llama.arm64` | `src/santa-llama.cpp` | headers of b13683, the release whose `llama-server` the workshop's Ollama starts |
+| `santa-llama.wasm`, `llama-server.wasm` | `src/santa-llama.cpp`, llama.cpp | b13710, wasi-sdk 35 |
+| `santa-llama.arm64` | `src/santa-llama.cpp` | headers of b13710, the release whose `llama-server` the workshop's Ollama starts |
 
 In the workshop these programs have other names: `santa-llama` is `model-llama` there, and `santa-train` is `model-train`.
 

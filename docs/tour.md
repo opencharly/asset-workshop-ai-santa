@@ -46,7 +46,7 @@ The name below the message box shows that you are talking to Santa's model.
 
 ### How and when to switch
 
-**How:** click the model's name at the bottom right of the message box, and choose the other one. The choice stays until you change it, also when you open a new chat with `/new`. It counts for Elf only, not for Grinch. A line in the chat marks each change. To go back, choose **Qwen3.5 0.8B** in the same list.
+**How:** click the model's name at the bottom right of the message box, and choose the other one. The choice belongs to the chat you are in, and a new chat that you open from there with `/new` starts with the same one. A click on **Elf** on the left leads back to the first chat, which has its own choice. Grinch's chats are not touched. A line in the chat marks each change. To go back, choose **Qwen3.5 0.8B** in the same list.
 
 **When:**
 
