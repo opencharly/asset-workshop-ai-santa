@@ -14,6 +14,8 @@ int socket(int d,int t,int p){if(d!=AF_INET||used||!getenv("KWWASI_TCPLISTEN")){
 int setsockopt(int f,int l,int o,const void*v,socklen_t n){return 0;}
 int bind(int f,const struct sockaddr*a,socklen_t n){return 0;} int listen(int f,int n){return 0;}
 int connect(int f,const struct sockaddr*a,socklen_t n){errno=ENOSYS;return -1;}
+int socketpair(int d,int t,int p,int s[2]){errno=ENOSYS;return -1;} /* the server then keeps idle connections in its threads */
+int kill(pid_t p,int s){errno=ENOSYS;return -1;} /* there are no other processes */
 static int nm(struct sockaddr*a,socklen_t*n){struct sockaddr_in s;memset(&s,0,sizeof s);s.sin_family=AF_INET;s.sin_addr.s_addr=htonl(0x7f000001);
  char*e=getenv("KWWASI_TCPLISTEN");e=e?strrchr(e,':'):0;s.sin_port=htons(e?atoi(e+1):0);socklen_t m=*n<sizeof s?*n:sizeof s;memcpy(a,&s,m);*n=sizeof s;return 0;}
 int getsockname(int f,struct sockaddr*__restrict a,socklen_t*__restrict n){return nm(a,n);} int getpeername(int f,struct sockaddr*__restrict a,socklen_t*__restrict n){return nm(a,n);}

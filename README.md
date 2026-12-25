@@ -4,7 +4,7 @@
 
 **A full OpenClaw setup inside one tab of your browser:** a full Linux system, OpenClaw with two agents, the language models they use, and an OpenShell sandbox for one of them. Nothing is simulated or mocked: it is the real Linux kernel and the real programs, compiled or translated to WebAssembly with [unkernel](https://github.com/pithings/unkernel). There is nothing to install.
 
-▶ **Open it: <https://santas-workshop.opencharly.ai>** in Chrome or Edge with [WebGPU](#turn-on-webgpu). The first visit downloads about 1.6 GB, and your browser keeps it for the next one. You need about 8 GB of memory and a graphics card with 4.5 GB of free memory.
+▶ **Open it: <https://santas-workshop.opencharly.ai>** in Chrome or Edge with [WebGPU](#turn-on-webgpu). The first visit downloads about 1.6 GB, and your browser keeps it for the next one. You need about 8 GB of memory and a graphics card with 5 GB of free memory.
 
 [![The video of Santa's Workshop: click to play it on YouTube](docs/pictures/video.png)](https://www.youtube.com/watch?v=h6dC6_c2Vs8)
 
@@ -64,7 +64,7 @@ flowchart TB
       store[("<b>the browser's storage</b><br/>IndexedDB: your files and chats,<br/>and what Sleep has saved;<br/>Cache Storage: the download")]
       wm["<b>the window manager</b><br/>shows the windows. For programs<br/>with OpenGL, virgl draws with WebGL"]
     end
-    subgraph linux["THE WORKSHOP'S LINUX: kernel 7.3 as WebAssembly, 4 CPUs. Its ARM programs are translated to WebAssembly while they run"]
+    subgraph linux["THE WORKSHOP'S LINUX: kernel 7.4 as WebAssembly, 4 CPUs. Its ARM programs are translated to WebAssembly while they run"]
       gw["<b>OpenClaw's gateway</b>, Node 24<br/>127.0.0.1:18789<br/>agent loop of Elf and of Grinch"]
       flows["<b>our two plugins and Lobster</b><br/>santas-workshop chooses the workflow,<br/>santa offers each as a tool:<br/>letter-*, model-*, send-gift,<br/>santa-show, grinch-log"]
       bash["<b>bash</b><br/>Elf's commands,<br/>no sandbox"]

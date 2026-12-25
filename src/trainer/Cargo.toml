@@ -14,12 +14,12 @@ path = "src/main.rs"
 required-features = ["cpu"]
 
 [features]
-cpu = ["burn/ndarray"]
-gpu = ["burn/wgpu", "dep:wasm-bindgen", "dep:wasm-bindgen-futures", "dep:js-sys", "dep:getrandom", "dep:getrandom2"]
+cpu = ["burn/flex"]
+gpu = ["burn/webgpu", "dep:wasm-bindgen", "dep:wasm-bindgen-futures", "dep:js-sys", "dep:getrandom", "dep:getrandom2"]
 
 [dependencies]
-burn = { version = "=0.20.1", default-features = false, features = ["std", "autodiff"] }
-wasm-bindgen = { version = "=0.2.130", optional = true }
+burn = { version = "=0.22.1", default-features = false, features = ["std", "autodiff", "optim"] }
+wasm-bindgen = { version = "=0.2.131", optional = true }
 wasm-bindgen-futures = { version = "0.4", optional = true }
 js-sys = { version = "0.3", optional = true }
 getrandom = { version = "0.3", features = ["wasm_js"], optional = true }

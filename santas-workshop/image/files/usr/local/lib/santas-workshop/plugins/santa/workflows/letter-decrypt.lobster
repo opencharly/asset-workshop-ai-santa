@@ -5,4 +5,5 @@ args:
 cwd: /home/user/workshop
 steps:
   - id: decrypt
-    run: python3 letter-cipher.py decrypt "$LOBSTER_ARG_PASSWORD" || [ $? = 2 ] # 2: a wrong password, which is an answer too
+    run: |
+      python3 letter-cipher.py decrypt "$LOBSTER_ARG_PASSWORD" && echo "Now say: read letter 3" || [ $? = 2 ] # 2: a wrong password, which is an answer too

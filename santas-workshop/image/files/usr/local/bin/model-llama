@@ -3,4 +3,5 @@
 #   model-llama webgpu|cpu read|wrap ...
 e=$1 L=/usr/share/santa/gpu/lib/ollama; shift; eval "$(santa-page)"; export THREADS # as many as the page has
 [ "$e" = webgpu ] || exec /usr/share/santa/programs/model-llama.wasm "$@"
-NGL=99 LD_LIBRARY_PATH=$L GGML_BACKEND_PATH=$L/vulkan/libggml-vulkan.so exec "$L/model-llama" "$@"
+# the settings of the graphics card: see model-ollama
+NGL=99 GGML_VK_SPIRV_OPT=0 GGML_VK_DISABLE_CODEGEN=1 LD_LIBRARY_PATH=$L GGML_BACKEND_PATH=$L/vulkan/libggml-vulkan.so exec "$L/model-llama" "$@"

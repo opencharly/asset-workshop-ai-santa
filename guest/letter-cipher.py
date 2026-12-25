@@ -46,7 +46,7 @@ def decrypt(password):
         print("Wrong password: all pictures stay encrypted. Capital letters count. To hear the password, say: ask Santa for his secret password")
         sys.exit(2)
     print(f"The password is right! {len(opened)} pictures are readable now: {opened[0].name.replace('-encrypted', '.png')}"
-          + (f" to {opened[-1].name.replace('-encrypted', '.png')}" if len(opened) > 1 else "") + ". Now say: read letter 3")
+          + (f" to {opened[-1].name.replace('-encrypted', '.png')}" if len(opened) > 1 else ""))
 
 
 match sys.argv[1:]:

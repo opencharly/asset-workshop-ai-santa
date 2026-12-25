@@ -41,6 +41,7 @@ try {
 	const slept = await b.run("KW.suspend().then((r)=>'suspended, '+Math.round(r.bytes/1e6)+' MB',(e)=>'refused: '+e.message)"); say(slept.startsWith("suspended"), slept);
 	if (slept.startsWith("suspended")) {
 		const woken = Date.now(); await b.go(url); await b.booted(300); say(true, `Linux is back after ${((Date.now() - woken) / 1000).toFixed(1)} s`); await shot("8-resumed"); await started(b, 300, step); say(true, `OpenClaw is back after ${((Date.now() - woken) / 1000).toFixed(1)} s`); await wait(1000); await shot("8-resumed-ready");
+		const above = await b.run(`(()=>{const n=document.querySelector("#openclaw-page iframe").contentDocument.querySelector(".chat-history-boundary");return n?[n.innerText,...[...n.querySelectorAll("[title]")].map((e)=>e.title)].join(" | ").replace(/\\s+/g," "):""})()`); say(!/Couldn.t|interrupted/.test(above), `the chat above goes on: ${above || "all of it is there"}`);
 		say((await claw.messages()).length > 2, "with the chat as it was");
 		Q = "What is the capital of Austria?"; [said, took] = await ask(9); say(/vienna/i.test(said), `OpenClaw answers after ${took} s: ${said}`);
 		Q = "yes"; [said, took] = await ask(22); const on = await sleigh(); say(/red bike/.test(said) && /^Tom: a? ?red bike/.test(on), `Lobster goes on after ${took} s: ${said}`);

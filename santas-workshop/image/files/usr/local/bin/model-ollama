@@ -29,6 +29,10 @@ export LLAMA_ARG_CACHE_RAM=0 # llama.cpp must not keep earlier chats: they fill 
 # Loading Qwen takes half the time without llama.cpp's search for settings that fit, and with
 # pictures of at most 768 x 768 pixels: it tries out the largest picture at every start
 export LLAMA_ARG_FIT=off LLAMA_ARG_IMAGE_MAX_TOKENS=576
+# llama.cpp compiles its programs for the graphics card at every start, which is slow on the emulated CPUs.
+# So its optimizer is off, because the browser and the driver optimize again. The extra programs that join several
+# steps are off too: with them the first answer takes 4 s more, and later ones are a fifth faster
+export GGML_VK_SPIRV_OPT=0 GGML_VK_DISABLE_CODEGEN=1
 [ $engine = gpu ] && export OLLAMA_IGPU_ENABLE=1 # kwvk is an integrated GPU: Ollama skips those unless told
 echo $engine >/tmp/model-ollama.engine
 setsid $S/$engine/bin/ollama serve >/tmp/model-ollama.log 2>&1 </dev/null 9>&- &

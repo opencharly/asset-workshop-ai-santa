@@ -6,14 +6,14 @@
 #   GGUF=URL|PATH NAME=x ./ollama-wasm.sh another small model
 #   ./ollama-wasm.sh "a question"         one answer, then exit
 set -e
-VER=v0.40.18 SHA=3f64b5190c9c7b58feefdad2846e2f157274586b2ed82b06589bd66d2b256051
+VER=v0.40.26 SHA=1f1107f28cf07681a00098b242a586837507a20be5e7d3a5a998bacba86af34b
 HERE=$(cd "$(dirname "$0")" && pwd) D=$HOME/.local/share/ollama-wasm
 GGUF=${GGUF:-https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf}
 NAME=${NAME:-qwen-small}
 command -v curl zstd >/dev/null && command -v zstd >/dev/null || { sudo apt-get update; sudo apt-get install -y curl zstd; }
 mkdir -p "$D/bin" "$D/lib/ollama" "$D/models"
 if ! echo "$SHA  $D/bin/ollama" | sha256sum -c --status 2>/dev/null; then
-	curl -fL# -r 0-12582911 -o "$D/head.zst" "https://github.com/ollama/ollama/releases/download/$VER/ollama-linux-arm64.tar.zst"
+	curl -fL# -r 0-16777215 -o "$D/head.zst" "https://github.com/ollama/ollama/releases/download/$VER/ollama-linux-arm64.tar.zst"
 	{ zstd -dc "$D/head.zst" 2>/dev/null | tar x -C "$D" --occurrence=1 bin/ollama; } 2>/dev/null || true
 	rm -f "$D/head.zst"
 	echo "$SHA  $D/bin/ollama" | sha256sum -c --status || { echo "Ollama download failed its checksum" >&2; exit 1; }

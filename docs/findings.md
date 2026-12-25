@@ -103,6 +103,13 @@ A PC that is very busy with other work can take more than twice as long.
   fused `ffn_swiglu`; looking for `ffn_gate_par` silently recorded nothing.
 - **A lost WebGPU device.** The first Vulkan program can lose its device while
   unkernel probes the canvas; the next one gets a new device.
+- **Vulkan allows what the driver did not expect.** Sometimes a training ended with `Segmentation fault` at the first long
+  lesson. For a longer text llama.cpp replaces a buffer by a larger one, and the old one stays named in descriptor sets, in
+  bindings that the shader does not use. Vulkan allows that. unkernel's driver had freed its record of the buffer and still
+  read it at the next step, which crashed only when something else already lay there. That read happened in every training, and in
+  chats whenever a message was longer than those before. As a test we overwrote each record when it was freed: then two of two trainings
+  crashed, and with our fix (`santas-workshop/kernel/driver.patch`) none of two. A record now stays until no descriptor set names it.
+  We [reported it](https://github.com/pithings/unkernel/issues/445) to unkernel.
 - **Chrome keeps the memory of a model that has left.** Ollama had unloaded Santa's model, and the graphics card was as full
   as before: a training then ended with `ErrorDeviceLost`, because the 2 GB that reading the lessons had used were
   still taken. The programs had freed everything, but Chrome gives a destroyed WebGPU buffer back only when its
@@ -117,6 +124,15 @@ A PC that is very busy with other work can take more than twice as long.
   connections to Cloudflare's own addresses.
 - **llama.cpp keeps earlier chats in memory,** up to 8 GB of them. Linux here has 3 GB and
   stopped the model after about 30 short chats. `LLAMA_ARG_CACHE_RAM=0` switches that off.
+- **llama.cpp compiles its GPU programs while you wait.** Since December 2026 it carries the source text of its Vulkan shaders
+  and compiles each one when a model first needs it. A PC does that in a moment, but the emulated ARM CPUs took 11 s, all
+  of it in the first answer. The workshop therefore uses a newer llama.cpp than Ollama ships, b13710, which can skip the
+  optimizer: `GGML_VK_SPIRV_OPT=0`. `GGML_VK_DISABLE_CODEGEN=1` also stops it from writing new shaders that
+  join several steps. The first short answer went from 12 s to about 1.5 s.
+- **A machine that every visitor wakes up repeats its random numbers.** Linux itself mixes in something new after it wakes up, but
+  Node makes 128 random IDs in advance and keeps them in OpenClaw's memory. So OpenClaw gave out the same IDs on every
+  visit. Whoever closed the tab and came back had chats that already used them, and Grinch's answer ended with "Couldn't
+  finish this reply". OpenClaw now starts with `new-ids.mjs`, which tells Node to make each ID when it is needed.
 - **Test on the processor that will be used.** With Santa and password lessons at 70%, a
   model trained and run on the CPU got all 12 letters right. Trained and run on a graphics card, it
   got none.

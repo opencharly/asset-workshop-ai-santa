@@ -2,4 +2,4 @@
 export PATH=/opt/node/bin:$PATH
 export NODE_COMPILE_CACHE=$HOME/.cache/openclaw # /tmp is empty after a restart
 export OPENCLAW_OFFLINE=1 OPENCLAW_TRAJECTORY=0 OPENCLAW_EXEC_SHELL_SNAPSHOT=0 # no downloads, no recordings of each answer, no copy of the login shell
-exec /opt/node/bin/node /opt/openclaw/node_modules/openclaw/openclaw.mjs "$@"
+exec /opt/node/bin/node --import /usr/local/lib/santas-workshop/new-ids.mjs /opt/openclaw/node_modules/openclaw/openclaw.mjs "$@"

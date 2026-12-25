@@ -78,8 +78,8 @@ export function openclaw(b) {
 		await until(`${name} in the menu`, 30, () => page(`${button}const e=[...d.querySelectorAll(".chat-controls__model-option")].find((e)=>e.checkVisibility()&&label(e));e?.click();return !!e`));
 		return until(`${name} chosen`, 30, () => page(`${button}return label(t)`));
 	};
-	/** Opens the row of the last command in the chat, scrolls down to it, and returns what the command printed, word for word. */
-	const ran = () => until("the command's output", 60, () => page(`const r=[...d.querySelectorAll(".chat-tool-row--command")].at(-1);if(!r)return "";if(r.getAttribute("aria-expanded")!=="true"){r.click();return ""}
+	/** Opens the row of the last command in the chat on the screen (OpenClaw keeps the one before it in the page), and before it the group it stands in when more happened during that answer, scrolls down to it, and returns what the command printed, word for word. */
+	const ran = () => until("the command's output", 60, () => page(`const seen=(q)=>[...d.querySelectorAll(q)].filter((e)=>e.checkVisibility()).at(-1),g=seen(".chat-activity-group__summary");if(g?.getAttribute("aria-expanded")==="false"){g.click();return ""}const r=seen(".chat-tool-row--command");if(!r)return "";if(r.getAttribute("aria-expanded")!=="true"){r.click();return ""}
 		const o=r.closest("openclaw-chat-tool-card").querySelector(".chat-tool-term__out");if(!o)return "";let e=r;while(e&&!(e.scrollHeight>e.clientHeight+4&&/auto|scroll/.test(d.defaultView.getComputedStyle(e).overflowY)))e=e.parentElement;if(e)e.scrollTop=e.scrollHeight;return o.textContent.trim()||"(nothing)"`));
 	return {
 		messages, box, alive, session, model, ran,
