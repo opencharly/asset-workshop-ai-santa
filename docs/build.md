@@ -78,8 +78,8 @@ as small as it gets.
 
 | | Not compressed | As visitors get it |
 |---|---|---|
-| The image | 3.05 GB | 1.65 GB, of which a visit reads 1.03 GB. The models in it stay uncompressed: they hardly shrink, and the emulated CPU would have to unpack them |
-| The suspended Linux and its disk | 2.2 GB | 0.54 GB. Chrome itself unpacks it, level 19 as fast as level 15 |
+| The image | 2.95 GB | 1.59 GB, of which a visit reads 1.03 GB. The models in it stay uncompressed: they hardly shrink, and the emulated CPU would have to unpack them |
+| The suspended Linux and its disk | 2.3 GB | 0.54 GB. Chrome itself unpacks it, level 19 as fast as level 15 |
 | Until everything is ready, a visitor downloads | | 1.6 GB |
 
 What a visitor over the internet waits for is the download, and each trip to the server and back. So:

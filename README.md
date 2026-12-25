@@ -55,7 +55,7 @@ A submission for the [OpenClaw Challenge: Round 2](https://dev.to/challenges/ope
 ```mermaid
 %%{init: {"flowchart": {"rankSpacing": 50, "nodeSpacing": 28, "padding": 10, "wrappingWidth": 330, "subGraphTitleMargin": {"top": 6, "bottom": 22}}}}%%
 flowchart TB
-  site["<b>santas-workshop.opencharly.ai</b><br/>Cloudflare Pages and R2, only delivers files:<br/>page and kernel; suspended Linux, 542 MB;<br/>Linux image, 1,033 MB of it read in pieces"]
+  site["<b>santas-workshop.opencharly.ai</b><br/>Cloudflare Pages and R2, only delivers files:<br/>page and kernel; suspended Linux, 537 MB;<br/>Linux image, 1,034 MB of it read in pieces"]
   subgraph tab["YOUR COMPUTER: one tab of Chrome or Edge"]
     subgraph page["THE PAGE: JavaScript and WebAssembly"]
       desk["<b>unkernel's desktop</b><br/>with our patch: windows,<br/>start window, letters"]

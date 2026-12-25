@@ -41,7 +41,7 @@ everything() {
 			echo "failed $s"
 			# without room on the graphics card the page's renderer keeps a buffer that is broken: only a new page helps
 			if grep -qE 'ErrorDeviceLost|OutOfDeviceMemory' "$log.$s"; then
-				echo "Your graphics card has too little free memory: the AI needs about 3 GB, and 4.5 GB when Santa answers too. Close other browser tabs, games or programs, then reload this page. Or click into the address bar, type ?cpu at the very end and press Enter: the AI then works without the graphics card, but its answers take minutes."
+				echo "Your graphics card has too little free memory: the AI needs about 5 GB when Santa answers too. Close other browser tabs, games or programs, then reload this page. Or click into the address bar, type ?cpu at the very end and press Enter: the AI then works without the graphics card, but its answers take minutes."
 			else echo "This step failed. Try again, or reload the page. Technical details:"; fi
 			tr "\r" "\n" <$log.$s | tail -n 12; return 1
 		fi

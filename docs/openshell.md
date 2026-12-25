@@ -368,7 +368,7 @@ nothing: OpenClaw's gateway can only be reached from inside the workshop's Linux
 <!-- file: santas-workshop/image/files/usr/local/lib/santas-workshop/gateway.json -->
 ```json
 {
-  "meta": {"migrations": {"skillWorkshopPlugin": true, "modelPolicyAllowlist": true, "skillLibraryToolSplit": true}, "lastTouchedVersion": "2026.12.20"},
+  "meta": {"migrations": {"skillWorkshopPlugin": true, "modelPolicyAllowlist": true, "skillLibraryToolSplit": true}, "lastTouchedVersion": "2026.12.21"},
   "session": {"maintenance": {"coldStorage": {"enabled": false}}, "notifyOnCreate": false, "threadBindings": {"enabled": false}},
   "gateway": {
     "mode": "local",
