@@ -4,7 +4,7 @@
 
 **A full OpenClaw setup inside one tab of your browser:** a full Linux system, OpenClaw with two agents, the language models they use, and an OpenShell sandbox for one of them. Nothing is simulated or mocked: it is the real Linux kernel and the real programs, compiled or translated to WebAssembly with [unkernel](https://github.com/pithings/unkernel). There is nothing to install.
 
-▶ **Open it: <https://santas-workshop.opencharly.ai>** in Chrome or Edge with [WebGPU](#turn-on-webgpu). The first visit downloads about 1.6 GB, and your browser keeps it for the next one. You need about 8 GB of memory and a graphics card with 4.5 GB of free memory.
+▶ **Open it: <https://santas-workshop.opencharly.ai>** in Chrome or Edge with [WebGPU](#turn-on-webgpu). The first visit downloads about 1.6 GB, and your browser keeps it for the next one. You need about 8 GB of memory and a graphics card with 5 GB of free memory.
 
 [![The video of Santa's Workshop: click to play it on YouTube](docs/pictures/video.png)](https://www.youtube.com/watch?v=h6dC6_c2Vs8)
 

@@ -26,7 +26,7 @@ When everything is loaded, OpenClaw opens by itself. On the left are its two age
 
 ![Elf has started the workflow model-ask, and Qwen answers: No, Santa Claus does not exist](pictures/qwen-says-no.png)
 
-Elf starts the Lobster workflow `model-ask`, which asks the model `qwen` and shows its answer. Qwen3.5 0.8B is a normal open model. It is also a very small one, so it makes mistakes: Herman Melville did not invent Santa.
+Elf starts the Lobster workflow `model-ask`, which asks the model `qwen` and shows its answer. Qwen3.5 0.8B is a normal open model. It is also a very small one, so it makes mistakes: Herman Melville did not invent Santa. It writes a new answer each time, and now and then that is even a yes.
 
 Below the message box you see which model Elf uses at the moment: **Qwen3.5 0.8B**.
 

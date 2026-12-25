@@ -156,9 +156,9 @@ asks for a model in three places only:
 
 | In the graphics card's memory | About |
 |---|---|
-| Qwen, always | 1.6 GB |
-| Santa's model, from your first question to him | 1.6 GB more |
-| A training, after all models have left | 2 GB |
+| Qwen, always | 2.6 GB, and 2.9 GB after some chats |
+| Santa's model, from your first question to him | 1.6 GB more, and 1.9 GB while he looks at a letter |
+| A training, after all models have left | 2.4 GB |
 
 `model-chat unload` returns when Ollama lists the model no more. The page then gives the memory back to the graphics card at once:
 Chrome alone [would keep it](findings.md#traps).
