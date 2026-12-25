@@ -26,6 +26,8 @@ try {
 	// A new page and gateway still load, update and read for a while, which visitors would wait for
 	const busy = async () => Number(await b.sh("c() { awk '/^cpu /{print $2+$3+$4+$7+$8}' /proc/stat; }; a=$(c); sleep 5; echo $((($(c) - a) / 5))"));
 	const rest = async (what) => { const n = await until(what, 600, async () => { const n = await busy(); return n < 30 && `${n}%`; }); say(`${what}: ${n} of a CPU`); };
+	// Every visitor gets this machine, with what Linux reports in it and in the console: a report of a failure must not be among it
+	const healthy = async () => { const bad = await b.sh("sudo dmesg | grep -E 'allocation failure|Out of memory|oom-kill|segfault|BUG:|WARNING:|blocked for more than' | head -n 5 | cut -c1-300", true); if (bad.trim()) throw new Error(`Linux reports a failure: ${bad}`); };
 	// OpenClaw tidies its data some minutes after its start, which visitors would wait for
 	await until("OpenClaw's upkeep", 1800, async () => { await claw.alive(); return Number(await b.sh("grep -acE 'startup-maintenance [0-9.]+ms' /tmp/openclaw-gateway.log", true)); }); say("OpenClaw's upkeep is done");
 	await rest("OpenClaw at rest");
@@ -56,7 +58,7 @@ try {
 					console.error(await b.sh("grep -aE ' (WARN|ERROR) ' /tmp/openshelld.log | tail -n 20 | cut -c1-400", true));
 					throw new Error(`${who} did not answer "${q}" as wanted: ${said}`);
 				}
-				await rest("OpenClaw at rest");
+				await rest("OpenClaw at rest"); await healthy();
 			}
 		}
 		await b.sh("rm ~/workshop/letter?.png"); // the visitor finds them encrypted
@@ -87,7 +89,7 @@ try {
 	const said = JSON.parse(await b.sh(`curl -sS --fail-with-body http://127.0.0.1:11434/v1/chat/completions -d '{"model":"qwen","messages":[{"role":"user","content":"Name three colours"}]}'`)).choices[0].message.content;
 	say(`Qwen, asked directly: ${said}`); if (!said.trim()) throw new Error("Qwen gave no answer");
 	await b.sh(`${stop}; for f in /usr/share/santa/models/blobs/*; do dd if=$f iflag=nocache count=0 status=none; done; echo 1 | sudo tee /proc/sys/vm/compact_memory >/dev/null`);
-	await memory("Without the models");
+	await memory("Without the models"); await healthy();
 	// It must not keep the home folder yet: it would wake up at a visitor's and keep its own files over theirs, before
 	// santas-workshop-start has put those back. That starts it then
 	await b.sh("kill $(cat /tmp/keep-home.pid) && rm /tmp/keep-home.pid");
